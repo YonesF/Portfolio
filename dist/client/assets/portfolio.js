@@ -42,60 +42,7 @@
     }
   }
 
-  /* ── 1. Loading Screen (LoadingScreen.jsx) ── */
-  const loader = document.getElementById('df-loader');
-  const loaderBar = document.getElementById('df-loader-bar');
-  const loaderStatus = document.getElementById('df-loader-status');
-
-  if (loader && loaderBar && loaderStatus) {
-    let progress = 0;
-    const steps = [
-      { at: 15, text: 'Loading assets' },
-      { at: 45, text: 'Preparing portfolio' },
-      { at: 75, text: 'Almost ready' },
-      { at: 92, text: 'Finalizing' }
-    ];
-
-    const interval = setInterval(() => {
-      progress += progress < 50 ? 2.2 : progress < 82 ? 1.6 : 1.1;
-      if (progress >= 100) {
-        progress = 100;
-        clearInterval(interval);
-        loaderBar.style.width = '100%';
-        loaderStatus.textContent = 'Finalizing';
-        setTimeout(() => {
-          loader.classList.add('is-exiting');
-          setTimeout(() => loader.remove(), 850);
-        }, 420);
-        return;
-      }
-      loaderBar.style.width = `${progress}%`;
-      for (const step of steps) {
-        if (progress >= step.at) loaderStatus.textContent = step.text;
-      }
-    }, 35);
-  }
-
-  /* ── 2. Hero Rotating Words (app/page.jsx) ── */
-  const wordEl = document.getElementById('df-rotating-word');
-  if (wordEl) {
-    const words = ['Web-GIS & 3D', 'JavaScript', 'C# & .NET', 'Python & AI', 'PostGIS & SQL'];
-    let wordIndex = 0;
-
-    setInterval(() => {
-      wordEl.classList.remove('is-in');
-      wordEl.classList.add('is-out');
-
-      setTimeout(() => {
-        wordIndex = (wordIndex + 1) % words.length;
-        wordEl.textContent = words[wordIndex];
-        wordEl.classList.remove('is-out');
-        wordEl.classList.add('is-in');
-      }, 320);
-    }, 2500);
-  }
-
-  /* ── 3. Smooth Scroll Helper (scrollToSection.js) ── */
+  /* ── 1. Smooth Scroll Helper (scrollToSection.js) ── */
   function scrollToSection(sectionId) {
     if (sectionId === 'home') {
       smoothScrollTo(0);
@@ -116,7 +63,7 @@
     });
   });
 
-  /* ── 4. Fullscreen Overlay Menu (ProjectNav.jsx & MobileNav.jsx) ── */
+  /* ── 2. Fullscreen Overlay Menu (ProjectNav.jsx & MobileNav.jsx) ── */
   const menuBtn = document.getElementById('df-menu-btn');
   const menuIconOpen = document.getElementById('df-menu-icon-open');
   const menuIconClose = document.getElementById('df-menu-icon-close');
@@ -147,7 +94,7 @@
     if (e.key === 'Escape' && menuOpen) closeOverlayMenu();
   });
 
-  /* ── 5. Header Mode, Active Section & BackToTop (Header.jsx, Nav.jsx, BackToTop.jsx) ── */
+  /* ── 3. Header Mode, Active Section & BackToTop (Header.jsx, Nav.jsx, BackToTop.jsx) ── */
   const header = document.getElementById('df-header');
   const backToTop = document.getElementById('df-back-to-top');
   const navLinks = [...document.querySelectorAll('[data-nav-section]')];
@@ -188,7 +135,7 @@
     smoothScrollTo(0);
   });
 
-  /* ── 6. Projects Section Sticky Stage & Scroll Sync ── */
+  /* ── 4. Projects Section Sticky Stage & Scroll Sync ── */
   const projectsSection = document.getElementById('projects');
   const projectItems = [...document.querySelectorAll('.df-project-item')];
   const sidebarItems = [...document.querySelectorAll('.df-projects__nav-item')];
