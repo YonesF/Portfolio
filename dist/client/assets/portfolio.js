@@ -98,7 +98,7 @@
   const header = document.getElementById('df-header');
   const backToTop = document.getElementById('df-back-to-top');
   const navLinks = [...document.querySelectorAll('[data-nav-section]')];
-  const sections = ['home', 'projects', 'skills', 'contact']
+  const sections = ['home', 'experience', 'projects', 'skills', 'contact']
     .map(id => ({ id, el: document.querySelector(`section[data-section="${id}"]`) }))
     .filter(s => s.el);
 
@@ -280,4 +280,14 @@
     window.addEventListener('resize', updateProjectOnScroll, { passive: true });
     updateProjectOnScroll();
   }
+
+  /* ── 5. Experience, Education & Certifications: show / hide descriptions ── */
+  document.querySelectorAll('.df-edu-toggle').forEach(button => {
+    const box = button.closest('.df-skill-card');
+    button.addEventListener('click', () => {
+      const open = box.classList.toggle('is-open');
+      button.setAttribute('aria-expanded', String(open));
+      button.setAttribute('aria-label', open ? 'Hide descriptions' : 'Show descriptions');
+    });
+  });
 })();
