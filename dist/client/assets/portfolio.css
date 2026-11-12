@@ -117,6 +117,8 @@ video {
 /* ══════════════════════════════════════════════════════════════════════════
    1. LOADING SCREEN (LoadingScreen.jsx)
    ══════════════════════════════════════════════════════════════════════════ */
+/* Timed entirely in CSS, so the page is never held back waiting on a script:
+   the bar fills, then the screen lifts away after about a second. */
 .df-loader {
   position: fixed;
   inset: 0;
@@ -124,41 +126,15 @@ video {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--color-primary-dark);
-  overflow: hidden;
-  transition: opacity 0.8s cubic-bezier(0.76, 0, 0.24, 1), visibility 0.8s;
-}
-
-.df-loader.is-exiting {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.df-loader__bg-grad {
-  position: absolute;
-  inset: 0;
   background: linear-gradient(to bottom right, var(--color-primary-dark), #000000);
-}
-
-.df-loader__bg-radial {
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(circle at center, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+  animation: dfLoaderOut 0.5s cubic-bezier(0.76, 0, 0.24, 1) 0.7s forwards;
 }
 
 .df-loader__content {
-  position: relative;
-  z-index: 10;
   display: flex;
   flex-direction: column;
   align-items: center;
-  transition: transform 0.6s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.6s;
-}
-
-.df-loader.is-exiting .df-loader__content {
-  transform: translateY(-20px);
-  opacity: 0;
+  animation: dfLoaderLift 0.5s cubic-bezier(0.76, 0, 0.24, 1) 0.7s forwards;
 }
 
 .df-loader__title {
@@ -181,62 +157,35 @@ video {
 
 .df-loader__bar {
   height: 100%;
-  width: 0%;
   background: var(--color-primary);
   border-radius: 9999px;
-  transition: width 0.15s ease-out;
-}
-
-.df-loader__status {
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 0.875rem;
-  font-weight: 300;
-  letter-spacing: 0.05em;
+  transform-origin: left;
+  animation: dfLoaderFill 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .df-loader__sub {
-  margin-top: 2rem;
   color: rgba(255, 255, 255, 0.4);
   font-size: 0.75rem;
 }
 
-.df-loader__bottom-line {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 4px;
-  background: linear-gradient(to right, transparent, var(--color-primary), transparent);
-  opacity: 0.5;
+@keyframes dfLoaderFill {
+  from { transform: scaleX(0); }
 }
 
-.df-loader__orb {
-  position: absolute;
-  width: 16rem;
-  height: 16rem;
-  border-radius: 9999px;
-  background: rgba(200, 194, 207, 0.1);
-  filter: blur(64px);
+@keyframes dfLoaderLift {
+  to { transform: translateY(-20px); }
 }
 
-.df-loader__orb--tr {
-  top: 0;
-  right: 0;
-}
-
-.df-loader__orb--bl {
-  bottom: 0;
-  left: 0;
-}
-
-@keyframes dfPopIn {
-  from {
-    opacity: 0;
-    transform: scale(0.8);
-  }
+@keyframes dfLoaderOut {
   to {
-    opacity: 1;
-    transform: scale(1);
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .df-loader {
+    display: none;
   }
 }
 
@@ -578,26 +527,19 @@ video {
 /* ══════════════════════════════════════════════════════════════════════════
    3. HOME SECTION (app/page.jsx)
    ══════════════════════════════════════════════════════════════════════════ */
+/* One centred column: portrait, About Me, the two buttons. The section is at
+   least a screen tall and grows with its content on short windows, so the
+   buttons are never cut off. */
 .df-home {
   width: 100%;
   min-height: 100vh;
-  height: 100vh;
   position: relative;
-  padding-inline: 1rem;
+  padding: 5.5rem 1rem 3rem;
   overflow: hidden;
   background-color: var(--color-primary);
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-@media (max-width: 1023px) {
-  .df-home {
-    height: auto;
-    min-height: 100vh;
-    padding-top: 5.5rem;
-    padding-bottom: 3rem;
-  }
 }
 
 @media (min-width: 640px) {
@@ -640,7 +582,6 @@ video {
 .df-home__layout {
   width: 100%;
   max-width: 1536px;
-  height: 100%;
   margin-inline: auto;
   display: flex;
   flex-direction: column;
@@ -649,37 +590,25 @@ video {
   background-color: var(--color-primary);
 }
 
-@media (min-width: 1024px) {
-  .df-home__layout {
-    flex-direction: row;
-  }
-}
-
-/* Left Column (Photo + About Me + Connect Button) */
+/* Column (Photo + About Me + Connect Button) */
 .df-home__left {
   width: 100%;
+  max-width: 30rem;
   display: flex;
   flex-direction: column;
   position: relative;
-  border-radius: 1rem;
-  overflow: hidden;
 }
 
-@media (min-width: 1024px) {
-  .df-home__left {
-    width: 40%;
-    height: 80%;
-    margin-right: 0.75rem;
-  }
-}
-
+/* The width follows the height (6:5), so on laptop screens the card isn't
+   wide and short, and the portrait isn't cropped down to just the face. */
 .df-home__photo-card {
   position: relative;
   overflow: hidden;
   border-radius: 1rem;
-  height: 75%;
-  max-height: calc(100vh - 200px);
-  min-height: 300px;
+  height: clamp(300px, calc(100vh - 30rem), 440px);
+  aspect-ratio: 6 / 5;
+  max-width: 100%;
+  align-self: center;
   cursor: pointer;
 }
 
@@ -746,6 +675,18 @@ video {
   width: 100%;
   position: relative;
   color: var(--color-primary-dark);
+}
+
+/* A 1366×768 laptop shows about 657px of page: tighten the spacing so both
+   buttons stay above the fold without shrinking the portrait. */
+@media (min-width: 1024px) and (max-height: 700px) {
+  .df-home {
+    padding-top: 4.5rem;
+  }
+
+  .df-home__about {
+    padding-top: 1.25rem;
+  }
 }
 
 .df-home__about-title {
@@ -858,244 +799,6 @@ video {
 
 .df-connect-btn:hover svg {
   transform: translateX(5px);
-}
-
-/* Right Column (Dark Video Panel with "YONES FEILI / I Build / Rotating Words") */
-.df-home__right {
-  display: none;
-  width: 60%;
-  height: 83.333%;
-  max-height: calc(100vh - 200px);
-  min-height: 500px;
-  margin-top: -20px;
-  border-radius: 1rem;
-  overflow: hidden;
-  background-color: var(--color-primary-dark);
-  position: relative;
-}
-
-@media (min-width: 1280px) {
-  .df-home__right {
-    display: flex;
-    align-items: flex-start;
-  }
-}
-
-.df-home__video-wrap {
-  width: 100%;
-  height: 100%;
-  position: relative;
-  z-index: 0;
-}
-
-.df-home__video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scale(1.05);
-  transition: transform 1s ease;
-}
-
-.df-home__right:hover .df-home__video {
-  transform: scale(1);
-}
-
-/* A short desktop window (a 1366×768 laptop shows about 1340×630 of page)
-   has no room for the one-screen layout above: the portrait shrinks to its
-   300px minimum and the About text and both buttons are clipped below the
-   fold. So there the section grows with its content instead, the portrait
-   keeps a proper height, and the video panel stretches to match it. */
-@media (min-width: 1024px) and (max-height: 760px) {
-  .df-home {
-    height: auto;
-    padding-top: 4.5rem;
-    padding-bottom: 2.5rem;
-  }
-
-  .df-home__layout {
-    height: auto;
-    align-items: stretch;
-  }
-
-  .df-home__left {
-    height: auto;
-    overflow: visible;
-  }
-
-  .df-home__photo-card {
-    height: 420px;
-    max-height: none;
-    flex-shrink: 0;
-  }
-
-  .df-home__right {
-    height: auto;
-    min-height: 0;
-    max-height: none;
-    margin-top: 0;
-  }
-
-  /* Out of the flow, or the portrait-format video (1080×1920) would size
-     the panel to its own height and stretch both columns with it. */
-  .df-home__video-wrap {
-    position: absolute;
-    inset: 0;
-    height: auto;
-  }
-}
-
-.df-home__video-tint {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom right, rgba(16, 18, 20, 0.8), rgba(16, 18, 20, 0.6));
-  mix-blend-mode: multiply;
-  opacity: 0.75;
-  z-index: 10;
-}
-
-.df-home__center-stage {
-  position: absolute;
-  top: 35%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 20;
-  text-align: center;
-  width: 100%;
-  padding-inline: 2rem;
-  perspective: 1000px;
-}
-
-.df-home__letters {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 1.75rem;
-}
-
-.df-home__letter {
-  font-size: 1.5rem;
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  color: rgba(255, 255, 255, 0.8);
-  display: inline-block;
-  margin-inline: 2px;
-  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
-  transform: rotateX(15deg);
-}
-
-.df-home__ibuild {
-  font-size: clamp(2.25rem, 4vw, 3.75rem);
-  font-weight: 900;
-  color: #ffffff;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
-  margin-bottom: 1rem;
-  text-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
-}
-
-.df-home__word-rotator {
-  height: 6.5rem;
-  position: relative;
-  overflow: hidden;
-  margin-top: 0.5rem;
-  perspective: 1000px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.df-home__word {
-  font-size: clamp(1.75rem, 3.2vw, 3rem);
-  font-weight: 900;
-  color: #ffffff;
-  display: inline-block;
-  transition: transform 0.65s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.65s cubic-bezier(0.76, 0, 0.24, 1);
-}
-
-.df-home__word.is-out {
-  transform: translateY(-60px) rotateX(-45deg);
-  opacity: 0;
-}
-
-.df-home__word.is-in {
-  transform: translateY(0) rotateX(0deg);
-  opacity: 1;
-}
-
-/* Bottom-Left Info inside Right Video Panel */
-.df-home__bl {
-  position: absolute;
-  bottom: 3.5rem;
-  left: 3.5rem;
-  z-index: 20;
-}
-
-.df-home__badge-row {
-  display: flex;
-  align-items: center;
-  margin-bottom: 0.75rem;
-}
-
-.df-home__pulse-dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  background-color: #ffffff;
-  border-radius: 9999px;
-  margin-right: 0.75rem;
-  animation: dfPulseDot 2s infinite;
-}
-
-@keyframes dfPulseDot {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.5); }
-}
-
-.df-home__badge-label {
-  color: #ffffff;
-  font-size: 0.75rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  font-weight: 500;
-}
-
-.df-home__bl-title {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #ffffff;
-  margin-bottom: 0.5rem;
-  line-height: 1.3;
-}
-
-.df-home__bl-desc {
-  color: rgba(255, 255, 255, 0.9);
-  max-width: 28rem;
-  font-size: 0.85rem;
-  line-height: 1.6;
-}
-
-/* Bottom-Right Explore Prompt inside Right Video Panel */
-.df-home__br {
-  position: absolute;
-  bottom: 3.5rem;
-  right: 3.5rem;
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 0.75rem;
-  cursor: pointer;
-  animation: dfFloatY 1.8s ease-in-out infinite;
-}
-
-.df-home__br svg {
-  width: 1rem;
-  height: 1rem;
-  margin-bottom: 0.25rem;
-}
-
-@keyframes dfFloatY {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(6px); }
 }
 
 .df-home__divider {
@@ -1720,74 +1423,134 @@ video {
   color: var(--color-primary);
 }
 
-/* Education & Experience 2-Column Grid */
+/* Experience, Education, Certification: three boxes, each a dated list read
+   like a CV — role, where, when, then what. */
 .df-edu-grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: 1.5rem;
 }
 
-@media (min-width: 640px) {
+/* Side by side from 1280px; each box keeps its own height, so the short
+   Certification box isn't stretched into empty space. */
+@media (min-width: 1280px) {
   .df-edu-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 2rem;
+    grid-template-columns: repeat(3, 1fr);
+    align-items: start;
   }
 }
 
-/* Logo-matched subtle color glow for each Experience & Education box */
-.df-edu-grid > .df-skill-card:nth-child(1) { --edu-rgb: 34, 168, 92; }    /* Kartverket Green */
-.df-edu-grid > .df-skill-card:nth-child(2) { --edu-rgb: 209, 0, 44; }     /* UiA Crimson Red */
-.df-edu-grid > .df-skill-card:nth-child(3) { --edu-rgb: 0, 164, 239; }    /* Microsoft Blue */
-.df-edu-grid > .df-skill-card:nth-child(4) { --edu-rgb: 225, 45, 45; }    /* Tangen VGS Shield Red */
-.df-edu-grid > .df-skill-card:nth-child(5) { --edu-rgb: 249, 166, 2; }    /* Pizzabakeren Orange-Gold */
-.df-edu-grid > .df-skill-card:nth-child(6) { --edu-rgb: 251, 206, 7; }    /* Shell Yellow */
-
-.df-edu-grid > .df-skill-card {
-  background: radial-gradient(
-    circle at 12% 15%,
-    rgba(var(--edu-rgb), 0.05) 0%,
-    rgba(255, 255, 255, 0.04) 65%
-  );
-  border: 1px solid rgba(var(--edu-rgb), 0.14);
-  box-shadow: 0 0 22px -8px rgba(var(--edu-rgb), 0.08);
+.df-edu-list {
+  list-style: none;
 }
 
-.df-edu-grid > .df-skill-card:hover {
-  border-color: rgba(var(--edu-rgb), 0.28);
-  box-shadow: 0 0 28px -6px rgba(var(--edu-rgb), 0.16);
-  transform: translateY(-2px);
+/* Logo beside the role, organisation and dates; the description runs under
+   the logo too, so it gets the box's full width. */
+.df-edu-item {
+  --logo: 2.5rem;
+  --gap: 1rem;
+  display: grid;
+  grid-template-columns: var(--logo) 1fr;
+  column-gap: var(--gap);
 }
 
-.df-edu-grid > .df-skill-card .df-skill-card__icon {
-  background: rgba(var(--edu-rgb), 0.10);
-  box-shadow: 0 0 12px rgba(var(--edu-rgb), 0.12);
+.df-edu-item > div {
+  display: contents;
 }
 
-.df-edu-card__school {
+.df-edu-item > div > * {
+  grid-column: 2;
+}
+
+.df-edu-item > div > .df-edu-item__desc,
+.df-edu-item > div > .df-edu-roles {
+  grid-column: 1 / -1;
+}
+
+.df-edu-item__logo {
+  grid-row: 1 / span 4;
+}
+
+.df-edu-item + .df-edu-item {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.df-edu-item__logo {
+  width: var(--logo);
+  height: var(--logo);
+  padding: 0.45rem;
+  border-radius: 0.5rem;
+  background: rgba(200, 194, 207, 0.1);
+  object-fit: contain;
+}
+
+.df-edu-item__role {
+  font-size: 1.125rem;
+  font-weight: 700;
   color: #ffffff;
-  font-weight: 500;
-  font-size: 1.125rem;
   line-height: 1.4;
 }
 
-.df-edu-card__field {
-  color: var(--color-primary);
-  font-size: 1.125rem;
-  line-height: 1.4;
-  margin-top: 0.25rem;
-}
-
-.df-edu-card__period {
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 0.95rem;
-  margin-top: 0.25rem;
-}
-
-.df-edu-card__desc {
-  color: rgba(255, 255, 255, 0.8);
+.df-edu-item__org {
+  margin-top: 0.2rem;
   font-size: 1rem;
-  line-height: 1.65;
+  font-weight: 500;
+  color: var(--color-primary);
+  line-height: 1.5;
+}
+
+.df-edu-item__period {
+  margin-top: 0.2rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.75);
+  line-height: 1.5;
+}
+
+.df-edu-item__meta {
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.6);
+  line-height: 1.5;
+}
+
+.df-edu-item__desc {
   margin-top: 0.75rem;
+  font-size: 0.95rem;
+  color: rgba(255, 255, 255, 0.8);
+  line-height: 1.65;
+}
+
+/* Several roles at one employer: a line runs down from the centre of the
+   logo, and each role's text lines up with the company name above it. */
+.df-edu-roles {
+  list-style: none;
+  margin: 1rem 0 0 calc(var(--logo) / 2 - 1px);
+  padding-left: calc(var(--logo) / 2 + var(--gap) - 1px);
+  border-left: 2px solid rgba(200, 194, 207, 0.18);
+}
+
+.df-edu-role + .df-edu-role {
+  margin-top: 1.25rem;
+}
+
+.df-edu-role__title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.4;
+}
+
+.df-edu-role .df-edu-item__desc {
+  margin-top: 0.5rem;
+}
+
+.df-edu-role__skills {
+  margin-top: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--color-primary);
+  line-height: 1.5;
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -2124,12 +1887,20 @@ video {
     word-break: break-word;
   }
 
-  .df-edu-card__school,
-  .df-edu-card__field {
+  .df-edu-item {
+    --logo: 2.25rem;
+    --gap: 0.85rem;
+  }
+
+  .df-edu-item__logo {
+    padding: 0.4rem;
+  }
+
+  .df-edu-item__role {
     font-size: 1rem;
   }
 
-  .df-edu-card__desc {
+  .df-edu-item__desc {
     font-size: 0.9rem;
   }
 
