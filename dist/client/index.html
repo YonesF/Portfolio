@@ -18,7 +18,7 @@
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap"
     rel="stylesheet" />
 
-  <link rel="stylesheet" href="assets/portfolio.css?v=26" />
+  <link rel="stylesheet" href="assets/portfolio.css?v=27" />
   <script src="https://unpkg.com/lenis@1.3.26/dist/lenis.min.js" defer></script>
 </head>
 
@@ -44,9 +44,6 @@
     </symbol>
     <symbol id="i-close" viewBox="0 0 512 512">
       <path fill="currentColor" d="M405 136.798 375.202 107 256 226.202 136.798 107 107 136.798 226.202 256 107 375.202 136.798 405 256 285.798 375.202 405 405 375.202 285.798 256z" />
-    </symbol>
-    <symbol id="i-mouse-pointer" viewBox="0 0 24 24">
-      <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3zm10 10 6 6" />
     </symbol>
     <symbol id="i-github" viewBox="0 0 24 24">
       <path fill="currentColor" d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z" />
@@ -104,6 +101,18 @@
         <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" />
       </g>
     </symbol>
+    <symbol id="i-briefcase" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+        <rect width="20" height="14" x="2" y="6" rx="2" />
+      </g>
+    </symbol>
+    <symbol id="i-award" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526" />
+        <circle cx="12" cy="8" r="6" />
+      </g>
+    </symbol>
     <symbol id="i-map-pin" viewBox="0 0 24 24">
       <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
@@ -132,20 +141,14 @@
   </svg>
 
   <!-- ══ 1. LOADING SCREEN (LoadingScreen.jsx) ════════════════════════════ -->
-  <div class="df-loader" id="df-loader" aria-hidden="true">
-    <div class="df-loader__bg-grad"></div>
-    <div class="df-loader__bg-radial"></div>
-    <div class="df-loader__orb df-loader__orb--tr"></div>
-    <div class="df-loader__orb df-loader__orb--bl"></div>
+  <div class="df-loader" aria-hidden="true">
     <div class="df-loader__content">
       <div class="df-loader__title">YONES FEILI</div>
       <div class="df-loader__bar-wrap">
-        <div class="df-loader__bar" id="df-loader-bar"></div>
+        <div class="df-loader__bar"></div>
       </div>
-      <div class="df-loader__status" id="df-loader-status">Initializing</div>
       <div class="df-loader__sub">Junior Developer</div>
     </div>
-    <div class="df-loader__bottom-line"></div>
   </div>
 
   <!-- ══ 2. FIXED HEADER (Header.jsx, Nav.jsx, ProjectNav.jsx) ════════════ -->
@@ -234,7 +237,7 @@
       </div>
 
       <div class="df-home__layout">
-        <!-- Left 40% Panel -->
+        <!-- Portrait + About Me -->
         <div class="df-home__left">
           <div class="df-home__photo-card" data-scroll-to="projects">
             <div class="df-home__photo-overlay">
@@ -269,60 +272,6 @@
                 <svg><use href="#i-file-cv" /></svg>
               </a>
             </div>
-          </div>
-        </div>
-
-        <!-- Right 60% Dark Video Panel -->
-        <div class="df-home__right">
-          <div class="df-home__video-tint"></div>
-          <div class="df-home__video-wrap">
-            <video
-              src="assets/video3.mp4"
-              class="df-home__video"
-              playsinline
-              muted
-              autoplay
-              loop
-              preload="auto"
-            ></video>
-          </div>
-
-          <div class="df-home__center-stage">
-            <div class="df-home__letters" aria-label="YONES FEILI">
-              <span class="df-home__letter">Y</span>
-              <span class="df-home__letter">O</span>
-              <span class="df-home__letter">N</span>
-              <span class="df-home__letter">E</span>
-              <span class="df-home__letter">S</span>
-              <span class="df-home__letter">&nbsp;</span>
-              <span class="df-home__letter">F</span>
-              <span class="df-home__letter">E</span>
-              <span class="df-home__letter">I</span>
-              <span class="df-home__letter">L</span>
-              <span class="df-home__letter">I</span>
-            </div>
-
-            <h2 class="df-home__ibuild">I Build</h2>
-
-            <div class="df-home__word-rotator">
-              <span class="df-home__word is-in" id="df-rotating-word">Web-GIS &amp; 3D</span>
-            </div>
-          </div>
-
-          <div class="df-home__bl">
-            <div class="df-home__badge-row">
-              <span class="df-home__pulse-dot"></span>
-              <span class="df-home__badge-label">Developer Portfolio 2026</span>
-            </div>
-            <h3 class="df-home__bl-title">Building Digital Solutions</h3>
-            <p class="df-home__bl-desc">
-              AI enthusiast passionate about building impactful solutions for people, backed by a strong foundation in modern software engineering.
-            </p>
-          </div>
-
-          <div class="df-home__br" data-scroll-to="projects">
-            <svg><use href="#i-mouse-pointer" /></svg>
-            <span>Explore Projects</span>
           </div>
         </div>
       </div>
@@ -799,94 +748,138 @@
         </div>
 
         <div class="df-edu-grid">
+          <!-- Experience, newest first -->
           <div class="df-skill-card">
             <div class="df-skill-card__top">
               <div class="df-skill-card__icon">
-                <img src="assets/logos/kartverket.svg" alt="Kartverket logo" width="28" height="28" loading="lazy" decoding="async" />
+                <svg><use href="#i-briefcase" /></svg>
               </div>
-              <h3 class="df-skill-card__title">Internship / Praksis</h3>
+              <h3 class="df-skill-card__title">Experience</h3>
             </div>
-            <p class="df-edu-card__school">Kartverket (Norwegian Mapping Authority)</p>
-            <p class="df-edu-card__field">Geodata &amp; Digital Systems · Kristiansand</p>
-            <p class="df-edu-card__period">2026 - Present</p>
-            <p class="df-edu-card__desc">
-              Working in a national geospatial technology environment with geodata, digital systems, and mission-critical infrastructure challenges.
-            </p>
+            <ol class="df-edu-list">
+              <li class="df-edu-item">
+                <img src="assets/logos/kartverket.svg" alt="" class="df-edu-item__logo" width="40" height="40" loading="lazy" decoding="async" />
+                <div>
+                  <h4 class="df-edu-item__role">Kartverket</h4>
+                  <p class="df-edu-item__org">Norwegian Mapping Authority</p>
+                  <p class="df-edu-item__meta">Kristiansand, Agder, Norway · Hybrid</p>
+                  <ol class="df-edu-roles">
+                    <li class="df-edu-role">
+                      <h5 class="df-edu-role__title">Technician</h5>
+                      <p class="df-edu-item__period">Nov 2026 – Present · Part&#8209;time</p>
+                      <p class="df-edu-item__desc">
+                        After my internship period ended, I was given the opportunity to continue working on Ratio as a part-time technician at Kartverket.
+                      </p>
+                    </li>
+                    <li class="df-edu-role">
+                      <h5 class="df-edu-role__title">Student Intern</h5>
+                      <p class="df-edu-item__period">Aug 2026 – Present · Internship</p>
+                      <p class="df-edu-item__desc">
+                        During my internship, I had the opportunity to work on Ratio, an AI-based personal finance advisor. The work included developing an intelligent chatbot based on Retrieval-Augmented Generation (RAG), agentic AI architecture, and the Model Context Protocol (MCP).
+                      </p>
+                      <p class="df-edu-role__skills">Skills: AI &amp; Prompt Engineering · Teamwork</p>
+                    </li>
+                  </ol>
+                </div>
+              </li>
+
+              <li class="df-edu-item">
+                <img src="assets/logos/pizzabakeren.png" alt="" class="df-edu-item__logo" width="40" height="40" loading="lazy" decoding="async" />
+                <div>
+                  <h4 class="df-edu-item__role">Kitchen &amp; Customer Service</h4>
+                  <p class="df-edu-item__org">Pizzabakeren Rona</p>
+                  <p class="df-edu-item__period">2025 – Present</p>
+                  <p class="df-edu-item__meta">Part-Time alongside IT studies</p>
+                  <p class="df-edu-item__desc">
+                    Coordinating food production, logistics, and customer service in busy shifts with a strong focus on quality, hygiene, and teamwork.
+                  </p>
+                </div>
+              </li>
+
+              <li class="df-edu-item">
+                <img src="assets/logos/shell.svg" alt="" class="df-edu-item__logo" width="40" height="40" loading="lazy" decoding="async" />
+                <div>
+                  <h4 class="df-edu-item__role">Service Employee</h4>
+                  <p class="df-edu-item__org">Shell Walhalla</p>
+                  <p class="df-edu-item__period">2023 – 2024</p>
+                  <p class="df-edu-item__meta">Customer Service &amp; Operations</p>
+                  <p class="df-edu-item__desc">
+                    Handled register operations, inventory restocking, and customer needs, running the station independently during high-activity periods.
+                  </p>
+                </div>
+              </li>
+            </ol>
           </div>
 
+          <!-- Education, newest first -->
           <div class="df-skill-card">
             <div class="df-skill-card__top">
               <div class="df-skill-card__icon">
-                <img src="assets/logos/uia.svg" alt="UiA logo" width="28" height="28" loading="lazy" decoding="async" />
+                <svg><use href="#i-gradcap" /></svg>
               </div>
-              <h3 class="df-skill-card__title">Bachelor's Degree</h3>
+              <h3 class="df-skill-card__title">Education</h3>
             </div>
-            <p class="df-edu-card__school">University of Agder (UiA)</p>
-            <p class="df-edu-card__field">IT and Information Systems (3rd Year)</p>
-            <p class="df-edu-card__period">2024 - 2027</p>
-            <p class="df-edu-card__desc">
-              Focused on software development, relational databases, GIS, and system architecture. Winner of the Expo Challenge with the 3D web-GIS platform Atlas.
-            </p>
+            <ol class="df-edu-list">
+              <li class="df-edu-item">
+                <img src="assets/logos/uia.svg" alt="" class="df-edu-item__logo" width="40" height="40" loading="lazy" decoding="async" />
+                <div>
+                  <h4 class="df-edu-item__role">Bachelor's Degree</h4>
+                  <p class="df-edu-item__org">University of Agder (UiA)</p>
+                  <p class="df-edu-item__period">2024 – 2027</p>
+                  <p class="df-edu-item__meta">IT and Information Systems (3rd Year)</p>
+                  <p class="df-edu-item__desc">
+                    Focused on software development, relational databases, GIS, and system architecture. Winner of the Expo Challenge with the 3D web-GIS platform Atlas.
+                  </p>
+                </div>
+              </li>
+
+              <li class="df-edu-item">
+                <img src="assets/logos/tangen.png" alt="" class="df-edu-item__logo" width="40" height="40" loading="lazy" decoding="async" />
+                <div>
+                  <h4 class="df-edu-item__role">Higher Education Qual.</h4>
+                  <p class="df-edu-item__org">Tangen videregående skole</p>
+                  <p class="df-edu-item__period">2021 – 2024</p>
+                  <p class="df-edu-item__meta">Studiespesialisering</p>
+                  <p class="df-edu-item__desc">
+                    General university admissions certification with focus on mathematics, languages, sciences, and analytical work.
+                  </p>
+                </div>
+              </li>
+            </ol>
           </div>
 
+          <!-- Certification -->
           <div class="df-skill-card">
             <div class="df-skill-card__top">
               <div class="df-skill-card__icon">
-                <img src="assets/logos/microsoft.svg" alt="Microsoft logo" width="28" height="28" loading="lazy" decoding="async" />
+                <svg><use href="#i-award" /></svg>
               </div>
-              <h3 class="df-skill-card__title">AI Certification</h3>
+              <h3 class="df-skill-card__title">Certifications</h3>
             </div>
-            <p class="df-edu-card__school">Microsoft</p>
-            <p class="df-edu-card__field">Microsoft AI Skills Fest 2026</p>
-            <p class="df-edu-card__period">Issued June 2026</p>
-            <p class="df-edu-card__desc">
-              Certification in generative AI, modern foundation models, AI-assisted development workflows, and cloud prototyping.
-            </p>
-          </div>
+            <ol class="df-edu-list">
+              <li class="df-edu-item">
+                <img src="assets/logos/microsoft.svg" alt="" class="df-edu-item__logo" width="40" height="40" loading="lazy" decoding="async" />
+                <div>
+                  <h4 class="df-edu-item__role">AI Certification</h4>
+                  <p class="df-edu-item__org">Microsoft</p>
+                  <p class="df-edu-item__period">Issued June 2026</p>
+                  <p class="df-edu-item__meta">Microsoft AI Skills Fest 2026</p>
+                  <p class="df-edu-item__desc">
+                    Certification in generative AI, modern foundation models, AI-assisted development workflows, and cloud prototyping.
+                  </p>
+                </div>
+              </li>
 
-          <div class="df-skill-card">
-            <div class="df-skill-card__top">
-              <div class="df-skill-card__icon">
-                <img src="assets/logos/tangen.png" alt="Tangen VGS logo" width="28" height="28" loading="lazy" decoding="async" />
-              </div>
-              <h3 class="df-skill-card__title">Higher Education Qual.</h3>
-            </div>
-            <p class="df-edu-card__school">Tangen videregående skole</p>
-            <p class="df-edu-card__field">Studiespesialisering</p>
-            <p class="df-edu-card__period">2021 - 2024</p>
-            <p class="df-edu-card__desc">
-              General university admissions certification with focus on mathematics, languages, sciences, and analytical work.
-            </p>
-          </div>
-
-          <div class="df-skill-card">
-            <div class="df-skill-card__top">
-              <div class="df-skill-card__icon">
-                <img src="assets/logos/pizzabakeren.png" alt="Pizzabakeren logo" width="28" height="28" loading="lazy" decoding="async" />
-              </div>
-              <h3 class="df-skill-card__title">Kitchen &amp; Customer Service</h3>
-            </div>
-            <p class="df-edu-card__school">Pizzabakeren Rona</p>
-            <p class="df-edu-card__field">Part-Time alongside IT studies</p>
-            <p class="df-edu-card__period">2025 - Present</p>
-            <p class="df-edu-card__desc">
-              Coordinating food production, logistics, and customer service in busy shifts with a strong focus on quality, hygiene, and teamwork.
-            </p>
-          </div>
-
-          <div class="df-skill-card">
-            <div class="df-skill-card__top">
-              <div class="df-skill-card__icon">
-                <img src="assets/logos/shell.svg" alt="Shell logo" width="28" height="28" loading="lazy" decoding="async" />
-              </div>
-              <h3 class="df-skill-card__title">Service Employee</h3>
-            </div>
-            <p class="df-edu-card__school">Shell Walhalla</p>
-            <p class="df-edu-card__field">Customer Service &amp; Operations</p>
-            <p class="df-edu-card__period">2023 - 2024</p>
-            <p class="df-edu-card__desc">
-              Handled register operations, inventory restocking, and customer needs, running the station independently during high-activity periods.
-            </p>
+              <li class="df-edu-item">
+                <img src="assets/logos/google.svg" alt="" class="df-edu-item__logo" width="40" height="40" loading="lazy" decoding="async" />
+                <div>
+                  <h4 class="df-edu-item__role">Foundations of Cybersecurity</h4>
+                  <p class="df-edu-item__org">Google</p>
+                  <p class="df-edu-item__period">Issued May 2026</p>
+                  <p class="df-edu-item__meta">Credential ID SZKZR0ATD67J</p>
+                </div>
+              </li>
+            </ol>
           </div>
         </div>
 
@@ -981,7 +974,7 @@
     <svg><use href="#i-chevron-up-solid" /></svg>
   </button>
 
-  <script src="assets/portfolio.js?v=26" defer></script>
+  <script src="assets/portfolio.js?v=27" defer></script>
 </body>
 
 </html>
