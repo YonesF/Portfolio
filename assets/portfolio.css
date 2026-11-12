@@ -1302,7 +1302,6 @@ video {
   display: grid;
   grid-template-columns: 1fr;
   gap: 1.25rem;
-  margin-bottom: 6rem;
 }
 
 @media (min-width: 640px) {
@@ -1316,7 +1315,6 @@ video {
   .df-skills__grid {
     grid-template-columns: repeat(3, 1fr);
     gap: 2rem;
-    margin-bottom: 8rem;
   }
 }
 
@@ -1515,11 +1513,63 @@ video {
   line-height: 1.5;
 }
 
+/* Descriptions start folded away so each box shows role, place and dates at
+   a glance; the arrow in the box's header opens them. Animating the row from
+   0fr to 1fr slides the text open to its real height. */
 .df-edu-item__desc {
-  margin-top: 0.75rem;
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: 0;
+  opacity: 0;
+  visibility: hidden;
   font-size: 0.95rem;
   color: rgba(255, 255, 255, 0.8);
   line-height: 1.65;
+  transition: grid-template-rows 0.35s ease, margin-top 0.35s ease, opacity 0.25s ease, visibility 0.35s;
+}
+
+.df-edu-item__desc > span {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.df-skill-card.is-open .df-edu-item__desc {
+  grid-template-rows: 1fr;
+  margin-top: 0.75rem;
+  opacity: 1;
+  visibility: visible;
+}
+
+.df-edu-toggle {
+  margin-left: auto;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  background: rgba(200, 194, 207, 0.1);
+  color: var(--color-primary);
+  transition: background-color 0.2s ease;
+}
+
+.df-edu-toggle:hover {
+  background: rgba(200, 194, 207, 0.2);
+}
+
+.df-edu-toggle:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.df-edu-toggle svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  transition: transform 0.35s ease;
+}
+
+.df-skill-card.is-open .df-edu-toggle svg {
+  transform: rotate(180deg);
 }
 
 /* Several roles at one employer: a line runs down from the centre of the
@@ -1542,7 +1592,7 @@ video {
   line-height: 1.4;
 }
 
-.df-edu-role .df-edu-item__desc {
+.df-skill-card.is-open .df-edu-role .df-edu-item__desc {
   margin-top: 0.5rem;
 }
 
@@ -1860,10 +1910,6 @@ video {
 
   .df-skills__header {
     margin-bottom: 2.5rem;
-  }
-
-  .df-skills__grid {
-    margin-bottom: 4rem;
   }
 
   .df-skill-card {
