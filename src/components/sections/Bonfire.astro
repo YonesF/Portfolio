@@ -1,0 +1,351 @@
+---
+import Icon from '../ui/Icon.astro';
+import SectionHead from '../ui/SectionHead.astro';
+import { profile } from '../../content/index.ts';
+
+const sparks = Array.from({ length: 12 }, (_, i) => ({
+  x: ((i * 37) % 60) - 30,
+  d: ((i * 0.53) % 3).toFixed(2),
+  t: (2.4 + ((i * 0.71) % 2)).toFixed(2),
+}));
+---
+<section class="section bonfire-sec" id="contact" aria-labelledby="contact-title" data-section="contact" data-ambient>
+  <div class="camp-bg" aria-hidden="true"></div>
+  <div class="wrap">
+    <SectionHead chapter="VII" lore="The Bonfire" title="Let's talk" id="contact-title">
+      Rest here a while. Whether it is a role, a project or a question — reach out and start a conversation.
+    </SectionHead>
+
+    <div class="camp">
+      <div class="campfire">
+        <div class="fire-glow" aria-hidden="true"></div>
+        <div class="fire-row">
+          <div class="sitter" aria-hidden="true"></div>
+          <button type="button" class="fire" data-bonfire aria-label="Kindle the bonfire">
+            <span class="fire-sprite" aria-hidden="true"></span>
+          </button>
+        </div>
+        <div class="sparks" aria-hidden="true">
+          {sparks.map((s) => <i style={`--x:${s.x};--d:${s.d}s;--t:${s.t}s`}></i>)}
+        </div>
+        <p class="fire-hint" data-bonfire-hint>Touch the flame to kindle it.</p>
+      </div>
+
+      <div class="contact frame frame--ember">
+        <p class="contact-label">Send word by raven — or simply email</p>
+        <a class="contact-mail" href={`mailto:${profile.email}`}>{profile.email}</a>
+        <ul class="contact-list" role="list">
+          {profile.phone && (
+            <li><a href={profile.phone.href}><Icon name="phone" /><span>{profile.phone.display}</span></a></li>
+          )}
+          {profile.socials.map((s) => (
+            <li>
+              <a href={s.href} target="_blank" rel="noopener noreferrer">
+                <Icon name={s.icon === 'github' ? 'code' : 'linkedin'} />
+                <span>{s.label}<small>{s.handle}</small></span>
+                <span class="sr-only">(opens in a new tab)</span>
+              </a>
+            </li>
+          ))}
+          {profile.cv && (
+            <li><a href={profile.cv} download><Icon name="scroll" /><span>Download CV<small>PDF</small></span></a></li>
+          )}
+          <li class="contact-place"><Icon name="pin" /><span>{profile.location}</span></li>
+        </ul>
+
+        <form class="raven" data-raven novalidate>
+          <p class="raven-title">Write a message</p>
+          <div class="field">
+            <label for="raven-name">Your name</label>
+            <input id="raven-name" name="name" autocomplete="name" required maxlength="80" />
+          </div>
+          <div class="field">
+            <label for="raven-msg">Message</label>
+            <textarea id="raven-msg" name="message" rows="4" required maxlength="2000"></textarea>
+          </div>
+          <div class="raven-foot">
+            <button type="submit" class="btn btn--ember btn--sm"><Icon name="mail" /> Compose email</button>
+            <p class="raven-note" id="raven-note">Opens your email app with the message filled in. Nothing is sent from this site.</p>
+          </div>
+          <p class="raven-error" role="alert" data-raven-error hidden>Please add your name and a message.</p>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .bonfire-sec {
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(60% 50% at 30% 72%, rgba(232, 139, 66, 0.16), transparent 70%),
+      linear-gradient(var(--abyss), #0c0b10 70%, #0a0806);
+  }
+  .camp-bg {
+    position: absolute;
+    inset: auto 0 0;
+    height: calc(270 * var(--px));
+    background-image: var(--art-far-lights), var(--art-far);
+    background-repeat: repeat-x;
+    background-size: calc(960 * var(--px)) 100%;
+    background-position: calc(50% - 300 * var(--px)) 0;
+    image-rendering: pixelated;
+    opacity: 0.32;
+    z-index: -1;
+    mask-image: linear-gradient(transparent, #000 35%, #000 75%, transparent);
+  }
+  .camp {
+    display: grid;
+    gap: clamp(24px, 4vw, 56px);
+    align-items: center;
+  }
+  @media (min-width: 960px) {
+    .camp {
+      grid-template-columns: 1fr 1.1fr;
+    }
+  }
+
+  .campfire {
+    --s: 3px;
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: end;
+    min-height: calc(60 * var(--s) + 60px);
+    padding-bottom: 40px;
+  }
+  @media (min-width: 960px) {
+    .campfire {
+      --s: 5px;
+    }
+  }
+  .fire-row {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-end;
+    gap: calc(4 * var(--s));
+  }
+  .fire-row::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: calc(-6 * var(--s));
+    width: calc(110 * var(--s));
+    height: calc(14 * var(--s));
+    transform: translateX(-50%);
+    background: radial-gradient(closest-side, rgba(232, 139, 66, 0.28), rgba(135, 56, 56, 0.12) 60%, transparent);
+    z-index: -1;
+  }
+  .fire-glow {
+    position: absolute;
+    left: 50%;
+    bottom: 10px;
+    width: calc(150 * var(--s));
+    height: calc(110 * var(--s));
+    transform: translateX(-50%);
+    background: radial-gradient(closest-side, rgba(246, 180, 98, 0.32), rgba(232, 139, 66, 0.14) 45%, transparent 75%);
+    animation: fire-glow 2.2s steps(4) infinite alternate;
+    pointer-events: none;
+  }
+  @keyframes fire-glow {
+    50% {
+      opacity: 0.85;
+    }
+    to {
+      opacity: 0.7;
+      transform: translateX(-50%) scale(0.96);
+    }
+  }
+  .fire {
+    position: relative;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .fire-sprite {
+    display: block;
+    width: calc(32 * var(--s));
+    height: calc(36 * var(--s));
+    background: var(--art-bonfire) 0 0 / calc(256 * var(--s)) 100% no-repeat;
+    image-rendering: pixelated;
+    animation: burn 0.96s steps(8) infinite;
+    transform-origin: 50% 100%;
+    transition: transform 240ms var(--ease-out);
+  }
+  @keyframes burn {
+    to {
+      background-position-x: calc(-256 * var(--s));
+    }
+  }
+  .fire:hover .fire-sprite {
+    transform: scale(1.05);
+  }
+  :global(.campfire.is-kindled) .fire-sprite {
+    transform: scale(1.25);
+  }
+  :global(.campfire.is-kindled) .fire-glow {
+    filter: brightness(1.5);
+  }
+  .sitter {
+    position: relative;
+    width: calc(20 * var(--s));
+    height: calc(24 * var(--s));
+    margin-bottom: calc(-1 * var(--s));
+    background: var(--art-hero-sit) 0 0 / calc(40 * var(--s)) 100% no-repeat;
+    image-rendering: pixelated;
+    animation: sit 3.2s steps(2) infinite;
+  }
+  @keyframes sit {
+    to {
+      background-position-x: calc(-40 * var(--s));
+    }
+  }
+  .sparks i {
+    position: absolute;
+    left: calc(50% + var(--x) * 1px);
+    bottom: calc(40px + 24 * var(--s));
+    margin-left: calc(12 * var(--s));
+    width: var(--s);
+    height: var(--s);
+    background: var(--ember-bright);
+    box-shadow: 0 0 6px var(--ember);
+    opacity: 0;
+    animation: spark var(--t) linear var(--d) infinite;
+  }
+  @keyframes spark {
+    0% {
+      opacity: 0;
+      transform: translate(0, 0);
+    }
+    20% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(calc(var(--x) * 0.4px), calc(-46 * var(--s)));
+    }
+  }
+  .fire-hint {
+    position: absolute;
+    bottom: 0;
+    font: 400 0.85rem var(--font-pixel);
+    color: var(--text-faint);
+  }
+
+  .contact {
+    display: grid;
+    gap: 18px;
+    padding: clamp(8px, 2vw, 22px);
+  }
+  .contact-label {
+    font: 600 0.75rem/1 var(--font-pixel);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ember-bright);
+  }
+  .contact-mail {
+    font: 400 clamp(32px, 4.6vw, 48px) / 1 var(--font-display);
+    color: var(--parchment);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: color 160ms ease;
+  }
+  .contact-mail:hover {
+    color: var(--ember-bright);
+    text-decoration: underline;
+    text-decoration-thickness: var(--px);
+    text-underline-offset: 6px;
+  }
+  .contact-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 8px;
+    padding: 0;
+  }
+  .contact-list a,
+  .contact-place {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 8px 12px;
+    background: rgba(8, 9, 13, 0.6);
+    box-shadow: inset 0 0 0 1px #3a2a20;
+    text-decoration: none;
+    transition:
+      box-shadow 140ms ease,
+      background-color 140ms ease;
+  }
+  .contact-list a:hover {
+    background: rgba(42, 23, 16, 0.8);
+    box-shadow: inset 0 0 0 1px var(--ember-deep);
+  }
+  .contact-list :global(.px-icon) {
+    width: 20px;
+    height: 20px;
+    color: var(--ember);
+  }
+  .contact-list small {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--text-faint);
+  }
+  .contact-place {
+    color: var(--text-muted);
+  }
+
+  .raven {
+    display: grid;
+    gap: 12px;
+    padding-top: 18px;
+    border-top: 1px solid #3a2a20;
+  }
+  .raven-title {
+    font: 600 0.8rem/1 var(--font-pixel);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .field {
+    display: grid;
+    gap: 6px;
+  }
+  .field label {
+    font: 400 0.9rem var(--font-pixel);
+    color: var(--text-muted);
+  }
+  .field input,
+  .field textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    background: #0b0a0d;
+    color: var(--parchment);
+    box-shadow:
+      inset 0 0 0 1px #4a3426,
+      inset 0 2px 0 1px rgba(0, 0, 0, 0.5);
+    resize: vertical;
+  }
+  .field input:focus-visible,
+  .field textarea:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+  }
+  .raven-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+  }
+  .raven-note {
+    flex: 1 1 220px;
+    font-size: 0.9rem;
+    color: var(--text-faint);
+  }
+  .raven-error {
+    color: #e8a28a;
+    font-size: 0.95rem;
+  }
+</style>
