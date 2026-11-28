@@ -1,0 +1,245 @@
+---
+import SectionHead from '../ui/SectionHead.astro';
+import { skillTree, projectsUsingSkill } from '../../content/index.ts';
+import { art, iconIndex } from '../../generated/art.ts';
+
+const data = Object.fromEntries(
+  skillTree.flatMap((b) =>
+    b.skills.map((s) => [
+      s.id,
+      {
+        name: s.name,
+        note: s.note,
+        branch: `${b.lore} · ${b.name}`,
+        projects: projectsUsingSkill(s.id).map((p) => ({ id: p.id, title: p.title.split(' — ')[0] })),
+      },
+    ]),
+  ),
+);
+const first = skillTree[0].skills[0];
+const firstData = data[first.id];
+const iconStyle = (key: string, size: number) =>
+  `background-image:url(${art.items.url});background-size:${art.items.w * size}px ${16 * size}px;background-position:${-(iconIndex[key] ?? 0) * 16 * size}px 0`;
+---
+<section class="section section--abyss skills" id="skills" aria-labelledby="skills-title" data-section="skills">
+  <div class="wrap">
+    <SectionHead chapter="III" lore="The Skill Tree" title="Skills" id="skills-title">
+      Six branches of craft. Hover, focus or tap a rune to read what it covers and which quests it was used in.
+    </SectionHead>
+
+    <div class="tree-wrap">
+      <div class="tree" data-skill-tree>
+        {skillTree.map((branch) => (
+          <section class="branch" aria-labelledby={`branch-${branch.id}`}>
+            <header class="keystone">
+              <span class="keystone-gem pixelated" style={iconStyle(`branch:${branch.id}`, 3)} aria-hidden="true"></span>
+              <span>
+                <small>{branch.lore}</small>
+                <h3 id={`branch-${branch.id}`}>{branch.name}</h3>
+              </span>
+            </header>
+            <ul class="nodes" role="list">
+              {branch.skills.map((s) => (
+                <li>
+                  <button type="button" class="node" data-skill={s.id} aria-pressed={s.id === first.id ? 'true' : 'false'}>
+                    <span class="node-gem" aria-hidden="true"></span>
+                    <span class="node-name">{s.name}</span>
+                    <span class="sr-only"> — {s.note}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+
+      <aside class="inscription frame" aria-label="Selected skill" data-inscription>
+        <p class="ins-branch" data-ins="branch">{firstData.branch}</p>
+        <h3 class="ins-name" data-ins="name">{firstData.name}</h3>
+        <p class="ins-note" data-ins="note">{firstData.note}</p>
+        <div class="ins-used">
+          <h4>Used in quests</h4>
+          <ul role="list" data-ins="projects">
+            {firstData.projects.map((p) => (
+              <li><button type="button" class="link-btn" data-case={p.id}>{p.title}</button></li>
+            ))}
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </div>
+  <script type="application/json" id="skill-data" set:html={JSON.stringify(data)} />
+</section>
+
+<style>
+  .tree-wrap {
+    display: grid;
+    gap: 28px;
+    align-items: start;
+  }
+  @media (min-width: 1100px) {
+    .tree-wrap {
+      grid-template-columns: 1fr 340px;
+    }
+    .inscription {
+      position: sticky;
+      top: calc(var(--header-h) + 28px);
+    }
+  }
+  .tree {
+    display: grid;
+    gap: 34px 28px;
+    grid-template-columns: repeat(auto-fill, minmax(214px, 1fr));
+  }
+  .keystone {
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 8px;
+  }
+  .keystone-gem {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    background-color: var(--stone-2);
+    background-repeat: no-repeat;
+    background-origin: content-box;
+    padding: 8px;
+    box-shadow:
+      inset 0 0 0 var(--px) var(--gold-dim),
+      inset 0 0 0 calc(var(--px) * 2) var(--abyss),
+      0 0 0 var(--px) var(--abyss);
+  }
+  .keystone small {
+    display: block;
+    font: 400 0.75rem/1 var(--font-pixel);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold-dim);
+    margin-bottom: 6px;
+  }
+  .keystone h3 {
+    font: 600 1.1rem/1.2 var(--font-pixel);
+  }
+  .nodes {
+    position: relative;
+    display: grid;
+    gap: 2px;
+    padding: 6px 0 0 23px;
+    margin: 0;
+  }
+  /* The vine connecting runes. */
+  .nodes::before {
+    content: '';
+    position: absolute;
+    left: 31px;
+    top: -6px;
+    bottom: 22px;
+    width: var(--px);
+    background: repeating-linear-gradient(var(--stone-5) 0 6px, transparent 6px 10px);
+  }
+  .node {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 40px;
+    padding: 6px 8px 6px 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    color: var(--text-muted);
+    font: 400 1rem/1.25 var(--font-body);
+    transition: color 120ms ease;
+  }
+  .node-gem {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    transform: rotate(45deg);
+    background: var(--stone-3);
+    box-shadow:
+      inset 0 0 0 2px var(--stone-6),
+      0 0 0 2px var(--abyss);
+    transition:
+      background-color 140ms ease,
+      box-shadow 140ms ease;
+  }
+  .node:hover,
+  .node:focus-visible,
+  .node[aria-pressed='true'] {
+    color: var(--parchment);
+  }
+  .node:hover .node-gem,
+  .node:focus-visible .node-gem {
+    background: var(--gold-deep);
+    box-shadow:
+      inset 0 0 0 2px var(--gold),
+      0 0 0 2px var(--abyss),
+      0 0 14px rgba(197, 164, 109, 0.5);
+  }
+  .node[aria-pressed='true'] .node-gem {
+    background: var(--gold);
+    box-shadow:
+      inset 0 0 0 2px var(--gold-bright),
+      inset 0 0 0 5px var(--gold),
+      inset 0 0 0 9px var(--ember-bright),
+      0 0 0 2px var(--abyss),
+      0 0 18px rgba(232, 139, 66, 0.6);
+  }
+  .node:focus-visible {
+    outline-offset: 2px;
+  }
+
+  .inscription {
+    display: grid;
+    gap: 10px;
+    padding: 6px 8px;
+    min-height: 240px;
+  }
+  .ins-branch {
+    font: 600 0.72rem/1.2 var(--font-pixel);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--gold-dim);
+  }
+  .ins-name {
+    font: 400 48px/0.95 var(--font-display);
+    color: var(--gold-bright);
+  }
+  .ins-note {
+    color: var(--text-muted);
+  }
+  .ins-used h4 {
+    font: 600 0.8rem/1 var(--font-pixel);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin: 6px 0 10px;
+  }
+  .ins-used ul {
+    display: grid;
+    gap: 6px;
+    padding: 0;
+  }
+  .ins-used :global(.link-btn),
+  .ins-used :global(.none) {
+    font: 400 1rem var(--font-body);
+  }
+  .ins-used :global(.none) {
+    color: var(--text-faint);
+  }
+  @media (max-width: 1099px) {
+    .inscription {
+      position: sticky;
+      bottom: 12px;
+      z-index: 5;
+      min-height: 0;
+      box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.6);
+    }
+    .ins-name {
+      font-size: 32px;
+    }
+  }
+</style>
