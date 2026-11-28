@@ -1,0 +1,548 @@
+---
+import Icon from '../ui/Icon.astro';
+import { profile } from '../../content/index.ts';
+import { scene } from '../../generated/art.ts';
+
+const { ledge, moon } = scene;
+// Deterministic ember positions (art-pixel x, delay, duration).
+const embers = Array.from({ length: 14 }, (_, i) => ({
+  x: 380 + ((i * 97) % 420),
+  y: 150 + ((i * 53) % 90),
+  d: ((i * 1.37) % 6).toFixed(2),
+  t: (7 + ((i * 2.3) % 6)).toFixed(2),
+  s: i % 4 === 0 ? 2 : 1,
+}));
+---
+<section class="hero" id="top" aria-labelledby="hero-name" data-ambient>
+  <div class="scene" aria-hidden="true" style={`--ledge-x:${ledge.heroX};--ledge-top:${ledge.top};--moon-x:${moon.x};--moon-y:${moon.y};--moon-r:${moon.r}`}>
+    <div class="layer l-sky"></div>
+    <div class="moon-tint"></div>
+    <div class="layer l-far"></div>
+    <div class="layer l-lights"></div>
+    <div class="layer l-mid"></div>
+    <div class="layer l-fog"></div>
+    <div class="layer l-ground">
+      <div class="wanderer">
+        <div class="lantern-glow"></div>
+        <div class="wanderer-sprite"></div>
+        <div class="tune">
+          <Icon name="music" />
+          <Icon name="music" />
+          <Icon name="music" />
+        </div>
+      </div>
+    </div>
+    <div class="embers">
+      {embers.map((e) => (
+        <i style={`--x:${e.x};--y:${e.y};--d:${e.d}s;--t:${e.t}s;--s:${e.s}`}></i>
+      ))}
+    </div>
+    <div class="scrim"></div>
+  </div>
+  <div class="moon-btn" data-moon aria-hidden="true" style={`--moon-x:${moon.x};--moon-y:${moon.y};--moon-r:${moon.r}`}></div>
+
+  <div class="wrap hero-inner">
+    <div class="hero-copy">
+      <p class="kicker">Chapter I · The Awakening</p>
+      <h1 class="hero-name" id="hero-name">{profile.name}</h1>
+      <p class="hero-title">{profile.title}</p>
+      <p class="hero-intro">{profile.intro}</p>
+      <div class="hero-actions">
+        <a class="btn btn--primary" href="#projects">
+          Explore my work
+          <Icon name="arrow" />
+        </a>
+        <button type="button" class="btn btn--ember" data-adventure-launch>
+          <Icon name="sword" />
+          Enter Adventure Mode
+        </button>
+      </div>
+      <button type="button" class="music-toggle" data-music-toggle aria-pressed="false" aria-label="Tavern music" title="Play the tavern music">
+        <Icon name="music" class="music-icon" />
+        <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span data-music-label>Play tavern music</span>
+      </button>
+    </div>
+  </div>
+
+  <a class="scroll-cue" href="#about">
+    <span>Scroll</span>
+    <Icon name="chevron" />
+  </a>
+</section>
+
+<style>
+  .hero {
+    --focus: 480;
+    --art-w: 960;
+    --art-h: 270;
+    position: relative;
+    min-height: max(640px, min(100svh, calc(var(--art-h) * var(--px) + 120px)));
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    background: #0a0b11;
+    isolation: isolate;
+  }
+  .scene {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .layer {
+    position: absolute;
+    inset: auto 0 0;
+    height: calc(var(--art-h) * var(--px));
+    background-repeat: repeat-x;
+    background-size: calc(var(--art-w) * var(--px)) 100%;
+    background-position: calc(50% - (var(--focus) - 480) * var(--px)) 0;
+    image-rendering: pixelated;
+    will-change: transform;
+  }
+  .l-sky {
+    background-image: var(--art-sky);
+  }
+  .l-far {
+    background-image: var(--art-far);
+  }
+  .l-lights {
+    background-image: var(--art-far-lights);
+    animation: windows 5.5s steps(1) infinite;
+  }
+  .l-mid {
+    background-image: var(--art-mid);
+  }
+  .l-fog {
+    bottom: 0;
+    height: calc(90 * var(--px));
+    transform: translateY(calc(-10 * var(--px)));
+    background-image: var(--art-fog);
+    background-size: calc(960 * var(--px)) 100%;
+    animation: fog-drift 90s linear infinite;
+    opacity: 0.9;
+  }
+  .l-ground {
+    background-image: var(--art-ground);
+  }
+  @keyframes windows {
+    0%, 100% { opacity: 1; }
+    12% { opacity: 0.82; }
+    14% { opacity: 1; }
+    61% { opacity: 0.88; }
+    63% { opacity: 1; }
+  }
+  @keyframes fog-drift {
+    to {
+      background-position-x: calc(-960 * var(--px));
+    }
+  }
+
+  /* Wanderer on the ledge (art coordinates → CSS via --px). */
+  .wanderer {
+    position: absolute;
+    left: calc(50% + (var(--ledge-x) - 10 - var(--focus)) * var(--px));
+    bottom: calc((var(--art-h) - var(--ledge-top)) * var(--px));
+    width: calc(20 * var(--px));
+    height: calc(24 * var(--px));
+  }
+  .wanderer-sprite {
+    position: absolute;
+    inset: 0;
+    background: var(--art-hero-idle) 0 0 / calc(80 * var(--px)) 100% no-repeat;
+    image-rendering: pixelated;
+    transform: scaleX(-1);
+    animation: idle 1.6s steps(4) infinite;
+  }
+  @keyframes idle {
+    to {
+      background-position-x: calc(-80 * var(--px));
+    }
+  }
+  .lantern-glow {
+    position: absolute;
+    left: calc(-14 * var(--px));
+    top: calc(-2 * var(--px));
+    width: calc(34 * var(--px));
+    height: calc(34 * var(--px));
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(246, 180, 98, 0.32), rgba(232, 139, 66, 0.1) 55%, transparent);
+    animation: glow 2.6s ease-in-out infinite alternate;
+  }
+  @keyframes glow {
+    to {
+      opacity: 0.65;
+      transform: scale(0.94);
+    }
+  }
+
+  .moon-tint {
+    position: absolute;
+    left: calc(50% + (var(--moon-x) - var(--moon-r) - var(--focus)) * var(--px));
+    bottom: calc((var(--art-h) - var(--moon-y) - var(--moon-r) - 1) * var(--px));
+    width: calc((var(--moon-r) * 2 + 1) * var(--px));
+    height: calc((var(--moon-r) * 2 + 1) * var(--px));
+    border-radius: 50%;
+    background: #b5372f;
+    mix-blend-mode: multiply;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+    box-shadow: 0 0 calc(60 * var(--px)) calc(10 * var(--px)) rgba(135, 56, 56, 0.45);
+  }
+  :global(.hero.is-blood-moon) .moon-tint {
+    opacity: 1;
+  }
+  .moon-btn {
+    position: absolute;
+    z-index: 1;
+    left: calc(50% + (var(--moon-x) - var(--moon-r) - var(--focus)) * var(--px));
+    bottom: calc((var(--art-h) - var(--moon-y) - var(--moon-r)) * var(--px));
+    width: calc(var(--moon-r) * 2 * var(--px));
+    height: calc(var(--moon-r) * 2 * var(--px));
+    border-radius: 50%;
+    border: 0;
+    background: transparent;
+    cursor: default;
+  }
+
+  /* Embers drifting up from the grass. */
+  .embers i {
+    position: absolute;
+    left: calc(50% + (var(--x) - var(--focus)) * var(--px));
+    bottom: calc((270 - var(--y)) * var(--px));
+    width: calc(var(--s) * var(--px));
+    height: calc(var(--s) * var(--px));
+    background: var(--ember-bright);
+    box-shadow: 0 0 6px rgba(232, 139, 66, 0.8);
+    opacity: 0;
+    animation: ember var(--t) linear var(--d) infinite;
+  }
+  @keyframes ember {
+    0% {
+      opacity: 0;
+      transform: translate(0, 0);
+    }
+    15% {
+      opacity: 1;
+    }
+    50% {
+      transform: translate(calc(8 * var(--px)), calc(-40 * var(--px)));
+    }
+    85% {
+      opacity: 0.8;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(calc(-4 * var(--px)), calc(-90 * var(--px)));
+    }
+  }
+
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, rgba(8, 9, 13, 0.92) 0%, rgba(8, 9, 13, 0.7) 32%, rgba(8, 9, 13, 0.15) 58%, transparent 72%),
+      linear-gradient(180deg, rgba(8, 9, 13, 0.55), transparent 22%);
+  }
+
+  .hero-inner {
+    position: relative;
+    padding-top: calc(var(--header-h) + 32px);
+    padding-bottom: 96px;
+  }
+  .hero-copy {
+    max-width: 600px;
+    display: grid;
+    gap: 18px;
+    justify-items: start;
+  }
+  .hero-name {
+    font: 400 72px/0.85 var(--font-display);
+    letter-spacing: 0.01em;
+    color: var(--parchment);
+    text-shadow:
+      0 var(--px) 0 var(--abyss),
+      0 0 40px rgba(8, 9, 13, 0.8);
+    margin-top: 4px;
+  }
+  .hero-title {
+    font: 600 1.15rem/1.3 var(--font-pixel);
+    letter-spacing: 0.06em;
+    color: var(--gold);
+  }
+  .hero-intro {
+    max-width: 52ch;
+    color: #d5cfc3;
+    font-size: 1.125rem;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 6px;
+  }
+
+  /* Tavern music toggle */
+  .music-toggle {
+    --b: var(--stone-5);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    margin: var(--px);
+    padding: 6px 14px 6px 10px;
+    border: 0;
+    background: rgba(8, 9, 13, 0.6);
+    color: var(--parchment-dim);
+    font: 400 0.9rem/1 var(--font-pixel);
+    letter-spacing: 0.04em;
+    box-shadow:
+      0 calc(var(--px) * -1) 0 0 var(--b),
+      0 var(--px) 0 0 var(--b),
+      calc(var(--px) * -1) 0 0 0 var(--b),
+      var(--px) 0 0 0 var(--b);
+    transition:
+      color 150ms ease,
+      background-color 150ms ease;
+  }
+  .music-toggle:hover {
+    --b: var(--gold-dim);
+    color: var(--parchment);
+  }
+  .music-toggle[aria-pressed='true'] {
+    --b: var(--gold-deep);
+    color: var(--gold-bright);
+    background: rgba(42, 28, 16, 0.65);
+  }
+  .music-toggle :global(.music-icon) {
+    width: 18px;
+    height: 18px;
+    color: var(--gold);
+  }
+  .music-toggle[aria-pressed='true'] :global(.music-icon) {
+    display: none;
+  }
+  .eq {
+    display: none;
+    align-items: flex-end;
+    gap: 2px;
+    width: 18px;
+    height: 16px;
+  }
+  .music-toggle[aria-pressed='true'] .eq {
+    display: inline-flex;
+  }
+  .eq i {
+    width: 3px;
+    height: 4px;
+    background: var(--ember-bright);
+  }
+  :global(.hero.is-music) .eq i {
+    animation: eq 0.86s steps(4) infinite;
+  }
+  :global(.hero.is-music) .eq i:nth-child(2) {
+    animation-delay: -0.3s;
+  }
+  :global(.hero.is-music) .eq i:nth-child(3) {
+    animation-delay: -0.55s;
+  }
+  :global(.hero.is-music) .eq i:nth-child(4) {
+    animation-delay: -0.15s;
+  }
+  @keyframes eq {
+    0%,
+    100% {
+      height: 4px;
+    }
+    25% {
+      height: 13px;
+    }
+    50% {
+      height: 7px;
+    }
+    75% {
+      height: 16px;
+    }
+  }
+
+  /* Notes drifting from the wanderer while the tune plays */
+  .tune {
+    position: absolute;
+    left: calc(2 * var(--px));
+    top: calc(-4 * var(--px));
+    width: calc(16 * var(--px));
+    height: calc(30 * var(--px));
+    pointer-events: none;
+  }
+  .tune :global(.px-icon) {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: calc(5 * var(--px));
+    height: calc(5 * var(--px));
+    color: var(--gold-bright);
+    opacity: 0;
+    filter: drop-shadow(0 0 3px rgba(232, 139, 66, 0.7));
+  }
+  :global(.hero.is-music) .tune :global(.px-icon) {
+    animation: note-rise 3.6s linear infinite;
+  }
+  :global(.hero.is-music) .tune :global(.px-icon:nth-child(2)) {
+    left: calc(6 * var(--px));
+    animation-delay: 1.2s;
+  }
+  :global(.hero.is-music) .tune :global(.px-icon:nth-child(3)) {
+    left: calc(-3 * var(--px));
+    animation-delay: 2.4s;
+  }
+  @keyframes note-rise {
+    0% {
+      opacity: 0;
+      transform: translate(0, 0);
+    }
+    15% {
+      opacity: 0.95;
+    }
+    55% {
+      transform: translate(calc(-5 * var(--px)), calc(-22 * var(--px)));
+    }
+    100% {
+      opacity: 0;
+      transform: translate(calc(2 * var(--px)), calc(-42 * var(--px)));
+    }
+  }
+
+  .scroll-cue {
+    position: absolute;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%);
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px;
+    font: 400 0.75rem/1 var(--font-pixel);
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--parchment-dim);
+    text-decoration: none;
+  }
+  .scroll-cue :global(.px-icon) {
+    width: 20px;
+    height: 20px;
+    color: var(--gold);
+    animation: cue 1.8s steps(3) infinite;
+  }
+  @keyframes cue {
+    50% {
+      transform: translateY(4px);
+    }
+  }
+
+  /* Mobile: copy on top, kingdom below, framed on the cathedral. */
+  @media (max-width: 719px) {
+    .hero {
+      --focus: 604;
+      align-items: flex-start;
+      min-height: max(720px, 100svh);
+    }
+    .scrim {
+      background: linear-gradient(180deg, rgba(8, 9, 13, 0.94) 0%, rgba(8, 9, 13, 0.8) 45%, rgba(8, 9, 13, 0.35) 68%, transparent 82%);
+    }
+    .hero-inner {
+      padding-top: calc(var(--header-h) + 20px);
+    }
+    .hero-name {
+      font-size: 60px;
+    }
+    .hero-intro {
+      font-size: 1.05rem;
+    }
+    .hero-actions .btn {
+      flex: 1 1 auto;
+    }
+    .scroll-cue {
+      display: none;
+    }
+  }
+  @media (min-width: 720px) and (max-width: 1023px) {
+    .hero {
+      --focus: 520;
+    }
+    .scrim {
+      background: linear-gradient(90deg, rgba(8, 9, 13, 0.92) 0%, rgba(8, 9, 13, 0.75) 45%, rgba(8, 9, 13, 0.2) 75%, transparent 90%);
+    }
+  }
+  @media (min-width: 1024px) {
+    .hero-name {
+      font-size: 96px;
+    }
+  }
+  @media (min-width: 2200px) {
+    .hero-name {
+      font-size: 120px;
+    }
+    .hero-copy {
+      max-width: 720px;
+    }
+  }
+
+  /* Scroll-driven parallax where supported; static elsewhere. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .l-sky,
+      .l-far,
+      .l-lights,
+      .l-mid,
+      .hero-inner {
+        animation-timeline: view();
+        animation-range: exit 0% exit 100%;
+        animation-fill-mode: both;
+        animation-timing-function: linear;
+      }
+      .l-sky {
+        animation-name: par-sky;
+      }
+      .l-far,
+      .l-lights {
+        animation-name: par-far;
+      }
+      .l-lights {
+        animation-name: par-far, windows;
+        animation-duration: auto, 5.5s;
+        animation-timeline: view(), auto;
+        animation-iteration-count: 1, infinite;
+        animation-timing-function: linear, steps(1);
+      }
+      .l-mid {
+        animation-name: par-mid;
+      }
+      .hero-inner {
+        animation-name: par-copy;
+      }
+    }
+  }
+  @keyframes par-sky {
+    to {
+      transform: translateY(45%);
+    }
+  }
+  @keyframes par-far {
+    to {
+      transform: translateY(30%);
+    }
+  }
+  @keyframes par-mid {
+    to {
+      transform: translateY(14%);
+    }
+  }
+  @keyframes par-copy {
+    to {
+      transform: translateY(-12%);
+      opacity: 0;
+    }
+  }
+</style>
