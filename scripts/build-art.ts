@@ -1,0 +1,216 @@
+/**
+ * Art pipeline: paints every pixel-art asset from code and writes
+ *   public/art/*.png         parallax layers, sprite strips, frames, atlas
+ *   public/favicon*, og.png  identity
+ *   src/generated/*.ts       frame maps and hashed URLs for the site + game
+ *
+ * Run with `npm run art` (also runs before `dev` and `build`).
+ */
+import { createHash } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Pixmap } from './lib/pixmap.ts';
+import { encodePNG } from './lib/png.ts';
+import { P } from './art/palette.ts';
+import { paintSky, paintFar, paintMid, paintGround, paintFog, SCENE_W, SCENE_H, LEDGE, MOON } from './art/scenes.ts';
+import { heroFrames, npcFrames, bonfireFrames, chestFrames, torchFrames, promptFrames, glow, HERO_W, HERO_H, FIRE_W, FIRE_H } from './art/sprites.ts';
+import { tiles, facades, props } from './art/world.ts';
+import { itemIcon, type RampName } from './art/items.ts';
+import { landmark, LANDMARK_NAMES, UI_ICONS, maskToPath, frameImage, faviconImage, drawText } from './art/icons.ts';
+import { arsenal } from '../src/content/arsenal.ts';
+import { skillTree } from '../src/content/skills.ts';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const ART = join(ROOT, 'public', 'art');
+const GEN = join(ROOT, 'src', 'generated');
+mkdirSync(ART, { recursive: true });
+mkdirSync(GEN, { recursive: true });
+
+const t0 = Date.now();
+const urls: Record<string, { url: string; w: number; h: number }> = {};
+let bytes = 0;
+
+function save(name: string, img: Pixmap, dir = ART, publicPrefix = '/art/'): string {
+  const png = encodePNG(img);
+  writeFileSync(join(dir, name), png);
+  bytes += png.length;
+  const hash = createHash('sha1').update(png).digest('hex').slice(0, 8);
+  const url = `${publicPrefix}${name}?v=${hash}`;
+  urls[name.replace(/\.png$/, '')] = { url, w: img.w, h: img.h };
+  return url;
+}
+
+function strip(frames: Pixmap[]): Pixmap {
+  const w = frames[0].w;
+  const h = frames[0].h;
+  const img = new Pixmap(w * frames.length, h);
+  frames.forEach((f, i) => img.blit(f, i * w, 0));
+  return img;
+}
+
+// ── Parallax scene ────────────────────────────────────────────────────────
+const sky = paintSky();
+const { far, lights } = paintFar();
+const mid = paintMid();
+const ground = paintGround();
+const fog = paintFog();
+save('sky.png', sky);
+save('far.png', far);
+save('far-lights.png', lights);
+save('mid.png', mid);
+save('ground.png', ground);
+save('fog.png', fog);
+
+// ── Sprite strips for CSS animation ───────────────────────────────────────
+const hero = heroFrames();
+save('hero-idle.png', strip(hero.idle));
+save('hero-walk.png', strip(hero.walk));
+save('hero-sit.png', strip(hero.sit));
+const fire = bonfireFrames(8);
+save('bonfire.png', strip(fire));
+const torches = torchFrames();
+save('torch.png', strip(torches));
+const chests = chestFrames();
+save('chest.png', strip(chests));
+const worldProps = props();
+save('crow.png', strip(worldProps.crow));
+
+// ── Inventory items + skill-branch icons ──────────────────────────────────
+const iconList: Array<{ key: string; img: Pixmap }> = [
+  ...arsenal.map((it) => ({ key: `item:${it.id}`, img: itemIcon(it.icon.shape, it.icon.ramp as RampName) })),
+  ...skillTree.map((b) => ({ key: `branch:${b.id}`, img: itemIcon(b.icon.shape, b.icon.ramp as RampName) })),
+];
+save('items.png', strip(iconList.map((i) => i.img)));
+const iconIndex = Object.fromEntries(iconList.map((i, n) => [i.key, n]));
+
+// Journey landmarks
+save('landmarks.png', strip(LANDMARK_NAMES.map((n) => landmark(n))));
+const landmarkIndex = Object.fromEntries(LANDMARK_NAMES.map((n, i) => [n, i]));
+
+// 9-slice frames
+save('frame-stone.png', frameImage('stone'));
+save('frame-gold.png', frameImage('gold'));
+save('frame-ember.png', frameImage('ember'));
+
+// ── Game atlas (shelf-packed) ─────────────────────────────────────────────
+const sprites: Array<{ name: string; img: Pixmap }> = [];
+const add = (name: string, img: Pixmap) => sprites.push({ name, img });
+for (const [anim, frames] of Object.entries(hero)) frames.forEach((f, i) => add(`hero.${anim}.${i}`, f));
+for (const [who, frames] of Object.entries(npcFrames())) frames.forEach((f, i) => add(`npc.${who}.${i}`, f));
+fire.forEach((f, i) => add(`fire.${i}`, f));
+chests.forEach((f, i) => add(`chest.${i}`, f));
+torches.forEach((f, i) => add(`torch.${i}`, f));
+promptFrames().forEach((f, i) => add(`prompt.${i}`, f));
+for (const [name, img] of Object.entries(tiles())) add(`tile.${name}`, img);
+const facadeSet = facades();
+for (const [name, f] of Object.entries(facadeSet)) add(`facade.${name}`, f.img);
+for (const [name, frames] of Object.entries(worldProps)) frames.forEach((f, i) => add(`prop.${name}.${i}`, f));
+add('glow.lantern', glow(36, P.fire4));
+add('glow.torch', glow(24, P.fire3));
+add('glow.fire', glow(52, P.fire3));
+add('glow.mystic', glow(22, P.mys4));
+add('glow.moon', glow(30, P.cloud4));
+iconList.forEach((i) => add(`icon.${i.key.replace(':', '.')}`, i.img));
+
+const ATLAS_W = 512;
+sprites.sort((a, b) => b.img.h - a.img.h || b.img.w - a.img.w);
+const frames: Record<string, [number, number, number, number]> = {};
+let cx = 0;
+let cy = 0;
+let rowH = 0;
+for (const s of sprites) {
+  if (cx + s.img.w > ATLAS_W) {
+    cx = 0;
+    cy += rowH + 1;
+    rowH = 0;
+  }
+  frames[s.name] = [cx, cy, s.img.w, s.img.h];
+  cx += s.img.w + 1;
+  rowH = Math.max(rowH, s.img.h);
+}
+const atlas = new Pixmap(ATLAS_W, cy + rowH);
+for (const s of sprites) atlas.blit(s.img, frames[s.name][0], frames[s.name][1]);
+save('atlas.png', atlas);
+
+// ── Identity: favicons + share image ──────────────────────────────────────
+const fav = faviconImage();
+const svgRects: string[] = [];
+for (let y = 0; y < 16; y++) {
+  let x = 0;
+  while (x < 16) {
+    const c = fav.get(x, y);
+    if (!(c & 255)) {
+      x++;
+      continue;
+    }
+    let end = x;
+    while (end < 16 && fav.get(end, y) === c) end++;
+    const hex = `#${(c >>> 8).toString(16).padStart(6, '0')}`;
+    svgRects.push(`<rect x="${x}" y="${y}" width="${end - x}" height="1" fill="${hex}"/>`);
+    x = end;
+  }
+}
+writeFileSync(
+  join(ROOT, 'public', 'favicon.svg'),
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">${svgRects.join('')}</svg>\n`,
+);
+const pad = (img: Pixmap, size: number) => {
+  const out = new Pixmap(size, size);
+  out.rect(0, 0, size, size, P.abyss);
+  out.blit(img, Math.floor((size - img.w) / 2), Math.floor((size - img.h) / 2));
+  return out;
+};
+save('favicon-32.png', fav.scale(2), join(ROOT, 'public'), '/');
+save('apple-touch-icon.png', pad(fav.scale(11), 180), join(ROOT, 'public'), '/');
+save('icon-192.png', pad(fav.scale(12), 192), join(ROOT, 'public'), '/');
+save('icon-512.png', pad(fav.scale(32), 512), join(ROOT, 'public'), '/');
+
+// Share image: crop of the kingdom, 3x, with the name in a bitmap font.
+const scene = new Pixmap(SCENE_W, SCENE_H);
+scene.blit(sky, 0, 0);
+scene.blit(far, 0, 0);
+scene.blit(lights, 0, 0);
+scene.blit(mid, 0, 0);
+scene.blit(fog, 0, 180);
+scene.blit(ground, 0, 0);
+const flipped = new Pixmap(HERO_W, HERO_H);
+flipped.blit(hero.idle[0], 0, 0, true);
+scene.blit(flipped, LEDGE.heroX - 10, LEDGE.top - HERO_H);
+const og = scene.crop(380, 40, 400, 210);
+for (let y = 0; y < 210; y++) for (let x = 0; x < 190; x++) if (((x + y) & 1) === 0 || x < 150) og.set(x, y, 0x08090d88);
+drawText(og, 'Yones Feili', 14, 62, 2, P.par3, P.abyss);
+drawText(og, 'Junior Developer', 14, 86, 1, P.gold3, P.abyss);
+drawText(og, 'GIS · Data · AI', 14, 98, 1, P.gold3, P.abyss);
+writeFileSync(join(ROOT, 'public', 'og.png'), encodePNG(og.scale(3)));
+void MOON;
+
+// ── Generated TypeScript ──────────────────────────────────────────────────
+const banner = '// Generated by scripts/build-art.ts — do not edit by hand.\n';
+writeFileSync(
+  join(GEN, 'art.ts'),
+  `${banner}export const art = ${JSON.stringify(urls, null, 2)} as const;\n\n` +
+    `export const scene = ${JSON.stringify({ w: SCENE_W, h: SCENE_H, ledge: LEDGE, moon: MOON })} as const;\n\n` +
+    `export const spriteSize = ${JSON.stringify({ hero: [HERO_W, HERO_H], fire: [FIRE_W, FIRE_H], torch: [10, 20], chest: [16, 13], crow: [10, 6], item: [16, 16], landmark: [24, 16] })} as const;\n\n` +
+    `export const iconIndex: Record<string, number> = ${JSON.stringify(iconIndex)};\n\n` +
+    `export const landmarkIndex: Record<string, number> = ${JSON.stringify(landmarkIndex)};\n`,
+);
+const symbols = Object.entries(UI_ICONS)
+  .map(([name, rows]) => `<symbol id="px-${name}" viewBox="0 0 16 16"><path d="${maskToPath(rows)}"/></symbol>`)
+  .join('');
+writeFileSync(
+  join(GEN, 'ui-icons.ts'),
+  `${banner}export const uiIconSprite = ${JSON.stringify(symbols)};\n\nexport type UiIcon = ${Object.keys(UI_ICONS)
+    .map((k) => JSON.stringify(k))
+    .join(' | ')};\n`,
+);
+writeFileSync(
+  join(GEN, 'atlas.ts'),
+  `${banner}export const ATLAS_URL = ${JSON.stringify(urls['atlas'].url)};\n\n` +
+    `export const FRAMES: Record<string, readonly [number, number, number, number]> = ${JSON.stringify(frames)};\n\n` +
+    `export const FACADE_DOOR_X: Record<string, number> = ${JSON.stringify(
+      Object.fromEntries(Object.entries(facadeSet).map(([k, f]) => [k, f.doorX])),
+    )};\n`,
+);
+
+console.log(`art: ${Object.keys(urls).length} images, ${(bytes / 1024).toFixed(1)} KiB, atlas ${ATLAS_W}x${atlas.h}, ${Date.now() - t0} ms`);
