@@ -1,0 +1,24 @@
+{
+  "name": "yones-feili-portfolio",
+  "private": true,
+  "type": "module",
+  "version": "2.0.0",
+  "scripts": {
+    "art": "node scripts/build-art.ts",
+    "dev": "node scripts/build-art.ts && astro dev",
+    "build": "node scripts/build-art.ts && astro build",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "astro": "^7.4.13"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@fontsource/alegreya-sans": "^5.3.0",
+    "@fontsource/jacquard-24": "^5.3.0",
+    "@fontsource/pixelify-sans": "^5.3.0",
+    "@types/node": "^26.6.11",
+    "typescript": "^6.0.3"
+  }
+}
