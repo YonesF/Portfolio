@@ -1,0 +1,53 @@
+---
+import Icon from '../ui/Icon.astro';
+import { profile, navSections } from '../../content/index.ts';
+---
+<header class="site-header" id="site-header">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label={`${profile.name} — back to top`}>
+      <img src="/favicon.svg" alt="" width="28" height="28" class="pixelated" />
+      <span>{profile.name}<small>{profile.title}</small></span>
+    </a>
+
+    <nav class="nav" aria-label="Sections">
+      <ul role="list">
+        {navSections.map((s) => (
+          <li>
+            <a href={`#${s.id}`} data-nav={s.id} title={s.lore}>
+              <Icon name="arrow" />
+              {s.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="header-actions">
+      <button type="button" class="btn btn--ghost btn--icon" data-sound-toggle aria-pressed="false" aria-label="Sound: off" title="Sound: off">
+        <Icon name="sound-off" class="icon-off" />
+        <Icon name="sound-on" class="icon-on" />
+      </button>
+      <button type="button" class="btn btn--ember btn--sm btn--icon btn--adventure" data-adventure-launch aria-label="Enter Adventure Mode">
+        <Icon name="sword" />
+        <span>Adventure</span>
+      </button>
+      <button type="button" class="btn btn--ghost btn--icon menu-btn" data-menu-toggle aria-expanded="false" aria-controls="mobile-nav" aria-label="Open menu">
+        <svg class="px-icon icon-open" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v2H2zM2 7h12v2H2zM2 11h12v2H2z" /></svg>
+        <Icon name="close" class="icon-close" />
+      </button>
+    </div>
+  </div>
+</header>
+
+<nav class="mobile-nav" id="mobile-nav" aria-label="Sections" hidden>
+  <ul role="list">
+    {navSections.map((s) => (
+      <li>
+        <a href={`#${s.id}`} data-nav={s.id}>
+          {s.label}
+          <small>{s.lore}</small>
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>
