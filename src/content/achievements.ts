@@ -1,0 +1,17 @@
+import type { Achievement } from './types.ts';
+
+/** Optional achievements, shared by Portfolio Mode and Adventure Mode. */
+export const achievements = [
+  { id: 'awakened', title: 'The Awakening', hint: 'Enter Adventure Mode.', description: 'You stepped into the kingdom.' },
+  { id: 'cartographer', title: 'Cartographer', hint: 'Visit every part of the portfolio.', description: 'Every region of the map, explored.' },
+  { id: 'scholar', title: 'Scholar', hint: 'Study the skill tree.', description: 'You read the runes of five different skills.' },
+  { id: 'quartermaster', title: 'Quartermaster', hint: 'Inspect the arsenal.', description: 'You examined five items in the arsenal.' },
+  { id: 'questgiver', title: 'Quest Giver', hint: 'Open a case study.', description: 'You read a full quest report.' },
+  { id: 'kindled', title: 'Kindled', hint: 'Rest at the bonfire.', description: 'The flame remembers you.' },
+  { id: 'treasure', title: 'Treasure Hunter', hint: 'Open a treasure chest.', description: 'Fortune favours the curious.' },
+  { id: 'eclipse', title: 'Blood Moon', hint: 'Something about the moon…', description: 'You turned the moon red.', secret: true },
+  { id: 'illusory', title: 'Not What It Seems', hint: 'Some walls are not what they seem.', description: 'You walked through an illusory wall.', secret: true },
+  { id: 'old-words', title: 'Old Words', hint: 'An ancient sequence of keys.', description: '↑ ↑ ↓ ↓ ← → ← → B A', secret: true },
+] as const satisfies readonly Achievement[];
+
+export type AchievementId = (typeof achievements)[number]['id'];
