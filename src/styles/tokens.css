@@ -1,42 +1,6 @@
-/* Design tokens — one palette, one pixel unit, three typefaces. */
+/* Design tokens — one palette, one pixel unit, three typefaces.
+ * Font-face rules are emitted in Base.astro so their URLs respect Astro's base path. */
 
-@font-face {
-  font-family: 'Jacquard 24';
-  src: url('/fonts/jacquard-24.woff') format('woff');
-  font-display: block;
-  font-weight: 400;
-}
-@font-face {
-  font-family: 'Pixelify Sans';
-  src: url('/fonts/pixelify-sans-400.woff2') format('woff2');
-  font-display: swap;
-  font-weight: 400;
-}
-@font-face {
-  font-family: 'Pixelify Sans';
-  src: url('/fonts/pixelify-sans-600.woff2') format('woff2');
-  font-display: swap;
-  font-weight: 600;
-}
-@font-face {
-  font-family: 'Alegreya Sans';
-  src: url('/fonts/alegreya-sans-400.woff2') format('woff2');
-  font-display: swap;
-  font-weight: 400;
-}
-@font-face {
-  font-family: 'Alegreya Sans';
-  src: url('/fonts/alegreya-sans-400-italic.woff2') format('woff2');
-  font-display: swap;
-  font-weight: 400;
-  font-style: italic;
-}
-@font-face {
-  font-family: 'Alegreya Sans';
-  src: url('/fonts/alegreya-sans-700.woff2') format('woff2');
-  font-display: swap;
-  font-weight: 700;
-}
 /* Metric-matched fallback so the swap barely moves text. */
 @font-face {
   font-family: 'Alegreya Fallback';

@@ -2,14 +2,16 @@
 import { defineConfig } from 'astro/config';
 
 /**
- * Set SITE_URL to the production origin (e.g. https://yonesfeili.no) when
- * building for deployment: it is used for the canonical URL, Open Graph
- * image and sitemap. Without it the site still builds and works.
+ * Defaults to GitHub Pages (https://yonesf.github.io/Portfolio/).
+ * Override with SITE_URL and BASE_PATH (e.g. BASE_PATH=/) when deploying
+ * to a custom domain or root host.
  */
-const site = process.env.SITE_URL || 'https://example.com';
+const site = process.env.SITE_URL || 'https://yonesf.github.io';
+const base = process.env.BASE_PATH ?? '/Portfolio';
 
 export default defineConfig({
   site,
+  base,
   // The existing host serves dist/client (see dist/server/index.js).
   outDir: './dist/client',
   publicDir: './public',

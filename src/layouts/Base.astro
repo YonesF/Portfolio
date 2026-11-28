@@ -4,6 +4,7 @@ import '../styles/global.css';
 import { profile, site, journey } from '../content/index.ts';
 import { art } from '../generated/art.ts';
 import { uiIconSprite } from '../generated/ui-icons.ts';
+import { withBase } from '../lib/url.ts';
 
 interface Props {
   title?: string;
@@ -15,12 +16,22 @@ const { title = site.title, description = site.description, noindex = false } = 
 const siteUrl = Astro.site;
 const configured = Boolean(siteUrl && !siteUrl.hostname.endsWith('example.com'));
 const canonical = configured ? new URL(Astro.url.pathname.replace(/index(\.html)?$/, ''), siteUrl).href : undefined;
-const ogImage = configured ? new URL('/og.png', siteUrl).href : '/og.png';
+const ogImage = configured ? new URL(withBase('/og.png'), siteUrl).href : withBase('/og.png');
+const homeUrl = configured ? new URL(withBase('/'), siteUrl).href : undefined;
 
 // Hashed art URLs as CSS custom properties, e.g. var(--art-sky).
 const artVars = Object.entries(art)
   .map(([name, a]) => `--art-${name}:url(${a.url});`)
   .join('');
+
+const fontFaces = [
+  `@font-face{font-family:'Jacquard 24';src:url('${withBase('/fonts/jacquard-24.woff')}') format('woff');font-display:block;font-weight:400;}`,
+  `@font-face{font-family:'Pixelify Sans';src:url('${withBase('/fonts/pixelify-sans-400.woff2')}') format('woff2');font-display:swap;font-weight:400;}`,
+  `@font-face{font-family:'Pixelify Sans';src:url('${withBase('/fonts/pixelify-sans-600.woff2')}') format('woff2');font-display:swap;font-weight:600;}`,
+  `@font-face{font-family:'Alegreya Sans';src:url('${withBase('/fonts/alegreya-sans-400.woff2')}') format('woff2');font-display:swap;font-weight:400;}`,
+  `@font-face{font-family:'Alegreya Sans';src:url('${withBase('/fonts/alegreya-sans-400-italic.woff2')}') format('woff2');font-display:swap;font-weight:400;font-style:italic;}`,
+  `@font-face{font-family:'Alegreya Sans';src:url('${withBase('/fonts/alegreya-sans-700.woff2')}') format('woff2');font-display:swap;font-weight:700;}`,
+].join('');
 
 const current = journey.find((j) => j.id === 'kartverket');
 const person = {
@@ -34,7 +45,7 @@ const person = {
   worksFor: current ? { '@type': 'Organization', name: 'Kartverket' } : undefined,
   knowsAbout: ['GIS', 'Web-GIS', 'Artificial intelligence', 'Retrieval-augmented generation', 'Databases', 'Web development'],
   sameAs: profile.socials.map((s) => s.href),
-  ...(configured ? { url: siteUrl!.href } : {}),
+  ...(homeUrl ? { url: homeUrl } : {}),
 };
 ---
 <!doctype html>
@@ -50,14 +61,14 @@ const person = {
     <meta name="color-scheme" content="dark" />
     <meta name="author" content={profile.name} />
 
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="icon" href={withBase('/favicon.svg')} type="image/svg+xml" />
+    <link rel="icon" href={withBase('/favicon-32.png')} sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href={withBase('/apple-touch-icon.png')} />
+    <link rel="manifest" href={withBase('/site.webmanifest')} />
 
-    <link rel="preload" href="/fonts/jacquard-24.woff" as="font" type="font/woff" crossorigin />
-    <link rel="preload" href="/fonts/pixelify-sans-600.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/alegreya-sans-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={withBase('/fonts/jacquard-24.woff')} as="font" type="font/woff" crossorigin />
+    <link rel="preload" href={withBase('/fonts/pixelify-sans-600.woff2')} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={withBase('/fonts/alegreya-sans-400.woff2')} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={art.sky.url} as="image" fetchpriority="high" />
     <link rel="preload" href={art.far.url} as="image" />
 
@@ -75,7 +86,7 @@ const person = {
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
 
-    <style set:html={`:root{${artVars}}`}></style>
+    <style set:html={`${fontFaces}:root{${artVars}}`}></style>
     <script type="application/ld+json" set:html={JSON.stringify(person)} />
   </head>
   <body>

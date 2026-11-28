@@ -31,12 +31,15 @@ const t0 = Date.now();
 const urls: Record<string, { url: string; w: number; h: number }> = {};
 let bytes = 0;
 
+const rawBase = process.env.BASE_PATH ?? '/Portfolio';
+const basePrefix = rawBase === '/' ? '' : rawBase.replace(/\/+$/, '');
+
 function save(name: string, img: Pixmap, dir = ART, publicPrefix = '/art/'): string {
   const png = encodePNG(img);
   writeFileSync(join(dir, name), png);
   bytes += png.length;
   const hash = createHash('sha1').update(png).digest('hex').slice(0, 8);
-  const url = `${publicPrefix}${name}?v=${hash}`;
+  const url = `${basePrefix}${publicPrefix}${name}?v=${hash}`;
   urls[name.replace(/\.png$/, '')] = { url, w: img.w, h: img.h };
   return url;
 }

@@ -1,5 +1,6 @@
 import type { Project } from './types.ts';
 import type { SkillId } from './skills.ts';
+import { withBase } from '../lib/url.ts';
 
 type TypedProject = Omit<Project, 'skills'> & { skills: readonly SkillId[] };
 
@@ -17,8 +18,8 @@ export const projects = [
     category: 'Winner of the Expo Challenge',
     tier: 'main',
     badge: 'Winner',
-    image: { src: '/assets/project-atlas.webp', alt: 'Atlas web-GIS showing 3D buildings and shelters on a map', width: 640, height: 362 },
-    video: '/assets/project-atlas.mp4',
+    image: { src: withBase('/assets/project-atlas.webp'), alt: 'Atlas web-GIS showing 3D buildings and shelters on a map', width: 640, height: 362 },
+    video: withBase('/assets/project-atlas.mp4'),
     description:
       'An interactive 3D web-GIS emergency preparedness platform that helps citizens locate the nearest shelter and emergency resource when time is critical.',
     contributions: [
@@ -41,14 +42,14 @@ export const projects = [
     tier: 'main',
     badge: 'Winner',
     image: {
-      src: '/assets/project-renate-online.jpg',
+      src: withBase('/assets/project-renate-online.jpg'),
       alt: 'CreativeArt help centre with a search field and categories for sublimation, heat presses and vinyl',
       width: 800,
       height: 455,
     },
     gallery: [
       {
-        src: '/assets/project-renate-online-chat.jpg',
+        src: withBase('/assets/project-renate-online-chat.jpg'),
         alt: 'Lena, the AI assistant, answering a printer question with step-by-step advice and links to the source guides',
         width: 800,
         height: 455,
@@ -88,8 +89,8 @@ export const projects = [
     year: '2025',
     category: 'Database engineering',
     tier: 'quest',
-    image: { src: '/assets/project-kartverket.webp', alt: 'Kartverket NRL obstacle reporting system', width: 640, height: 340 },
-    video: '/assets/project-kartverket.mp4',
+    image: { src: withBase('/assets/project-kartverket.webp'), alt: 'Kartverket NRL obstacle reporting system', width: 640, height: 340 },
+    video: withBase('/assets/project-kartverket.mp4'),
     description:
       'Designed and implemented a relational database system for reporting, validating and managing aviation obstacles in the National Register of Aviation Obstacles (NRL), with role-based access control, data validation and full traceability.',
     contributions: [
@@ -109,8 +110,8 @@ export const projects = [
     year: '2026',
     category: 'Cloud & geospatial visualization',
     tier: 'quest',
-    image: { src: '/assets/globus-1.webp', alt: 'Globuskart 3D view of Kristiansand with terrain and buildings', width: 920, height: 562 },
-    gallery: [{ src: '/assets/globus-2.webp', alt: 'Globuskart sea-level rise simulation', width: 920, height: 434 }],
+    image: { src: withBase('/assets/globus-1.webp'), alt: 'Globuskart 3D view of Kristiansand with terrain and buildings', width: 920, height: 562 },
+    gallery: [{ src: withBase('/assets/globus-2.webp'), alt: 'Globuskart sea-level rise simulation', width: 920, height: 434 }],
     description:
       'An interactive 3D geospatial solution for real-time data, sea-level rise simulation and spatial analysis over Kristiansand with terrain and 3D buildings. Deployed on Azure Static Web Apps with automated CI/CD pipelines via GitHub Actions.',
     features: ['Real-time data', 'Sea-level rise simulation', 'Spatial analysis', 'Terrain and 3D buildings'],
@@ -126,8 +127,8 @@ export const projects = [
     category: 'Live commercial product',
     tier: 'quest',
     badge: 'Live',
-    image: { src: '/assets/project-luksuseiendom.webp', alt: 'LuksusEiendom Studio website', width: 640, height: 360 },
-    video: '/assets/project-luksuseiendom.mp4',
+    image: { src: withBase('/assets/project-luksuseiendom.webp'), alt: 'LuksusEiendom Studio website', width: 640, height: 360 },
+    video: withBase('/assets/project-luksuseiendom.mp4'),
     description:
       'A visual real-estate platform that uses generative AI to enhance property photography. Co-developed the product from concept to production delivery.',
     contributions: ['UX/UI design', 'AI workflow integration', 'Responsive frontend', 'Quality assurance', 'Web security'],
@@ -142,8 +143,8 @@ export const projects = [
     year: '2026',
     category: 'Real-time computer vision',
     tier: 'side',
-    image: { src: '/assets/project-scanting.webp', alt: 'ScanTing tracking pedestrians and vehicles in a video feed', width: 800, height: 450 },
-    video: '/assets/project-scanting.mp4',
+    image: { src: withBase('/assets/project-scanting.webp'), alt: 'ScanTing tracking pedestrians and vehicles in a video feed', width: 800, height: 450 },
+    video: withBase('/assets/project-scanting.mp4'),
     description:
       'A computer vision system that detects, tracks and counts pedestrians and vehicles in real-time video streams while estimating speed and height. Built with open-source models (RF-DETR and ByteTrack) and privacy by design: only anonymous counts are stored.',
     features: ['Detection, tracking and counting', 'Speed and height estimation', 'Only anonymous counts are stored'],
@@ -158,8 +159,8 @@ export const projects = [
     year: '2026',
     category: 'Interactive 3D web showcase',
     tier: 'side',
-    image: { src: '/assets/project-symito.webp', alt: 'SYMITO 3D showcase website', width: 640, height: 360 },
-    video: '/assets/project-symito.mp4',
+    image: { src: withBase('/assets/project-symito.webp'), alt: 'SYMITO 3D showcase website', width: 640, height: 360 },
+    video: withBase('/assets/project-symito.mp4'),
     description:
       'Interactive showcase website built for our bachelor group SYMITO for REFRESHIT, letting partner companies explore our team profiles, introductory film and a 3D carousel of our software projects.',
     features: ['Team profiles', 'Introductory film', '3D carousel of projects'],
@@ -174,8 +175,8 @@ export const projects = [
     year: '2026',
     category: 'Weather API & geodata',
     tier: 'side',
-    image: { src: '/assets/project-plantdet.webp', alt: 'Plant det! garden guide', width: 800, height: 450 },
-    video: '/assets/project-plantdet.mp4',
+    image: { src: withBase('/assets/project-plantdet.webp'), alt: 'Plant det! garden guide', width: 800, height: 450 },
+    video: withBase('/assets/project-plantdet.mp4'),
     description:
       'Hyperlocal garden assistant tailored to your address, combining real-time Yr weather data, Norwegian hardiness zones (H1–H8), soil type and sun conditions — with automated alerts for frost, heavy rain, drought or pests.',
     features: ['Real-time Yr weather data', 'Hardiness zones H1–H8', 'Soil and sun conditions', 'Alerts for frost, rain, drought and pests'],
@@ -190,8 +191,8 @@ export const projects = [
     year: '2026',
     category: 'Fitness web application',
     tier: 'side',
-    image: { src: '/assets/project-treningen.webp', alt: 'Treningen workout tracker', width: 800, height: 450 },
-    video: '/assets/project-treningen.mp4',
+    image: { src: withBase('/assets/project-treningen.webp'), alt: 'Treningen workout tracker', width: 800, height: 450 },
+    video: withBase('/assets/project-treningen.mp4'),
     description:
       'Workout tracking web application for logging training sessions, learning exercises through video guides and calculating BMI and recommended routines — complete with XP levels and streaks to keep motivation high.',
     features: ['Session logging', 'Exercise video guides', 'BMI and routine recommendations', 'XP levels and streaks'],

@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Icon from '../components/ui/Icon.astro';
+import { withBase } from '../lib/url.ts';
 ---
 <Base title="Lost in the fog — Yones Feili" noindex>
   <main class="lost" id="main">
@@ -8,7 +9,7 @@ import Icon from '../components/ui/Icon.astro';
     <p class="kicker">Error 404</p>
     <h1 class="sec-title">Lost in the fog</h1>
     <p>This path leads nowhere. The bonfire will guide you back.</p>
-    <a class="btn btn--primary" href="/"><Icon name="arrow" /> Return to the kingdom</a>
+    <a class="btn btn--primary" href={withBase('/')}><Icon name="arrow" /> Return to the kingdom</a>
   </main>
 </Base>
 

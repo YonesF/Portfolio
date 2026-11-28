@@ -1,11 +1,12 @@
 ---
 import Icon from '../ui/Icon.astro';
 import { profile, navSections } from '../../content/index.ts';
+import { withBase } from '../../lib/url.ts';
 ---
 <header class="site-header" id="site-header">
   <div class="wrap">
     <a class="brand" href="#top" aria-label={`${profile.name} — back to top`}>
-      <img src="/favicon.svg" alt="" width="28" height="28" class="pixelated" />
+      <img src={withBase('/favicon.svg')} alt="" width="28" height="28" class="pixelated" />
       <span>{profile.name}<small>{profile.title}</small></span>
     </a>
 

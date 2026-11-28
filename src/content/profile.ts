@@ -1,4 +1,5 @@
 import type { Profile } from './types.ts';
+import { withBase } from '../lib/url.ts';
 
 /**
  * Personal details. Everything here is shown on the site and inside
@@ -28,8 +29,8 @@ export const profile: Profile = {
     { label: 'GitHub', handle: '@YonesF', href: 'https://github.com/YonesF', icon: 'github' },
     { label: 'LinkedIn', handle: 'Yones Feili', href: 'https://www.linkedin.com/in/yones-m-44616536a', icon: 'linkedin' },
   ],
-  cv: '/assets/Yones-Feili-CV.pdf',
-  portrait: { src: '/assets/yones.webp', width: 700, height: 934, alt: 'Portrait of Yones Feili' },
+  cv: withBase('/assets/Yones-Feili-CV.pdf'),
+  portrait: { src: withBase('/assets/yones.webp'), width: 700, height: 934, alt: 'Portrait of Yones Feili' },
   languages: ['Norwegian (fluent)', 'English (fluent)'],
   passions: ['Programming', 'GIS and maps', 'Artificial intelligence'],
   objectives: [

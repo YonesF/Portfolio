@@ -1,4 +1,5 @@
 import type { JourneyEntry } from './types.ts';
+import { withBase } from '../lib/url.ts';
 
 /**
  * Experience, education, certifications and milestones. Shown oldest to
@@ -14,7 +15,7 @@ export const journey: readonly JourneyEntry[] = [
     sort: '2021',
     meta: 'Studiespesialisering',
     description: 'General university admissions certification with a focus on mathematics, languages, sciences and analytical work.',
-    logo: '/assets/logos/tangen.png',
+    logo: withBase('/assets/logos/tangen.png'),
     landmark: 'school',
   },
   {
@@ -27,7 +28,7 @@ export const journey: readonly JourneyEntry[] = [
     meta: 'Customer service & operations',
     description:
       'Handled register operations, inventory restocking and customer needs, running the station independently during high-activity periods.',
-    logo: '/assets/logos/shell.svg',
+    logo: withBase('/assets/logos/shell.svg'),
     landmark: 'outpost',
   },
   {
@@ -40,7 +41,7 @@ export const journey: readonly JourneyEntry[] = [
     meta: '3rd year',
     description:
       'Focused on software development, relational databases, GIS and system architecture.',
-    logo: '/assets/logos/uia.svg',
+    logo: withBase('/assets/logos/uia.svg'),
     current: true,
     landmark: 'keep',
   },
@@ -54,7 +55,7 @@ export const journey: readonly JourneyEntry[] = [
     meta: 'Part-time alongside IT studies',
     description:
       'Coordinating food production, logistics and customer service in busy shifts with a strong focus on quality, hygiene and teamwork.',
-    logo: '/assets/logos/pizzabakeren.png',
+    logo: withBase('/assets/logos/pizzabakeren.png'),
     current: true,
     landmark: 'tavern',
   },
@@ -77,7 +78,7 @@ export const journey: readonly JourneyEntry[] = [
     period: 'Issued May 2026',
     sort: '2026-05',
     meta: 'Credential ID SZKZR0ATD67J',
-    logo: '/assets/logos/google.svg',
+    logo: withBase('/assets/logos/google.svg'),
     landmark: 'shrine',
   },
   {
@@ -90,7 +91,7 @@ export const journey: readonly JourneyEntry[] = [
     meta: 'Microsoft AI Skills Fest 2026',
     description:
       'Generative AI, modern foundation models, AI-assisted development workflows and cloud prototyping.',
-    logo: '/assets/logos/microsoft.svg',
+    logo: withBase('/assets/logos/microsoft.svg'),
     landmark: 'shrine',
   },
   {
@@ -116,7 +117,7 @@ export const journey: readonly JourneyEntry[] = [
         skills: 'AI & Prompt Engineering · Teamwork',
       },
     ],
-    logo: '/assets/logos/kartverket.svg',
+    logo: withBase('/assets/logos/kartverket.svg'),
     current: true,
     landmark: 'tower',
   },
