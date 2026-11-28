@@ -1,0 +1,129 @@
+/* Design tokens — one palette, one pixel unit, three typefaces. */
+
+@font-face {
+  font-family: 'Jacquard 24';
+  src: url('/fonts/jacquard-24.woff') format('woff');
+  font-display: block;
+  font-weight: 400;
+}
+@font-face {
+  font-family: 'Pixelify Sans';
+  src: url('/fonts/pixelify-sans-400.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: 'Pixelify Sans';
+  src: url('/fonts/pixelify-sans-600.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 600;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  src: url('/fonts/alegreya-sans-400.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  src: url('/fonts/alegreya-sans-400-italic.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 400;
+  font-style: italic;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  src: url('/fonts/alegreya-sans-700.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 700;
+}
+/* Metric-matched fallback so the swap barely moves text. */
+@font-face {
+  font-family: 'Alegreya Fallback';
+  src: local('Arial');
+  size-adjust: 90%;
+  ascent-override: 100%;
+  descent-override: 28%;
+}
+
+:root {
+  /* Brief palette */
+  --abyss: #08090d;
+  --obsidian: #101116;
+  --stone: #1b1c24;
+  --ash: #82818c;
+  --gold: #c5a46d;
+  --blood: #873838;
+  --mystic: #665080;
+  --ember: #e88b42;
+  --parchment: #e7dfce;
+
+  /* Derived ramps */
+  --stone-0: #0d0e14;
+  --stone-1: #14151d;
+  --stone-2: #1b1c24;
+  --stone-3: #24252f;
+  --stone-4: #2e2f3c;
+  --stone-5: #3c3d4c;
+  --stone-6: #50515f;
+  --ash-light: #a8a6b1;
+  --gold-deep: #6b5634;
+  --gold-dim: #97794a;
+  --gold-bright: #e3c891;
+  --blood-deep: #45191c;
+  --blood-dim: #622427;
+  --blood-bright: #a6443c;
+  --mystic-deep: #352a47;
+  --mystic-bright: #8a71a8;
+  --ember-deep: #9c4520;
+  --ember-bright: #f6b462;
+  --parchment-dim: #bdb39f;
+  --night: #131521;
+  --night-2: #1d2032;
+
+  /* Roles */
+  --bg: var(--obsidian);
+  --text: var(--parchment);
+  --text-muted: #b3adb9;
+  --text-faint: #8f8c99;
+  --accent: var(--gold);
+  --focus: var(--ember-bright);
+  --line: #2b2c38;
+
+  /* Type */
+  --font-display: 'Jacquard 24', 'Pixelify Sans', Georgia, serif;
+  --font-pixel: 'Pixelify Sans', ui-monospace, 'Cascadia Mono', monospace;
+  --font-body: 'Alegreya Sans', 'Alegreya Fallback', system-ui, sans-serif;
+
+  /* One art pixel in CSS pixels. Everything pixel-art scales by it. */
+  --px: 2px;
+  --gutter: 20px;
+  --max: 1220px;
+  --header-h: 60px;
+  --radius: 0;
+
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --z-header: 50;
+  --z-dialog: 80;
+  --z-toast: 90;
+  --z-adventure: 100;
+}
+
+@media (min-width: 720px) {
+  :root {
+    --gutter: 32px;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --px: 3px;
+    --gutter: 44px;
+    --header-h: 64px;
+  }
+}
+@media (min-width: 2200px) {
+  :root {
+    --px: 4px;
+    --max: 1480px;
+  }
+}
