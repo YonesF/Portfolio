@@ -1,0 +1,15 @@
+---
+interface Props {
+  chapter: string;
+  lore: string;
+  title: string;
+  id: string;
+  center?: boolean;
+}
+const { chapter, lore, title, id, center = false } = Astro.props;
+---
+<header class:list={['sec-head', { 'sec-head--center': center }]}>
+  <p class="kicker">Chapter {chapter} · {lore}</p>
+  <h2 class="sec-title" id={id}>{title}</h2>
+  {Astro.slots.has('default') && <p class="sec-lore"><slot /></p>}
+</header>
