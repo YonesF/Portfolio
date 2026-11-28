@@ -1,0 +1,41 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/ui/Icon.astro';
+---
+<Base title="Lost in the fog — Yones Feili" noindex>
+  <main class="lost" id="main">
+    <div class="lost-fire" aria-hidden="true"></div>
+    <p class="kicker">Error 404</p>
+    <h1 class="sec-title">Lost in the fog</h1>
+    <p>This path leads nowhere. The bonfire will guide you back.</p>
+    <a class="btn btn--primary" href="/"><Icon name="arrow" /> Return to the kingdom</a>
+  </main>
+</Base>
+
+<style>
+  .lost {
+    min-height: 100svh;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 16px;
+    padding: 24px;
+    text-align: center;
+    background: radial-gradient(50% 40% at 50% 45%, rgba(232, 139, 66, 0.14), transparent 70%), var(--abyss);
+  }
+  .lost p:not(.kicker) {
+    color: var(--text-muted);
+  }
+  .lost-fire {
+    width: 96px;
+    height: 108px;
+    background: var(--art-bonfire) 0 0 / 768px 108px no-repeat;
+    image-rendering: pixelated;
+    animation: lost-burn 0.96s steps(8) infinite;
+  }
+  @keyframes lost-burn {
+    to {
+      background-position-x: -768px;
+    }
+  }
+</style>
