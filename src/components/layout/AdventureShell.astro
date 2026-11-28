@@ -1,0 +1,52 @@
+---
+/* The overlay Adventure Mode mounts into. The game itself is lazy-loaded. */
+---
+<div class="adventure" id="adventure" role="dialog" aria-modal="true" aria-label="Adventure Mode" hidden>
+  <div class="adv-loading" data-adv-loading>
+    <span class="adv-loading-fire" aria-hidden="true"></span>
+    <p>Lighting the torches…</p>
+  </div>
+  <div class="adv-stage" data-adv-stage></div>
+</div>
+
+<style>
+  .adventure {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-adventure);
+    background: #050609;
+    color: var(--text);
+  }
+  .adventure[hidden] {
+    display: none;
+  }
+  .adv-loading {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 18px;
+    font: 400 1rem var(--font-pixel);
+    color: var(--text-muted);
+  }
+  .adv-loading[hidden] {
+    display: none;
+  }
+  .adv-loading-fire {
+    width: 96px;
+    height: 108px;
+    background: var(--art-bonfire) 0 0 / 768px 108px no-repeat;
+    image-rendering: pixelated;
+    animation: adv-burn 0.96s steps(8) infinite;
+  }
+  @keyframes adv-burn {
+    to {
+      background-position-x: -768px;
+    }
+  }
+  .adv-stage {
+    position: absolute;
+    inset: 0;
+  }
+</style>
