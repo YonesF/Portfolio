@@ -1,2 +1,154 @@
-# Portfolio
-My Portfolio
+# Yones Feili — Portfolio
+
+A professional portfolio disguised as a dark-fantasy pixel-art adventure.
+
+- **Portfolio Mode** (default): a fast, accessible one-page portfolio — hero, character profile, skill tree, quest log (projects), journey map (experience), arsenal (tools) and the bonfire (contact).
+- **Adventure Mode** (optional): a small side-scrolling exploration game. Walk through the kingdom of Feilheim; every building, NPC and milestone opens real portfolio content. It is lazy-loaded and never required.
+
+All pixel art is original and generated from code (`scripts/art/`), so there are no third-party image assets.
+
+## Quick start
+
+Requires Node.js 22.23 or newer (Astro 7's minimum; developed on Node 24). The art scripts run as TypeScript directly through Node's built-in type stripping.
+
+```bash
+npm install
+npm run dev        # http://localhost:4321 — regenerates the pixel art first
+npm run build      # production build into dist/client
+npm run preview    # serve the production build locally
+npm run check      # type-check .astro and .ts files
+npm run art        # regenerate pixel art only
+```
+
+## Deployment
+
+`npm run build` writes a fully static site to **`dist/client/`** — the folder the existing host already serves (see `dist/server/index.js`). Any static host works (Cloudflare Pages, Netlify, Vercel, GitHub Pages, S3…): publish `dist/client`.
+
+Set the production origin when building so the canonical URL, Open Graph image and sitemap use absolute URLs:
+
+```bash
+SITE_URL=https://your-domain.example npm run build
+```
+
+Without `SITE_URL` the site still works; the canonical tag is simply left out.
+
+## Customising the content
+
+Everything personal lives in typed files under `src/content/`. Components and Adventure Mode both read from them, so you never edit markup to change content.
+
+| File | What it holds |
+| --- | --- |
+| `profile.ts` | Name, title, intro, bio, contact details, socials, CV path, portrait, objectives |
+| `skills.ts` | The skill tree: six branches with skill nodes (no levels or percentages) |
+| `projects.ts` | The quest log: projects, screenshots, links, contributions, features |
+| `journey.ts` | Experience, education, certifications and milestones (sorted by `sort`) |
+| `arsenal.ts` | Technologies shown in the inventory, with icon shape and colour |
+| `achievements.ts` | Optional achievements shared by both modes |
+
+Optional fields (`profile.personality`, `profile.philosophy`, `project.challenges`) are hidden on the live site until you fill them in. In `npm run dev` they show a dashed purple placeholder so you can find them.
+
+### Add a project
+
+1. Put a screenshot (WebP, ~800px wide) in `public/assets/`, and optionally a short `.mp4` demo.
+2. Add an entry to `src/content/projects.ts`:
+
+```ts
+{
+  id: 'my-project',
+  title: 'My Project — Short Subtitle',
+  summary: 'One line for the card.',
+  year: '2027',
+  category: 'Web application',
+  tier: 'quest',            // 'main' (featured), 'quest' (card) or 'side' (compact)
+  image: { src: '/assets/my-project.webp', alt: 'What the screenshot shows', width: 800, height: 450 },
+  video: '/assets/my-project.mp4',          // optional, loaded only when played
+  description: 'What it is and why it matters.',
+  contributions: ['What you did'],
+  features: ['What it does'],
+  challenges: ['A hard problem you solved'], // optional
+  tech: ['TypeScript', 'PostGIS'],
+  skills: ['web-gis', 'queries'],            // ids from skills.ts (type-checked)
+  links: { github: 'https://github.com/…', live: 'https://…' }, // or demo: a frontend-only demo
+},
+```
+
+It appears in the quest log, the case-study dialog, the skill tree's "used in" lists, the arsenal and on the Guild Hall quest board in Adventure Mode.
+
+### Add a technology to the arsenal
+
+Add an item to `src/content/arsenal.ts`. `icon.shape` is one of the item shapes in `scripts/art/items.ts` (tome, scroll, potion, gem, orb, quill, compass, key, gear, crystal, map, amulet, chalice, tablet) and `icon.ramp` a colour ramp. `match` lists tech tags or skill ids used to find the projects it appears in. The icon is generated on the next `npm run dev` or `npm run build`.
+
+## How it is built
+
+```
+scripts/
+  build-art.ts        art pipeline: paints every PNG, writes src/generated/*
+  lib/                tiny RGBA pixmap + indexed-PNG encoder (no dependencies)
+  art/                palette, parallax scenes, sprites, tiles, items, icons
+src/
+  content/            typed portfolio data (edit these)
+  generated/          art URLs, sprite atlas frames, icon sprite (do not edit)
+  styles/             tokens.css (palette, type, pixel unit) + global.css
+  components/         layout (header, footer, adventure shell) and sections
+  scripts/            Portfolio Mode behaviour: nav, sound, achievements, sections
+  game/
+    index.ts          lazy entry point (loads the art, starts the game)
+    game.ts           world simulation, rendering, interaction
+    engine/           loop, input, integer-scaled renderer, particles, physics
+    world/            handcrafted areas and entity types
+    systems/          DOM UI (HUD, dialogue, panels) and panel content
+  pages/              index, 404, robots.txt, sitemap.xml
+public/               fonts, generated art, project media, favicons, CV
+```
+
+- **Astro** renders everything to static HTML at build time. Portfolio Mode ships one small script (~7 KB gzipped).
+- **Adventure Mode** is a separate chunk (~26 KB gzipped, CSS included) downloaded only when a visitor clicks *Enter Adventure Mode* (or hovers the button).
+- **Pixel art** is generated by `scripts/build-art.ts` as indexed PNGs (~82 KB for all 23 images, including the game atlas). Sprites are hand-placed ASCII grids; landscapes are painted procedurally with ordered dithering from one controlled palette.
+- **Scaling** uses one CSS variable, `--px` (2/3/4 px per art pixel by breakpoint), so all pixel art shares a consistent density. The game canvas uses integer device-pixel scaling.
+- **Sound** is synthesised with WebAudio (no audio files). Off by default; the mute toggle persists.
+- **Tavern music** in the hero is an original tune performed live in the browser (see below); its code is a separate ~3 KB chunk loaded the first time music plays.
+- **Fonts** are self-hosted Latin subsets: Jacquard 24 (display), Pixelify Sans (UI) and Alegreya Sans (body).
+
+## Tavern music
+
+The hero has a **Play tavern music** toggle. *The Lantern & the Crow* is an original 6/8 tune in D minor — plucked lute (Karplus–Strong strings), recorder, drone, frame drum and a crackling hearth — synthesised live with WebAudio in `src/scripts/tavern.ts`.
+
+- Browsers block audio until a visitor interacts, so it never autoplays: it starts when the visitor presses the toggle (or the speaker icon in the header).
+- It plays at full volume while the hero is on screen and keeps playing softly (about a third of the volume) as you scroll down, rising again when you return. It pauses in Adventure Mode and in hidden tabs.
+- The header speaker mutes everything; the hero toggle mutes just the music. Both choices are remembered.
+- To change the tune, edit `VERSE`, `CHORUS`, `VOICING` and `BPM` at the top of `src/scripts/tavern.ts`. Each bar is six eighths: `{ chord: 'Dm', melody: [['A4', 2], ['D5', 1], ['C5', 2], ['A4', 1]] }`.
+
+## Adventure Mode
+
+| Action | Keyboard | Touch |
+| --- | --- | --- |
+| Walk | A / D or ← / → | ◀ ▶ |
+| Jump | Space (W / ↑ when nothing is nearby) | Jump |
+| Talk, read, open, enter | E, Enter or ↑ | Act |
+| Map and fast travel | M | Map button |
+| Close panel / leave | Esc | ✕ |
+
+| Location | Portfolio content |
+| --- | --- |
+| The Awakening Grounds | Introduction (Old Wanderer), a hidden secret, a chest with the CV |
+| The Hall of Memories | About me, deeds (Expo win, certifications) |
+| The Ancient Library | Skill tree — one tome per branch |
+| The Guild Hall | Quest board with every project |
+| The Blacksmith | Arsenal of technologies |
+| The Forgotten Road | Journey — one milestone per entry |
+| The Bonfire | Contact |
+
+Areas are defined in `src/game/world/areas.ts`: terrain as height runs plus a list of entities (NPCs, signs, doors, chests…). Content always comes from `src/content/`.
+
+## Accessibility and performance notes
+
+- Semantic landmarks, one `h1`, skip link, visible focus styles, labelled controls and native `<dialog>` for case studies and achievements (Escape closes them).
+- `prefers-reduced-motion` disables decorative animation, parallax and the typewriter effect.
+- Offscreen sections and hidden tabs pause their CSS animations; the game loop stops when the tab is hidden or a panel is open.
+- Every piece of game content is also in Portfolio Mode.
+
+## Known limitations
+
+- Lighthouse scores and LCP/INP have **not** been measured yet. Measured so far: production JS and HTML sizes above, and CLS of 0 on page load in the dev build.
+- The contact form has no backend: it opens the visitor's email app with the message filled in (`mailto:`).
+- The old hand-written site (root `index.html`, `assets/portfolio.*`, `assets/site.*`, 3D models and videos) is no longer used by the build. It is left in place so nothing is deleted by surprise.
