@@ -1,0 +1,19 @@
+/** Portfolio Mode entry point. Small, deferred, and independent of the game. */
+import { initHeader, initAmbient } from './header.ts';
+import { initSoundToggles } from './sound.ts';
+import { initAchievementsUI } from './achievements.ts';
+import { initSkillTree, initQuests, initArsenal, initBonfire } from './sections.ts';
+import { initSecrets } from './secrets.ts';
+import { initAdventure } from './adventure.ts';
+import { initMusic } from './music.ts';
+
+const steps = [initHeader, initAmbient, initSoundToggles, initAchievementsUI, initSkillTree, initQuests, initArsenal, initBonfire, initSecrets, initAdventure, initMusic];
+for (const step of steps) {
+  try {
+    step();
+  } catch (err) {
+    // One broken widget must never take the rest of the page down.
+    console.error(err);
+  }
+}
+document.documentElement.classList.add('js');
