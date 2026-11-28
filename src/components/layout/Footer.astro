@@ -1,0 +1,52 @@
+---
+import Icon from '../ui/Icon.astro';
+import { profile, site, achievements } from '../../content/index.ts';
+const year = new Date().getFullYear();
+---
+<footer class="site-footer">
+  <div class="wrap">
+    <p>© {year} {profile.name} · {site.credit}</p>
+    <p class="whisper" aria-hidden="true">Some walls are not what they seem…</p>
+    <div class="footer-actions">
+      <button type="button" class="btn btn--ghost btn--sm" data-achievements-open>
+        <Icon name="trophy" /> Achievements <span data-ach-count>0 / {achievements.length}</span>
+      </button>
+      <a class="btn btn--ghost btn--sm" href="#top">Back to top</a>
+    </div>
+  </div>
+</footer>
+
+<dialog class="modal ach-dialog" id="ach-dialog" aria-labelledby="ach-title">
+  <div class="modal-frame frame frame--gold">
+    <button type="button" class="btn btn--icon btn--sm modal-close" data-close aria-label="Close achievements"><Icon name="close" /></button>
+    <p class="kicker">Hall of Deeds</p>
+    <h2 class="sec-title" id="ach-title">Achievements</h2>
+    <p class="ach-sub">Optional, just for fun. Progress is saved in this browser only.</p>
+    <ul class="ach-list" role="list">
+      {achievements.map((a) => (
+        <li class="ach" data-ach={a.id} data-title={a.title} data-desc={a.description}>
+          <Icon name="trophy" />
+          <h3>{'secret' in a && a.secret ? '???' : a.title}</h3>
+          <p>{a.hint}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</dialog>
+
+<div class="toasts" data-toasts aria-live="polite" aria-atomic="false"></div>
+
+<style>
+  .footer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .ach-dialog {
+    width: min(820px, calc(100% - 24px));
+  }
+  .ach-sub {
+    color: var(--text-muted);
+    margin-top: 8px;
+  }
+</style>
