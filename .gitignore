@@ -1,0 +1,4 @@
+node_modules/
+.astro/
+*.log
+.DS_Store
