@@ -27,10 +27,10 @@ export function projectsUsingItem(match: readonly string[]): Project[] {
 }
 
 export const navSections = [
-  { id: 'about', label: 'About', lore: 'Character' },
-  { id: 'skills', label: 'Skills', lore: 'Skill Tree' },
-  { id: 'projects', label: 'Projects', lore: 'Quest Log' },
-  { id: 'journey', label: 'Experience', lore: 'Journey' },
-  { id: 'arsenal', label: 'Tools', lore: 'Arsenal' },
-  { id: 'contact', label: 'Contact', lore: 'Bonfire' },
+  { id: 'about', label: 'About', lore: 'The Hall' },
+  { id: 'skills', label: 'Skills', lore: 'The Library' },
+  { id: 'projects', label: 'Projects', lore: 'The Guild' },
+  { id: 'journey', label: 'Experience', lore: 'The Road' },
+  { id: 'arsenal', label: 'Tools', lore: 'The Forge' },
+  { id: 'contact', label: 'Contact', lore: 'The Bonfire' },
 ] as const;
