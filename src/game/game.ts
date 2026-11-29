@@ -48,6 +48,11 @@ export class Game {
   private ents: Ent[] = [];
   private player: Body = { x: 0, y: 0, w: 10, h: 22, vx: 0, vy: 0, grounded: false };
   private facing = 1;
+  /** State at the previous physics step, for render interpolation. */
+  private prev = { x: 0, y: 0, cam: 0 };
+  private look = 24;
+  private ceilGrad: CanvasGradient | null = null;
+  private ceilGradY = Number.NaN;
   private anim = { name: 'idle', frame: 0, t: 0 };
   private coyote = 0;
   private buffer = 0;
@@ -80,7 +85,7 @@ export class Game {
     const lowEnd = (navigator.hardwareConcurrency ?? 8) <= 4 || this.reduced;
     this.fx = new Particles(lowEnd ? 90 : 220);
     this.save = store.json('adventure', { chests: [] as string[], read: [] as string[] });
-    this.loop = new Loop((dt) => this.update(dt), () => this.render());
+    this.loop = new Loop((dt) => this.update(dt), (alpha) => this.render(alpha));
     this.input.onAction = (a) => this.onAction(a);
 
     this.resizeObs = new ResizeObserver(() => this.resize());
@@ -164,6 +169,9 @@ export class Game {
       this.player.vy = 0;
       this.sitting = false;
       this.cam.x = this.clampCam(this.player.x - this.r.w / 2);
+      this.prev = { x: this.player.x, y: this.player.y, cam: this.cam.x };
+      this.look = this.facing * 24;
+      this.ceilGrad = null;
       this.ui.setArea(this.area.name);
       this.ui.setMinimap(this.area.outdoor, this.area.landmarks, this.area.cols * T);
       if (transition && !this.area.outdoor) this.ui.showTitle(this.area.name, this.area.subtitle);
@@ -370,6 +378,9 @@ export class Game {
 
   // ── Simulation ───────────────────────────────────────────────────────
   private update(dt: number): void {
+    this.prev.x = this.player.x;
+    this.prev.y = this.player.y;
+    this.prev.cam = this.cam.x;
     this.time += dt;
     const p = this.player;
     const inp = this.input;
@@ -444,7 +455,10 @@ export class Game {
       sfx('jump');
     }
     if (p.vy < -PHYS.jumpCut && !inp.isDown('jump') && !inp.isDown('up')) p.vy = -PHYS.jumpCut;
-    p.vy = Math.min(PHYS.maxFall, p.vy + PHYS.gravity * dt);
+    // Heavier fall and a brief float at the apex make jumps land crisply.
+    const holding = inp.isDown('jump') || inp.isDown('up');
+    const gravity = p.vy > 0 ? PHYS.gravity * 1.35 : Math.abs(p.vy) < 45 && holding ? PHYS.gravity * 0.55 : PHYS.gravity;
+    p.vy = Math.min(PHYS.maxFall, p.vy + gravity * dt);
 
     const landed = moveBody(p, dt, this.map);
     if (landed) {
@@ -491,8 +505,10 @@ export class Game {
     for (const e of this.ents) if (e.opened && e.openT < 1) e.openT += dt * 5;
 
     // Camera with a gentle look-ahead.
-    const target = p.x + p.w / 2 - this.r.w / 2 + this.facing * 24;
-    this.cam.x += (this.clampCam(target) - this.cam.x) * Math.min(1, dt * 5);
+    // Look-ahead eases when you turn around instead of snapping.
+    this.look += (this.facing * 24 - this.look) * Math.min(1, dt * 3);
+    const target = p.x + p.w / 2 - this.r.w / 2 + this.look;
+    this.cam.x += (this.clampCam(target) - this.cam.x) * Math.min(1, dt * 7);
     const worldH = this.area.rows * T;
     this.cam.y = worldH - this.r.h - (this.area.outdoor ? 8 : 0);
     if (this.area.outdoor) this.ui.setMinimapPlayer((p.x + p.w / 2) / (this.area.cols * T));
@@ -527,10 +543,14 @@ export class Game {
   }
 
   // ── Rendering ────────────────────────────────────────────────────────
-  private render(): void {
+  private render(alpha = 1): void {
     if (!this.area) return;
     const { ctx, w, h } = this.r;
-    const camX = Math.round(this.cam.x);
+    const a = Math.min(1, Math.max(0, alpha));
+    const p = this.player;
+    const px = this.prev.x + (p.x - this.prev.x) * a;
+    const py = this.prev.y + (p.y - this.prev.y) * a;
+    const camX = Math.round(this.prev.cam + (this.cam.x - this.prev.cam) * a);
     const camY = Math.round(this.cam.y);
     const t = this.time;
 
@@ -543,15 +563,14 @@ export class Game {
     for (const e of this.ents) if (!e.back) this.drawEnt(e, camX, camY, t);
 
     // Player
-    const p = this.player;
     const key = `hero.${this.anim.name}.${this.anim.frame}`;
-    this.r.drawFeet(key, p.x + p.w / 2 - camX, p.y + p.h - camY + 1, this.facing < 0);
+    this.r.drawFeet(key, px + p.w / 2 - camX, py + p.h - camY + 1, this.facing < 0);
 
     this.fx.draw(ctx, camX, camY, t);
 
     // Light
     const flick = Math.sin(t * 9) * 0.04 + Math.sin(t * 23) * 0.03;
-    this.r.glow('glow.lantern', p.x + p.w / 2 + this.facing * 7 - camX, p.y + 16 - camY, 0.55 + flick);
+    this.r.glow('glow.lantern', px + p.w / 2 + this.facing * 7 - camX, py + 16 - camY, 0.55 + flick);
     for (const e of this.ents) {
       if (e.x < camX - 80 || e.x > camX + w + 80) continue;
       if (e.kind === 'bonfire') this.r.glow('glow.fire', e.x - camX, e.y - 14 - camY, 0.85 + flick * 2);
@@ -622,14 +641,49 @@ export class Game {
     const c1 = Math.min(this.area.cols - 1, Math.ceil((camX + w) / T));
     for (let r = 0; r < 12; r++)
       for (let c = c0; c <= c1; c++) this.r.draw(r < 4 ? 'tile.brick-dark' : 'tile.brick', c * T - camX, r * T - camY);
-    // Pillars every 8 columns give the hall rhythm.
-    ctx.fillStyle = 'rgba(8, 9, 13, 0.45)';
-    for (let c = c0 - (c0 % 8); c <= c1; c += 8) ctx.fillRect(c * T - camX + 4, 2 * T - camY, 8, 10 * T);
-    // Darken towards the ceiling.
-    const g = ctx.createLinearGradient(0, 2 * T - camY, 0, 9 * T - camY);
-    g.addColorStop(0, 'rgba(5,6,9,0.75)');
-    g.addColorStop(1, 'rgba(5,6,9,0)');
-    ctx.fillStyle = g;
+    // Stone pillars every 8 columns: shaft, lit edge, capital and base.
+    for (let c = c0 - (c0 % 8); c <= c1 + 1; c += 8) {
+      const x = c * T - camX + 3;
+      const y0 = 2 * T - camY;
+      const y1 = 12 * T - camY;
+      ctx.fillStyle = '#14151d';
+      ctx.fillRect(x, y0, 10, y1 - y0);
+      ctx.fillStyle = '#2e2f3c';
+      ctx.fillRect(x + 8, y0, 1, y1 - y0);
+      ctx.fillStyle = '#0d0e14';
+      ctx.fillRect(x + 1, y0, 1, y1 - y0);
+      ctx.fillStyle = '#24252f';
+      ctx.fillRect(x - 2, y0 + 8, 14, 3);
+      ctx.fillRect(x - 2, y1 - 4, 14, 4);
+      ctx.fillStyle = '#3c3d4c';
+      ctx.fillRect(x - 2, y0 + 8, 14, 1);
+      ctx.fillRect(x - 2, y1 - 4, 14, 1);
+    }
+    // Moonlight falling through the windows onto the floor.
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = 'rgba(70, 78, 110, 0.11)';
+    for (const e of this.ents) {
+      if (e.sprite !== 'prop.window' || e.x < camX - 120 || e.x > camX + w + 60) continue;
+      const wx = e.x - camX;
+      const wy = e.y - camY - 26;
+      const floor = 12 * T - camY;
+      ctx.beginPath();
+      ctx.moveTo(wx - 5, wy);
+      ctx.lineTo(wx + 5, wy);
+      ctx.lineTo(wx + 30, floor);
+      ctx.lineTo(wx + 6, floor);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    // Darken towards the ceiling (gradient cached per view height).
+    if (!this.ceilGrad || this.ceilGradY !== camY) {
+      this.ceilGrad = ctx.createLinearGradient(0, 2 * T - camY, 0, 9 * T - camY);
+      this.ceilGrad.addColorStop(0, 'rgba(5,6,9,0.75)');
+      this.ceilGrad.addColorStop(1, 'rgba(5,6,9,0)');
+      this.ceilGradY = camY;
+    }
+    ctx.fillStyle = this.ceilGrad;
     ctx.fillRect(0, 0, w, 9 * T - camY);
   }
 
