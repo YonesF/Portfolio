@@ -5,17 +5,27 @@ import { scene } from '../../generated/art.ts';
 
 const { ledge, moon } = scene;
 // Deterministic ember positions (art-pixel x, delay, duration).
-const embers = Array.from({ length: 14 }, (_, i) => ({
+const embers = Array.from({ length: 10 }, (_, i) => ({
   x: 380 + ((i * 97) % 420),
   y: 150 + ((i * 53) % 90),
   d: ((i * 1.37) % 6).toFixed(2),
   t: (7 + ((i * 2.3) % 6)).toFixed(2),
   s: i % 4 === 0 ? 2 : 1,
 }));
+// Bats circling the spires: art-pixel position, flight time, phase.
+const bats = [
+  { x: 642, y: 84, t: 19, d: -3 },
+  { x: 604, y: 58, t: 23, d: -11 },
+  { x: 706, y: 108, t: 27, d: -7 },
+];
 ---
 <section class="hero" id="top" aria-labelledby="hero-name" data-ambient>
   <div class="scene" aria-hidden="true" style={`--ledge-x:${ledge.heroX};--ledge-top:${ledge.top};--moon-x:${moon.x};--moon-y:${moon.y};--moon-r:${moon.r}`}>
-    <div class="layer l-sky"></div>
+    <div class="layer l-sky">
+      <div class="bats">
+        {bats.map((b) => <i style={`--x:${b.x};--y:${b.y};--t:${b.t}s;--d:${b.d}s`}></i>)}
+      </div>
+    </div>
     <div class="moon-tint"></div>
     <div class="layer l-far"></div>
     <div class="layer l-lights"></div>
@@ -98,7 +108,6 @@ const embers = Array.from({ length: 14 }, (_, i) => ({
     background-size: calc(var(--art-w) * var(--px)) 100%;
     background-position: calc(50% - (var(--focus) - 480) * var(--px)) 0;
     image-rendering: pixelated;
-    will-change: transform;
   }
   .l-sky {
     background-image: var(--art-sky);
@@ -113,14 +122,17 @@ const embers = Array.from({ length: 14 }, (_, i) => ({
   .l-mid {
     background-image: var(--art-mid);
   }
+  /* Fog drifts on the compositor: a strip wider than the screen slides
+     one tile to the left and loops, so nothing is repainted per frame. */
   .l-fog {
-    bottom: 0;
-    height: calc(90 * var(--px));
-    transform: translateY(calc(-10 * var(--px)));
+    right: auto;
+    width: calc(100% + 960 * var(--px));
+    height: calc(70 * var(--px));
     background-image: var(--art-fog);
     background-size: calc(960 * var(--px)) 100%;
-    animation: fog-drift 90s linear infinite;
-    opacity: 0.9;
+    background-position: 0 0;
+    animation: fog-drift 140s linear infinite;
+    opacity: 0.85;
   }
   .l-ground {
     background-image: var(--art-ground);
@@ -134,7 +146,41 @@ const embers = Array.from({ length: 14 }, (_, i) => ({
   }
   @keyframes fog-drift {
     to {
-      background-position-x: calc(-960 * var(--px));
+      transform: translateX(calc(-960 * var(--px)));
+    }
+  }
+
+  /* Bats over the spires: three frames of wingbeat on a slow looping flight. */
+  .bats i {
+    position: absolute;
+    left: calc(50% + (var(--x) - var(--focus)) * var(--px));
+    bottom: calc((var(--art-h) - var(--y)) * var(--px));
+    width: calc(9 * var(--px));
+    height: calc(5 * var(--px));
+    background: var(--art-bat) 0 0 / calc(27 * var(--px)) 100% no-repeat;
+    image-rendering: pixelated;
+    animation:
+      bat-flap 0.42s steps(3) infinite,
+      bat-fly var(--t) ease-in-out var(--d) infinite;
+  }
+  @keyframes bat-flap {
+    to {
+      background-position-x: calc(-27 * var(--px));
+    }
+  }
+  @keyframes bat-fly {
+    0%,
+    100% {
+      transform: translate(0, 0);
+    }
+    25% {
+      transform: translate(calc(-28 * var(--px)), calc(-9 * var(--px)));
+    }
+    50% {
+      transform: translate(calc(-50 * var(--px)), calc(4 * var(--px)));
+    }
+    75% {
+      transform: translate(calc(-20 * var(--px)), calc(13 * var(--px)));
     }
   }
 
