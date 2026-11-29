@@ -39,6 +39,8 @@ export function toast(label: string, text: string): void {
   el.querySelector('b')!.textContent = label;
   el.querySelector('span')!.textContent = text;
   host.append(el);
+  // Never stack more than three; the oldest makes room.
+  while (host.children.length > 3) host.firstElementChild?.remove();
   window.setTimeout(() => {
     el.classList.add('is-leaving');
     el.addEventListener('animationend', () => el.remove(), { once: true });
