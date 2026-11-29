@@ -11,9 +11,9 @@ export class Loop {
   private running = false;
   readonly step = 1 / 60;
   private update: (dt: number) => void;
-  private render: () => void;
+  private render: (alpha: number) => void;
 
-  constructor(update: (dt: number) => void, render: () => void) {
+  constructor(update: (dt: number) => void, render: (alpha: number) => void) {
     this.update = update;
     this.render = render;
   }
@@ -34,7 +34,8 @@ export class Loop {
         this.acc -= this.step;
         steps++;
       }
-      this.render();
+      // Interpolate between physics steps so 120/144 Hz screens stay smooth.
+      this.render(this.acc / this.step);
       this.raf = requestAnimationFrame(tick);
     };
     this.raf = requestAnimationFrame(tick);
