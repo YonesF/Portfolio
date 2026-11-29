@@ -13,7 +13,7 @@ const mid = paintMid();
 const ground = paintGround();
 const fog = paintFog();
 const comp = new Pixmap(960, 270);
-comp.blit(sky, 0, 0); comp.blit(far, 0, 0); comp.blit(lights, 0, 0); comp.blit(mid, 0, 0); comp.blit(fog, 0, 180); comp.blit(ground, 0, 0);
+comp.blit(sky, 0, 0); comp.blit(far, 0, 0); comp.blit(lights, 0, 0); comp.blit(mid, 0, 0); comp.blit(fog, 0, 200); comp.blit(ground, 0, 0);
 const hero = heroFrames();
 const h = new Pixmap(20, 24); h.blit(hero.idle[0], 0, 0, true);
 comp.blit(h, LEDGE.heroX - 10, LEDGE.top - 24);
