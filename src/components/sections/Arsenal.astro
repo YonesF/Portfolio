@@ -171,7 +171,7 @@ const itemCount = art.items.w / 16;
     transition: transform 140ms steps(2);
   }
   .slot-name {
-    font: 400 0.8rem/1.15 var(--font-pixel);
+    font: 400 var(--fs-label) / 1.15 var(--font-pixel);
     text-align: center;
   }
   .slot:hover {
@@ -194,7 +194,7 @@ const itemCount = art.items.w / 16;
     justify-content: space-between;
     gap: 12px;
     margin-top: 14px;
-    font: 400 0.8rem var(--font-pixel);
+    font: 400 var(--fs-label) var(--font-pixel);
     color: var(--text-faint);
   }
 
@@ -216,22 +216,26 @@ const itemCount = art.items.w / 16;
     background-color: #0e0f15;
   }
   .inspect-kind {
-    font: 600 0.75rem/1 var(--font-pixel);
-    letter-spacing: 0.16em;
+    font: 600 var(--fs-label) / 1 var(--font-pixel);
+    letter-spacing: var(--ls-label);
     text-transform: uppercase;
     color: var(--gold-dim);
     margin-bottom: 6px;
   }
+  /* Fluid, so one long name ("JavaScript") never pushes past a narrow phone. */
+  .inspect-head > div {
+    min-width: 0;
+  }
   .inspect-name {
-    font: 400 48px/0.95 var(--font-display);
+    font: 400 clamp(1.75rem, 1rem + 4vw, 3rem) / 0.95 var(--font-display);
     color: var(--gold-bright);
   }
   .inspect-desc {
     color: var(--text-muted);
   }
   .inspect-used h4 {
-    font: 600 0.75rem/1 var(--font-pixel);
-    letter-spacing: 0.16em;
+    font: 600 var(--fs-label) / 1.2 var(--font-pixel);
+    letter-spacing: var(--ls-label);
     color: var(--gold);
     text-transform: uppercase;
     margin-bottom: 10px;
