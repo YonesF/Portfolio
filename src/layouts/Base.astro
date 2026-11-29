@@ -3,6 +3,7 @@ import '../styles/tokens.css';
 import '../styles/global.css';
 import { profile, site, journey } from '../content/index.ts';
 import { art } from '../generated/art.ts';
+import { heroArt } from '../generated/hero-art.ts';
 import { uiIconSprite } from '../generated/ui-icons.ts';
 import { withBase } from '../lib/url.ts';
 
@@ -18,6 +19,9 @@ const configured = Boolean(siteUrl && !siteUrl.hostname.endsWith('example.com'))
 const canonical = configured ? new URL(Astro.url.pathname.replace(/index(\.html)?$/, ''), siteUrl).href : undefined;
 const ogImage = configured ? new URL(withBase('/og.png'), siteUrl).href : withBase('/og.png');
 const homeUrl = configured ? new URL(withBase('/'), siteUrl).href : undefined;
+
+// The hero's raster plate, when art has been added with `npm run hero-art`.
+const heroPlate = heroArt?.layers.find((l) => l.kind === 'plate');
 
 // Hashed art URLs as CSS custom properties, e.g. var(--art-sky).
 const artVars = Object.entries(art)
@@ -69,8 +73,20 @@ const person = {
     <link rel="preload" href={withBase('/fonts/jacquard-24.woff')} as="font" type="font/woff" crossorigin />
     <link rel="preload" href={withBase('/fonts/pixelify-sans-600.woff2')} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={withBase('/fonts/alegreya-sans-400.woff2')} as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href={art.sky.url} as="image" fetchpriority="high" />
-    <link rel="preload" href={art.far.url} as="image" />
+    {heroPlate ? (
+      <link
+        rel="preload"
+        href={withBase(heroPlate.url)}
+        as="image"
+        type={heroPlate.url.includes('.webp') ? 'image/webp' : 'image/png'}
+        fetchpriority="high"
+      />
+    ) : (
+      <>
+        <link rel="preload" href={art.sky.url} as="image" fetchpriority="high" />
+        <link rel="preload" href={art.far.url} as="image" />
+      </>
+    )}
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={profile.name} />
