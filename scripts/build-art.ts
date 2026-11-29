@@ -21,6 +21,7 @@ import { itemIcon, type RampName } from './art/items.ts';
 import { landmark, LANDMARK_NAMES, UI_ICONS, maskToPath, frameImage, faviconImage, drawText } from './art/icons.ts';
 import { arsenal } from '../src/content/arsenal.ts';
 import { skillTree } from '../src/content/skills.ts';
+import { heroArt } from '../src/generated/hero-art.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ART = join(ROOT, 'public', 'art');
@@ -199,7 +200,8 @@ for (let y = 0; y < 210; y++) for (let x = 0; x < 190; x++) if (((x + y) & 1) ==
 drawText(og, 'Yones Feili', 14, 62, 2, P.par3, P.abyss);
 drawText(og, 'Junior Developer', 14, 86, 1, P.gold3, P.abyss);
 drawText(og, 'GIS · Data · AI', 14, 98, 1, P.gold3, P.abyss);
-writeFileSync(join(ROOT, 'public', 'og.png'), encodePNG(og.scale(3)));
+// With raster hero art, `npm run hero-art` writes the share image from that scene instead.
+if (!heroArt) writeFileSync(join(ROOT, 'public', 'og.png'), encodePNG(og.scale(3)));
 void MOON;
 
 // ── Generated TypeScript ──────────────────────────────────────────────────
