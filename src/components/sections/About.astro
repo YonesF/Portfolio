@@ -190,7 +190,8 @@ const stats = [
     display: grid;
     gap: 14px;
     font-size: 1.125rem;
-    max-width: 68ch;
+    /* ch is the width of "0"; Alegreya's letters are narrower, so 58ch ≈ 73 characters a line. */
+    max-width: 58ch;
   }
   .stats {
     display: grid;
@@ -207,8 +208,8 @@ const stats = [
     display: flex;
     align-items: center;
     gap: 8px;
-    font: 600 0.75rem/1.2 var(--font-pixel);
-    letter-spacing: 0.16em;
+    font: 600 var(--fs-label) / 1.2 var(--font-pixel);
+    letter-spacing: var(--ls-label);
     text-transform: uppercase;
     color: var(--gold-dim);
     margin-bottom: 6px;
@@ -220,7 +221,7 @@ const stats = [
   }
   .stat dd {
     font-weight: 700;
-    line-height: 1.35;
+    line-height: 1.45;
   }
   .sheet-cols {
     display: grid;
@@ -232,8 +233,8 @@ const stats = [
     }
   }
   .sheet-h {
-    font: 600 0.75rem/1 var(--font-pixel);
-    letter-spacing: 0.16em;
+    font: 600 var(--fs-meta) / 1.2 var(--font-pixel);
+    letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--gold);
     margin-bottom: 14px;
@@ -274,11 +275,14 @@ const stats = [
   }
   .deeds strong {
     display: block;
-    line-height: 1.25;
+    line-height: 1.35;
   }
   .deeds small {
+    display: block;
+    margin-top: 2px;
     color: var(--text-faint);
-    font-size: 0.9rem;
+    font-size: var(--fs-meta);
+    line-height: 1.45;
   }
   .philosophy {
     margin: 0;
