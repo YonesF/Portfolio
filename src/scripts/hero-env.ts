@@ -351,12 +351,13 @@ export async function initHeroEnvironment(): Promise<void> {
       }
     }
 
-    // 2. Soft, irregular cathedral candlelight breathing (noise-driven, never blinking).
+    // 2. Warm irregular cathedral candlelight halo breathing (complements per-window WebGL flicker).
     if (lightsEls.length) {
-      const cSlow = smoothNoise1D(elapsed * 0.34 + 7.2);
-      const cWarm = smoothNoise1D(elapsed * 0.92 + 29.4);
+      const cSlow = smoothNoise1D(elapsed * 0.62 + 7.2);
+      const cWarm = smoothNoise1D(elapsed * 2.15 + 29.4);
+      const cDraft = smoothNoise1D(elapsed * 5.2 + 61.8);
       const wCathedral = sampleWind(0.68, elapsed, scene.wind, 0.7, 0.45, 5.1);
-      const op = Math.max(0.3, Math.min(0.54, 0.34 + 0.1 * cSlow + 0.06 * cWarm + 0.04 * wCathedral.gust)).toFixed(3);
+      const op = Math.max(0.18, Math.min(0.62, 0.36 + 0.11 * cSlow + 0.09 * cWarm + 0.05 * cDraft + 0.05 * wCathedral.gust)).toFixed(3);
       for (const el of lightsEls) el.style.opacity = op;
     }
 
