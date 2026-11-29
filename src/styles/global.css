@@ -120,16 +120,32 @@ button {
 }
 .section {
   position: relative;
-  padding-block: clamp(72px, 8vw, 116px);
+  padding-block: clamp(56px, 6.5vw, 96px) clamp(40px, 4vw, 64px);
   isolation: isolate;
 }
 .section--stone {
   background:
-    radial-gradient(120% 70% at 50% 0%, rgba(102, 80, 128, 0.08), transparent 60%),
-    var(--obsidian);
+    radial-gradient(120% 60% at 50% 18%, rgba(102, 80, 128, 0.07), transparent 60%),
+    linear-gradient(var(--abyss), var(--obsidian) 200px, var(--obsidian) calc(100% - 200px), var(--abyss));
 }
 .section--abyss {
   background: var(--abyss);
+}
+/* Faint masonry behind every section; on a pseudo-element so pixelated
+   rendering never leaks into photos and screenshots. */
+.section--stone::before,
+.section--abyss::before,
+.section--night::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--art-stone) 0 0 / calc(64 * var(--px)) auto repeat;
+  image-rendering: pixelated;
+  opacity: 0.9;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(transparent, #000 160px, #000 calc(100% - 160px), transparent);
+  mask: linear-gradient(transparent, #000 160px, #000 calc(100% - 160px), transparent);
 }
 .section--night {
   background:
@@ -161,11 +177,20 @@ button {
 .kicker::before,
 .kicker::after {
   content: '';
-  width: calc(var(--px) * 3);
-  height: calc(var(--px) * 3);
+  flex: none;
+  width: 7px;
+  height: 7px;
   background: var(--blood-bright);
-  box-shadow: 0 0 0 var(--px) var(--blood-deep);
-  transform: rotate(45deg);
+  -webkit-mask: var(--px-diamond) center / 100% 100% no-repeat;
+  mask: var(--px-diamond) center / 100% 100% no-repeat;
+}
+.sec-orn {
+  display: block;
+  width: calc(72 * var(--px));
+  height: calc(7 * var(--px));
+  margin-top: 4px;
+  background: var(--art-ornament) center / 100% 100% no-repeat;
+  image-rendering: pixelated;
 }
 .sec-title {
   font: 400 48px/0.95 var(--font-display);
@@ -176,14 +201,6 @@ button {
 .sec-lore {
   color: var(--text-muted);
   max-width: 60ch;
-}
-.rule {
-  height: calc(var(--px) * 3);
-  background:
-    linear-gradient(var(--gold-dim), var(--gold-dim)) center / 100% var(--px) no-repeat;
-  position: relative;
-  border: 0;
-  margin: 0;
 }
 
 /* ── Pixel buttons ────────────────────────────────────────────────────── */
@@ -319,10 +336,12 @@ button {
 }
 .tag::before {
   content: '';
-  width: 4px;
-  height: 4px;
+  flex: none;
+  width: 7px;
+  height: 7px;
   background: var(--gold-dim);
-  transform: rotate(45deg);
+  -webkit-mask: var(--px-diamond) center / 100% 100% no-repeat;
+  mask: var(--px-diamond) center / 100% 100% no-repeat;
 }
 
 /* ── Frames (9-slice pixel borders) ───────────────────────────────────── */
@@ -354,7 +373,7 @@ button {
     transform 240ms ease;
 }
 .site-header.is-solid {
-  background: rgba(8, 9, 13, 0.94);
+  background: var(--abyss);
   box-shadow:
     0 1px 0 var(--line),
     0 calc(var(--px) * 2) 0 rgba(0, 0, 0, 0.35);
