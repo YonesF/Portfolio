@@ -532,3 +532,19 @@ export function glow(radius: number, color: Color): Pixmap {
     }
   return img;
 }
+
+// ── Bats circling the spires (hero) ───────────────────────────────────────
+
+export function batFrames(): Pixmap[] {
+  const pal: Record<string, Color> = { o: P.abyss, s: P.st2 };
+  const frames = [
+    ['o.......o', 'oo.....oo', '.osoooso.', '..ooooo..', '....o....'],
+    ['.........', '....o....', '..ooooo..', '.oosoaoo.'.replace('a', 's'), 'o.......o'],
+    ['.........', 'o.......o', '.ooosooo.', '..ooooo..', '....o....'],
+  ];
+  return frames.map((rows) => {
+    const img = new Pixmap(9, 5);
+    img.ascii(rows, pal);
+    return img;
+  });
+}
