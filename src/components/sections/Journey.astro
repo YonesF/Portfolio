@@ -1,7 +1,7 @@
 ---
 import SectionHead from '../ui/SectionHead.astro';
 import { journeySorted } from '../../content/index.ts';
-import { art, spriteSize, landmarkIndex } from '../../generated/art.ts';
+import { art, spriteSize, landmarkIndex, mapDecor } from '../../generated/art.ts';
 
 const [lw, lh] = spriteSize.landmark;
 const KIND: Record<string, string> = {
@@ -11,16 +11,27 @@ const KIND: Record<string, string> = {
   certification: 'Certification',
 };
 const landmarkCount = art.landmarks.w / lw;
+const sheet = art['map-decor'];
+const decorStyle = (name: keyof typeof mapDecor) => {
+  const [x, w, h] = mapDecor[name];
+  return `--dx:${x};--dw:${w};--dh:${h};--sw:${sheet.w};--sh:${sheet.h}`;
+};
 const markerStyle = (name: string) => `--i:${landmarkIndex[name] ?? 0}`;
 const last = journeySorted.length - 1;
 ---
 <section class="section section--stone journey" id="journey" aria-labelledby="journey-title" data-section="journey">
   <div class="wrap">
-    <SectionHead chapter="V" lore="The Journey" title="Experience" id="journey-title">
+    <SectionHead chapter="V" lore="The Forgotten Road" title="Experience" id="journey-title">
       The road so far — education, work, certifications and milestones, oldest first.
     </SectionHead>
 
     <div class="map frame">
+      <div class="map-decor" aria-hidden="true">
+        <i class="d-compass" style={decorStyle('compass')}></i>
+        <i class="d-waves" style={decorStyle('waves')}></i>
+        <i class="d-mountains" style={decorStyle('mountains')}></i>
+        <i class="d-forest" style={decorStyle('forest')}></i>
+      </div>
       <p class="map-label" aria-hidden="true">The Southern Coast · Agder</p>
       <ol class="route" role="list" style={`--n:${landmarkCount};--lw:${lw};--lh:${lh}`}>
         {journeySorted.map((e, i) => (
@@ -82,6 +93,44 @@ const last = journeySorted.length - 1;
       linear-gradient(90deg, rgba(197, 164, 109, 0.045) 1px, transparent 1px);
     background-size: 48px 48px;
     pointer-events: none;
+  }
+  /* Cartographer's ink: compass, coast, mountains and woods in the margins. */
+  .map-decor i {
+    --s: 3px;
+    position: absolute;
+    width: calc(var(--dw) * var(--s));
+    height: calc(var(--dh) * var(--s));
+    background: var(--art-map-decor) calc(var(--dx) * var(--s) * -1) 0 / calc(var(--sw) * var(--s)) calc(var(--sh) * var(--s)) no-repeat;
+    image-rendering: pixelated;
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  .d-compass {
+    top: 12px;
+    right: 14px;
+    opacity: 0.7 !important;
+  }
+  .d-waves {
+    top: 54px;
+    left: 18px;
+  }
+  .d-mountains {
+    top: 38%;
+    left: 14px;
+  }
+  .d-forest {
+    top: 68%;
+    right: 18px;
+  }
+  @media (max-width: 899px) {
+    .map-decor i {
+      --s: 2px;
+    }
+    .d-waves,
+    .d-mountains,
+    .d-forest {
+      display: none;
+    }
   }
   .map-label {
     position: relative;
@@ -209,13 +258,18 @@ const last = journeySorted.length - 1;
     top: 60px;
     left: 50%;
     transform: translateX(-50%);
-    padding: 3px 8px;
+    padding: 3px 8px 4px;
     white-space: nowrap;
-    font: 600 0.7rem/1.2 var(--font-pixel);
-    letter-spacing: 0.12em;
+    font: 600 0.68rem/1 var(--font-pixel);
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--abyss);
     background: var(--ember);
+    box-shadow:
+      0 -2px 0 0 var(--ember-deep),
+      0 2px 0 0 var(--ember-deep),
+      -2px 0 0 0 var(--ember-deep),
+      2px 0 0 0 var(--ember-deep);
     animation: here 2.4s steps(2) infinite;
   }
   @keyframes here {
