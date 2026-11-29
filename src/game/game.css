@@ -58,8 +58,8 @@
   min-width: 0;
 }
 .g-area-kicker {
-  font: 600 0.65rem/1 var(--font-pixel);
-  letter-spacing: 0.2em;
+  font: 600 0.8125rem/1 var(--font-pixel);
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ember);
 }
@@ -152,8 +152,8 @@
 }
 .g-title-sub {
   margin-top: 8px;
-  font: 600 0.85rem var(--font-pixel);
-  letter-spacing: 0.3em;
+  font: 600 0.875rem var(--font-pixel);
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--gold);
   text-shadow: 0 2px 0 #000;
@@ -216,8 +216,8 @@
   bottom: 160px;
 }
 .g-speaker {
-  font: 600 0.8rem var(--font-pixel);
-  letter-spacing: 0.16em;
+  font: 600 var(--fs-label) var(--font-pixel);
+  letter-spacing: var(--ls-label);
   text-transform: uppercase;
   color: var(--gold);
   margin-bottom: 6px;
@@ -306,8 +306,8 @@
   padding: 2px;
 }
 .g-h {
-  font: 600 0.78rem/1 var(--font-pixel);
-  letter-spacing: 0.16em;
+  font: 600 var(--fs-label) / 1.2 var(--font-pixel);
+  letter-spacing: var(--ls-label);
   text-transform: uppercase;
   color: var(--gold);
   margin-top: 6px;
@@ -372,8 +372,8 @@
   background: var(--stone-2);
 }
 .g-stats dt {
-  font: 600 0.68rem var(--font-pixel);
-  letter-spacing: 0.14em;
+  font: 600 0.8125rem var(--font-pixel);
+  letter-spacing: var(--ls-label);
   text-transform: uppercase;
   color: var(--gold-dim);
 }
@@ -509,7 +509,7 @@
   border: 0;
   background: #0e0f15;
   color: var(--text-muted);
-  font: 400 0.75rem/1.1 var(--font-pixel);
+  font: 400 0.8125rem/1.1 var(--font-pixel);
   box-shadow: inset 0 0 0 2px var(--abyss), inset -2px -2px 0 2px var(--stone-3);
 }
 .g-slot[aria-pressed='true'] {
