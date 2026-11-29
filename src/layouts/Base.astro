@@ -65,9 +65,11 @@ const person = {
     <meta name="color-scheme" content="dark" />
     <meta name="author" content={profile.name} />
 
-    <link rel="icon" href={withBase('/favicon.svg')} type="image/svg+xml" />
-    <link rel="icon" href={withBase('/favicon-32.png')} sizes="32x32" type="image/png" />
-    <link rel="apple-touch-icon" href={withBase('/apple-touch-icon.png')} />
+    <link rel="icon" href={art['favicon-32'].url} sizes="32x32" type="image/png" />
+    <link rel="icon" href={art['favicon-64'].url} sizes="64x64" type="image/png" />
+    <link rel="icon" href={art['icon-192'].url} sizes="192x192" type="image/png" />
+    <link rel="shortcut icon" href={withBase('/favicon.ico')} />
+    <link rel="apple-touch-icon" href={art['apple-touch-icon'].url} />
     <link rel="manifest" href={withBase('/site.webmanifest')} />
 
     <link rel="preload" href={withBase('/fonts/jacquard-24.woff')} as="font" type="font/woff" crossorigin />
