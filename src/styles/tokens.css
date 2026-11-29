@@ -66,6 +66,10 @@
   --header-h: 60px;
   --radius: 0;
 
+  /* Pixel-crisp diamonds (CSS-rotated squares render anti-aliased). */
+  --px-diamond: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M3 0h1v1H3zM2 1h3v1H2zM1 2h5v1H1zM0 3h7v1H0zM1 4h5v1H1zM2 5h3v1H2zM3 6h1v1H3z'/%3E%3C/svg%3E");
+  --px-diamond-9: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath d='M4 0h1v1H4zM3 1h3v1H3zM2 2h5v1H2zM1 3h7v1H1zM0 4h9v1H0zM1 5h7v1H1zM2 6h5v1H2zM3 7h3v1H3zM4 8h1v1H4z'/%3E%3C/svg%3E");
+
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --z-header: 50;
   --z-dialog: 80;
