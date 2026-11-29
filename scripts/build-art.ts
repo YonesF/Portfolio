@@ -14,7 +14,8 @@ import { Pixmap } from './lib/pixmap.ts';
 import { encodePNG } from './lib/png.ts';
 import { P } from './art/palette.ts';
 import { paintSky, paintFar, paintMid, paintGround, paintFog, SCENE_W, SCENE_H, LEDGE, MOON } from './art/scenes.ts';
-import { heroFrames, npcFrames, bonfireFrames, chestFrames, torchFrames, promptFrames, glow, HERO_W, HERO_H, FIRE_W, FIRE_H } from './art/sprites.ts';
+import { heroFrames, npcFrames, bonfireFrames, chestFrames, torchFrames, promptFrames, batFrames, glow, HERO_W, HERO_H, FIRE_W, FIRE_H } from './art/sprites.ts';
+import { ornament, seals, stoneTexture, pin, mapDecor, guildBanner } from './art/ui-art.ts';
 import { tiles, facades, props } from './art/world.ts';
 import { itemIcon, type RampName } from './art/items.ts';
 import { landmark, LANDMARK_NAMES, UI_ICONS, maskToPath, frameImage, faviconImage, drawText } from './art/icons.ts';
@@ -68,16 +69,31 @@ save('fog.png', fog);
 // ── Sprite strips for CSS animation ───────────────────────────────────────
 const hero = heroFrames();
 save('hero-idle.png', strip(hero.idle));
-save('hero-walk.png', strip(hero.walk));
 save('hero-sit.png', strip(hero.sit));
 const fire = bonfireFrames(8);
 save('bonfire.png', strip(fire));
 const torches = torchFrames();
-save('torch.png', strip(torches));
 const chests = chestFrames();
 save('chest.png', strip(chests));
 const worldProps = props();
-save('crow.png', strip(worldProps.crow));
+save('bat.png', strip(batFrames()));
+
+// ── Interface art ──────────────────────────────────────────────────────────
+save('ornament.png', ornament());
+save('seals.png', strip(seals()));
+save('stone.png', stoneTexture());
+save('pin.png', pin());
+save('banner.png', strip(guildBanner()));
+const decor = mapDecor();
+const decorSheet = new Pixmap(decor.reduce((w, d) => w + d.w + 1, 0), Math.max(...decor.map((d) => d.h)));
+const decorFrames: Record<string, [number, number, number]> = {};
+let decorX = 0;
+['mountains', 'forest', 'waves', 'compass'].forEach((name, i) => {
+  decorSheet.blit(decor[i], decorX, 0);
+  decorFrames[name] = [decorX, decor[i].w, decor[i].h];
+  decorX += decor[i].w + 1;
+});
+save('map-decor.png', decorSheet);
 
 // ── Inventory items + skill-branch icons ──────────────────────────────────
 const iconList: Array<{ key: string; img: Pixmap }> = [
@@ -113,8 +129,6 @@ add('glow.lantern', glow(36, P.fire4));
 add('glow.torch', glow(24, P.fire3));
 add('glow.fire', glow(52, P.fire3));
 add('glow.mystic', glow(22, P.mys4));
-add('glow.moon', glow(30, P.cloud4));
-iconList.forEach((i) => add(`icon.${i.key.replace(':', '.')}`, i.img));
 
 const ATLAS_W = 512;
 sprites.sort((a, b) => b.img.h - a.img.h || b.img.w - a.img.w);
@@ -194,7 +208,8 @@ writeFileSync(
   join(GEN, 'art.ts'),
   `${banner}export const art = ${JSON.stringify(urls, null, 2)} as const;\n\n` +
     `export const scene = ${JSON.stringify({ w: SCENE_W, h: SCENE_H, ledge: LEDGE, moon: MOON })} as const;\n\n` +
-    `export const spriteSize = ${JSON.stringify({ hero: [HERO_W, HERO_H], fire: [FIRE_W, FIRE_H], torch: [10, 20], chest: [16, 13], crow: [10, 6], item: [16, 16], landmark: [24, 16] })} as const;\n\n` +
+    `export const spriteSize = ${JSON.stringify({ hero: [HERO_W, HERO_H], fire: [FIRE_W, FIRE_H], chest: [16, 13], bat: [9, 5], item: [16, 16], landmark: [24, 16], seal: [26, 26], banner: [14, 40] })} as const;\n\n` +
+    `export const mapDecor = ${JSON.stringify(decorFrames)} as const;\n\n` +
     `export const iconIndex: Record<string, number> = ${JSON.stringify(iconIndex)};\n\n` +
     `export const landmarkIndex: Record<string, number> = ${JSON.stringify(landmarkIndex)};\n`,
 );
