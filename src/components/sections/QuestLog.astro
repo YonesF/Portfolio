@@ -14,8 +14,9 @@ const short = (p: Project) => p.title.split(' — ')[0];
 const isDev = import.meta.env.DEV;
 ---
 <section class="section section--night quests" id="projects" aria-labelledby="projects-title" data-section="projects">
+  <div class="guild-banners" aria-hidden="true"><i></i><i></i></div>
   <div class="wrap">
-    <SectionHead chapter="IV" lore="The Quest Log" title="Projects" id="projects-title">
+    <SectionHead chapter="IV" lore="The Guild Hall" title="Projects" id="projects-title">
       Quests I have taken on — from an award-winning web-GIS to a live commercial product. Open any quest for the full report.
     </SectionHead>
 
@@ -23,7 +24,12 @@ const isDev = import.meta.env.DEV;
       <article class:list={['quest', 'quest--main', { 'quest--flip': i % 2 === 1 }]} id={`quest-${p.id}`} aria-labelledby={`q-${p.id}`}>
         <button type="button" class="quest-media frame frame--gold" data-case={p.id} aria-label={`Open the ${short(p)} case study`}>
           <img src={p.image.src} alt={p.image.alt} width={p.image.width} height={p.image.height} loading="lazy" decoding="async" />
-          {p.badge && <span class:list={['seal', `seal--${p.badge.toLowerCase()}`]}>{p.badge}</span>}
+          {p.badge && (
+            <span class:list={['seal', `seal--${p.badge.toLowerCase()}`]}>
+              <span class="seal-img" aria-hidden="true"></span>
+              <span class="seal-label">{p.badge}</span>
+            </span>
+          )}
         </button>
         <div class="quest-body">
           <p class="quest-num">Main quest {numberOf(p)} · {p.year}</p>
@@ -47,7 +53,12 @@ const isDev = import.meta.env.DEV;
         <article class="quest quest--card" id={`quest-${p.id}`} aria-labelledby={`q-${p.id}`}>
           <button type="button" class="quest-media frame" data-case={p.id} aria-label={`Open the ${short(p)} case study`}>
             <img src={p.image.src} alt={p.image.alt} width={p.image.width} height={p.image.height} loading="lazy" decoding="async" />
-            {p.badge && <span class:list={['seal', `seal--${p.badge.toLowerCase()}`]}>{p.badge}</span>}
+            {p.badge && (
+            <span class:list={['seal', `seal--${p.badge.toLowerCase()}`]}>
+              <span class="seal-img" aria-hidden="true"></span>
+              <span class="seal-label">{p.badge}</span>
+            </span>
+          )}
           </button>
           <div class="quest-body">
             <p class="quest-num">Quest {numberOf(p)} · {p.year}</p>
@@ -189,7 +200,6 @@ const isDev = import.meta.env.DEV;
     font: 600 0.75rem/1.2 var(--font-pixel);
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: var(--blood-bright);
     color: #c4685c;
   }
   .quest-title {
@@ -221,43 +231,85 @@ const isDev = import.meta.env.DEV;
     margin-top: 6px;
   }
 
-  /* Wax seal badges */
+  /* Pixel wax seals pressed onto the frame, with a ribbon naming the honour. */
   .seal {
     position: absolute;
-    top: 12px;
-    right: 12px;
+    top: 8px;
+    right: 10px;
     display: grid;
-    place-items: center;
-    width: 76px;
-    height: 76px;
-    border-radius: 50%;
-    font: 600 0.8rem/1 var(--font-pixel);
-    letter-spacing: 0.1em;
+    justify-items: center;
+    gap: 2px;
+    pointer-events: none;
+  }
+  .seal-img {
+    width: calc(26 * var(--px));
+    height: calc(26 * var(--px));
+    background: var(--art-seals) 0 0 / calc(52 * var(--px)) 100% no-repeat;
+    image-rendering: pixelated;
+  }
+  .seal--live .seal-img {
+    background-position-x: calc(-26 * var(--px));
+  }
+  .seal-label,
+  .seal--inline {
+    padding: 3px 8px 4px;
+    font: 600 0.68rem/1 var(--font-pixel);
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--parchment);
-    background:
-      radial-gradient(circle at 35% 30%, #b3483f, var(--blood) 55%, var(--blood-dim));
+    background: var(--blood-dim);
     box-shadow:
-      inset 0 0 0 4px rgba(0, 0, 0, 0.2),
-      inset 0 0 0 7px rgba(255, 210, 160, 0.12),
-      0 4px 0 rgba(0, 0, 0, 0.45);
-    transform: rotate(-12deg);
+      0 -2px 0 0 var(--blood-deep),
+      0 2px 0 0 var(--blood-deep),
+      -2px 0 0 0 var(--blood-deep),
+      2px 0 0 0 var(--blood-deep);
   }
-  .seal--live {
-    background: radial-gradient(circle at 35% 30%, #f3b26a, var(--ember) 55%, var(--ember-deep));
+  .seal--live .seal-label,
+  .seal--inline.seal--live {
     color: var(--abyss);
+    background: var(--ember);
+    box-shadow:
+      0 -2px 0 0 var(--ember-deep),
+      0 2px 0 0 var(--ember-deep),
+      -2px 0 0 0 var(--ember-deep),
+      2px 0 0 0 var(--ember-deep);
   }
   .seal--inline {
     position: static;
-    display: inline-grid;
-    width: auto;
-    height: auto;
-    padding: 4px 10px;
-    margin-left: 10px;
-    border-radius: 0;
-    transform: none;
-    font-size: 0.7rem;
+    display: inline-block;
+    margin-left: 12px;
     vertical-align: middle;
+  }
+
+  /* Banners hanging in the Guild Hall, swaying between two frames. */
+  .guild-banners {
+    display: none;
+  }
+  @media (min-width: 1400px) {
+    .guild-banners {
+      display: block;
+    }
+    .guild-banners i {
+      position: absolute;
+      top: 0;
+      width: calc(14 * var(--px));
+      height: calc(40 * var(--px));
+      background: var(--art-banner) 0 0 / calc(28 * var(--px)) 100% no-repeat;
+      image-rendering: pixelated;
+      animation: banner-sway 3.2s steps(1) infinite;
+    }
+    .guild-banners i:first-child {
+      left: max(24px, calc(50% - var(--max) / 2 - 70px));
+    }
+    .guild-banners i:last-child {
+      right: max(24px, calc(50% - var(--max) / 2 - 70px));
+      animation-delay: -1.6s;
+    }
+  }
+  @keyframes banner-sway {
+    50% {
+      background-position-x: calc(-14 * var(--px));
+    }
   }
 
   /* Main quest */
@@ -328,6 +380,7 @@ const isDev = import.meta.env.DEV;
     }
   }
   .quest--side {
+    position: relative;
     display: grid;
     grid-template-columns: 132px 1fr;
     gap: 18px;
@@ -338,6 +391,18 @@ const isDev = import.meta.env.DEV;
       inset 0 0 0 1px var(--stone-4),
       inset 0 calc(var(--px) * -1) 0 1px rgba(0, 0, 0, 0.4);
     transition: box-shadow 160ms ease;
+  }
+  /* Side quests are notices pinned to the guild board. */
+  .quest--side::before {
+    content: '';
+    position: absolute;
+    top: -7px;
+    left: 50%;
+    width: 14px;
+    height: 16px;
+    transform: translateX(-50%);
+    background: var(--art-pin) 0 0 / 100% 100% no-repeat;
+    image-rendering: pixelated;
   }
   .quest--side:hover {
     box-shadow:
@@ -423,7 +488,7 @@ const isDev = import.meta.env.DEV;
     font-size: 1.1rem;
   }
   .case h3 {
-    font: 600 0.8rem/1 var(--font-pixel);
+    font: 600 0.75rem/1 var(--font-pixel);
     letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--gold);
@@ -444,11 +509,12 @@ const isDev = import.meta.env.DEV;
     content: '';
     position: absolute;
     left: 2px;
-    top: 0.62em;
+    top: 0.55em;
     width: 7px;
     height: 7px;
     background: var(--ember);
-    transform: rotate(45deg);
+    -webkit-mask: var(--px-diamond) center / 100% 100% no-repeat;
+    mask: var(--px-diamond) center / 100% 100% no-repeat;
   }
   .case-side {
     display: grid;
