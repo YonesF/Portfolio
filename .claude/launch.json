@@ -2,11 +2,23 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "portfolio-astro",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "4321"
+      ],
+      "port": 4321
+    },
+    {
       "name": "portfolio-static",
       "runtimeExecutable": "node",
       "runtimeArgs": [
-        "C:\\Users\\Danie\\AppData\\Local\\Temp\\claude\\C--Users-Danie-Portfolio\\b9430c3e-a298-4a2e-81c3-472366273e3b\\scratchpad\\server.js",
-        "C:\\Users\\Danie\\Portfolio",
+        "C:\\Users\\Danie\\AppData\\Local\\Temp\\claude\\0e4071b642d88071\\a8b7aed0-8947-4296-8b56-1fdeda7362b4\\scratchpad\\server.js",
+        "C:\\Users\\Danie\\Desktop\\Projects\\Portfolio-main",
         "4173"
       ],
       "port": 4173
