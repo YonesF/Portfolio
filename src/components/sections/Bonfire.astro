@@ -230,7 +230,7 @@ const sparks = Array.from({ length: 12 }, (_, i) => ({
   .fire-hint {
     position: absolute;
     bottom: 0;
-    font: 400 0.85rem var(--font-pixel);
+    font: 400 var(--fs-label) var(--font-pixel);
     color: var(--text-faint);
   }
 
@@ -240,13 +240,15 @@ const sparks = Array.from({ length: 12 }, (_, i) => ({
     padding: clamp(8px, 2vw, 22px);
   }
   .contact-label {
-    font: 600 0.75rem/1 var(--font-pixel);
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
+    font: 600 var(--fs-label) / 1.3 var(--font-pixel);
+    letter-spacing: 0.03em;
     color: var(--ember-bright);
   }
+  /* The address is the one thing a visitor must read exactly: a clear pixel
+     face rather than blackletter, where letters like m, n and u blur together. */
   .contact-mail {
-    font: 400 clamp(32px, 4.6vw, 48px) / 1 var(--font-display);
+    font: 600 clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem) / 1.15 var(--font-pixel);
+    letter-spacing: 0.01em;
     color: var(--parchment);
     text-decoration: none;
     overflow-wrap: anywhere;
@@ -289,7 +291,8 @@ const sparks = Array.from({ length: 12 }, (_, i) => ({
   }
   .contact-list small {
     display: block;
-    font-size: 0.85rem;
+    font-size: var(--fs-meta);
+    line-height: 1.35;
     color: var(--text-faint);
   }
   .contact-place {
@@ -303,8 +306,8 @@ const sparks = Array.from({ length: 12 }, (_, i) => ({
     border-top: 1px solid #3a2a20;
   }
   .raven-title {
-    font: 600 0.75rem/1 var(--font-pixel);
-    letter-spacing: 0.16em;
+    font: 600 var(--fs-label) / 1.2 var(--font-pixel);
+    letter-spacing: var(--ls-label);
     text-transform: uppercase;
     color: var(--gold);
   }
@@ -341,7 +344,8 @@ const sparks = Array.from({ length: 12 }, (_, i) => ({
   }
   .raven-note {
     flex: 1 1 220px;
-    font-size: 0.9rem;
+    font-size: var(--fs-meta);
+    line-height: 1.5;
     color: var(--text-faint);
   }
   .raven-error {
