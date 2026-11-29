@@ -16,4 +16,12 @@ for (const step of steps) {
     console.error(err);
   }
 }
+
+// Lazy-load the living hero environment only on pages with native raster art and motion enabled.
+if (document.querySelector('.hero--native') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  void import('./hero-env.ts')
+    .then((m) => m.initHeroEnvironment())
+    .catch((err) => console.error(err));
+}
+
 document.documentElement.classList.add('js');
