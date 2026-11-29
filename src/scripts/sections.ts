@@ -56,7 +56,9 @@ export function initSkillTree(): void {
     panel.querySelector('[data-ins="name"]')!.textContent = d.name;
     panel.querySelector('[data-ins="note"]')!.textContent = d.note;
     fillLinks(panel.querySelector('[data-ins="projects"]')!, d.projects, 'Practised across my coursework and teams.');
-    panel.animate?.([{ opacity: 0.4 }, { opacity: 1 }], { duration: 160, easing: 'steps(3)' });
+    // A quick rune-glow on the inscription text only; the frame stays put.
+    for (const el of panel.querySelectorAll<HTMLElement>('[data-ins="name"], [data-ins="note"]'))
+      el.animate?.([{ opacity: 0.25, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'steps(3)' });
     if (announce) sfx('blip');
     seen.add(id);
     if (seen.size >= 5) unlock('scholar');
