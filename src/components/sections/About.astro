@@ -2,6 +2,7 @@
 import Icon from '../ui/Icon.astro';
 import SectionHead from '../ui/SectionHead.astro';
 import { profile, journey } from '../../content/index.ts';
+import type { UiIcon } from '../../generated/ui-icons.ts';
 import { art, spriteSize, landmarkIndex } from '../../generated/art.ts';
 
 const isDev = import.meta.env.DEV;
@@ -10,17 +11,17 @@ const deeds = journey.filter((j) => j.kind === 'achievement' || j.kind === 'cert
 const [lw, lh] = spriteSize.landmark;
 
 const stats = [
-  { label: 'Class', value: `${profile.title} — ${profile.focus.join(', ')}` },
-  { label: 'Guild', value: uia ? `${uia.org}, ${uia.meta}` : '' },
-  { label: 'Current quest', value: `${profile.current.role} at ${profile.current.org}` },
-  { label: 'Home', value: profile.location },
-  { label: 'Tongues', value: profile.languages.join(' · ') },
-  { label: 'Passions', value: profile.passions.join(' · ') },
-].filter((s) => s.value);
+  { label: 'Class', icon: 'sword', value: `${profile.title} — ${profile.focus.join(', ')}` },
+  { label: 'Guild', icon: 'keep', value: uia ? `${uia.org}, ${uia.meta}` : '' },
+  { label: 'Current quest', icon: 'scroll', value: `${profile.current.role} at ${profile.current.org}` },
+  { label: 'Home', icon: 'pin', value: profile.location },
+  { label: 'Tongues', icon: 'speech', value: profile.languages.join(' · ') },
+  { label: 'Passions', icon: 'flame', value: profile.passions.join(' · ') },
+] as const satisfies ReadonlyArray<{ label: string; icon: UiIcon; value: string }>;
 ---
 <section class="section section--stone about" id="about" aria-labelledby="about-title" data-section="about">
   <div class="wrap">
-    <SectionHead chapter="II" lore="The Character" title="About me" id="about-title" />
+    <SectionHead chapter="II" lore="The Hall of Memories" title="About me" id="about-title" />
 
     <div class="sheet">
       <figure class="portrait">
@@ -49,9 +50,9 @@ const stats = [
         </div>
 
         <dl class="stats">
-          {stats.map((s) => (
+          {stats.filter((s) => s.value).map((s) => (
             <div class="stat">
-              <dt>{s.label}</dt>
+              <dt><Icon name={s.icon} />{s.label}</dt>
               <dd>{s.value}</dd>
             </div>
           ))}
@@ -134,11 +135,21 @@ const stats = [
     }
   }
   .portrait-frame {
+    position: relative;
     aspect-ratio: 3 / 4;
     overflow: hidden;
     border-width: calc(var(--px) * 6);
     border-image-width: calc(var(--px) * 8);
     border-image-outset: calc(var(--px) * 2);
+  }
+  /* A candlelit vignette ties the photograph into the palette. */
+  .portrait-frame::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(120% 90% at 50% 38%, transparent 55%, rgba(8, 9, 13, 0.55));
+    box-shadow: inset 0 0 0 1px rgba(197, 164, 109, 0.25);
+    pointer-events: none;
   }
   .portrait-frame img {
     width: 100%;
@@ -193,11 +204,19 @@ const stats = [
     background: var(--stone-2);
   }
   .stat dt {
-    font: 600 0.72rem/1 var(--font-pixel);
-    letter-spacing: 0.18em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 600 0.75rem/1.2 var(--font-pixel);
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--gold-dim);
     margin-bottom: 6px;
+  }
+  .stat dt :global(.px-icon) {
+    width: 16px;
+    height: 16px;
+    color: var(--gold);
   }
   .stat dd {
     font-weight: 700;
@@ -213,8 +232,8 @@ const stats = [
     }
   }
   .sheet-h {
-    font: 600 0.8rem/1 var(--font-pixel);
-    letter-spacing: 0.18em;
+    font: 600 0.75rem/1 var(--font-pixel);
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--gold);
     margin-bottom: 14px;
