@@ -5,6 +5,7 @@
   "version": "2.0.0",
   "scripts": {
     "art": "node scripts/build-art.ts",
+    "hero-art": "node scripts/hero-art.ts",
     "dev": "node scripts/build-art.ts && astro dev",
     "build": "node scripts/build-art.ts && astro build",
     "preview": "astro preview",
