@@ -47,7 +47,7 @@ void main() {
     float blend = abs(2.0 * p1 - 1.0);
     // Smooth cosine crossfade eliminates dissolve popping between phases.
     float smoothBlend = blend * blend * (3.0 - 2.0 * blend);
-    float span = 15.0 * cm * uWindDir;
+    float span = 19.0 * cm * uWindDir;
 
     vec2 uv1 = clamp(vUv - vec2((p1 - 0.5) * span / uSceneSize.x, 0.0), 0.0, 1.0);
     vec2 uv2 = clamp(vUv - vec2((p2 - 0.5) * span / uSceneSize.x, 0.0), 0.0, 1.0);
@@ -89,6 +89,39 @@ void main() {
     waterCol += vec3(0.68, 0.82, 0.96) * (glint + foamPulse);
 
     col = mix(col, min(waterCol, vec3(1.0)), smoothstep(0.03, 0.32, wm));
+  }
+
+  // 3. Per-window / per-lantern castle candlelight & torch flicker (independent per cluster).
+  vec2 px = vUv * uSceneSize;
+  vec2 moonD = px - vec2(863.0, 99.0);
+  if (px.x >= 350.0 && px.x <= 875.0 && px.y >= 105.0 && px.y <= 425.0 && dot(moonD, moonD) > 7056.0) {
+    float warmDiff = col.r - col.b;
+    float greenDiff = col.g - col.b;
+    float grRatio = col.g / max(col.r, 0.001);
+    float lightMask =
+      smoothstep(0.06, 0.16, warmDiff) *
+      smoothstep(0.015, 0.06, greenDiff) *
+      smoothstep(0.52, 0.60, grRatio) *
+      smoothstep(0.28, 0.46, col.r) *
+      (1.0 - smoothstep(0.05, 0.25, flow.r + flow.g));
+
+    if (lightMask > 0.01) {
+      vec2 cell = floor(px / vec2(20.0, 24.0));
+      float h1 = hash1(cell.x * 37.0 + cell.y * 91.0);
+      float h2 = hash1(cell.x * 73.0 + cell.y * 29.0 + 11.3);
+      float phase = h1 * 6.2831853;
+
+      // Irregular organic flame dance: slow ember swell + medium flame wave + subtle draft flutter.
+      float slowGlow = sin(uTime * (1.15 + h1 * 0.75) + phase);
+      float medDance = sin(uTime * (3.4 + h2 * 2.1) + phase * 2.17);
+      float draftEnv = 0.5 + 0.5 * sin(uTime * (0.48 + h2 * 0.35) + h1 * 17.0);
+      float fastFlicker = sin(uTime * (7.8 + h1 * 3.6) + phase * 4.3) * draftEnv;
+
+      float f = clamp(0.5 + 0.22 * slowGlow + 0.18 * medDance + 0.14 * fastFlicker, 0.0, 1.0);
+      vec3 flickTint = mix(vec3(0.64, 0.54, 0.44), vec3(1.36, 1.26, 1.08), f);
+      vec3 flickCol = col * flickTint + vec3(0.11, 0.065, 0.015) * max(0.0, f - 0.55) * lightMask;
+      col = mix(col, min(flickCol, vec3(1.0)), lightMask);
+    }
   }
 
   gl_FragColor = vec4(col, 1.0);
@@ -363,9 +396,9 @@ export async function createLivingSceneRenderer(
       gl.viewport(0, 0, sceneW, sceneH);
       gl.bindBuffer(gl.ARRAY_BUFFER, quad);
 
-      // Calm distant cloud drift (~0.32–0.40 px/sec — gentle, unhurried night sky).
+      // Gentle distant cloud drift (~0.67–0.80 px/sec — visibly drifting yet calm night sky).
       const skyWind = sampleWind(0.5, t, wind, 0, 0.72, 19.3);
-      cloudPhase += dt * (0.019 + 0.011 * Math.abs(skyWind.force));
+      cloudPhase += dt * (0.032 + 0.016 * Math.abs(skyWind.force));
 
       // ── Pass 1: Living backplate (very slow open clouds + calm 8 FPS waterfalls) ──
       gl.disable(gl.BLEND);
