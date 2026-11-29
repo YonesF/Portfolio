@@ -11,6 +11,8 @@ const side = all.filter((p) => p.tier === 'side');
 const roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 const numberOf = (p: Project) => roman[all.indexOf(p)] ?? String(all.indexOf(p) + 1);
 const short = (p: Project) => p.title.split(' — ')[0];
+// "Atlas — Web-GIS for …": the name stays in blackletter, the descriptive half in the readable pixel face.
+const subtitle = (p: Project) => p.title.split(' — ').slice(1).join(' — ');
 const isDev = import.meta.env.DEV;
 ---
 <section class="section section--night quests" id="projects" aria-labelledby="projects-title" data-section="projects">
@@ -33,7 +35,10 @@ const isDev = import.meta.env.DEV;
         </button>
         <div class="quest-body">
           <p class="quest-num">Main quest {numberOf(p)} · {p.year}</p>
-          <h3 class="quest-title" id={`q-${p.id}`}>{p.title}</h3>
+          <h3 class="quest-title" id={`q-${p.id}`}>
+            <span class="qt-name">{short(p)}</span>
+            {subtitle(p) && <><span class="sr-only"> — </span><span class="qt-sub">{subtitle(p)}</span></>}
+          </h3>
           <p class="quest-meta">{p.category}</p>
           <p class="quest-summary">{p.description}</p>
           <ul class="tags" role="list">{p.tech.map((t) => <li class="tag">{t}</li>)}</ul>
@@ -105,7 +110,10 @@ const isDev = import.meta.env.DEV;
         <article class="case" data-case-panel={p.id} aria-labelledby={`case-${p.id}-title`} hidden>
           <header class="case-head">
             <p class="kicker">{p.tier === 'main' ? 'Main quest' : p.tier === 'side' ? 'Side quest' : 'Quest'} {numberOf(p)} · {p.year}</p>
-            <h2 class="case-title" id={`case-${p.id}-title`}>{p.title}</h2>
+            <h2 class="case-title" id={`case-${p.id}-title`}>
+              <span class="qt-name">{short(p)}</span>
+              {subtitle(p) && <><span class="sr-only"> — </span><span class="qt-sub">{subtitle(p)}</span></>}
+            </h2>
             <p class="case-meta">{p.category}{p.badge && <span class:list={['seal', 'seal--inline', `seal--${p.badge.toLowerCase()}`]}>{p.badge}</span>}</p>
           </header>
           <div class="case-media">
@@ -196,10 +204,10 @@ const isDev = import.meta.env.DEV;
     border-image-width: calc(var(--px) * 8);
     border-image-outset: calc(var(--px) * 3);
   }
+  /* Sentence case: "Side quest VI · Real-time computer vision" is a phrase, not a stamp. */
   .quest-num {
-    font: 600 0.75rem/1.2 var(--font-pixel);
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
+    font: 600 var(--fs-label) / 1.3 var(--font-pixel);
+    letter-spacing: 0.03em;
     color: #c4685c;
   }
   .quest-title {
@@ -217,6 +225,7 @@ const isDev = import.meta.env.DEV;
   }
   .quest-summary {
     color: var(--text-muted);
+    max-width: 60ch;
   }
   .quest-body {
     display: grid;
@@ -253,8 +262,8 @@ const isDev = import.meta.env.DEV;
   .seal-label,
   .seal--inline {
     padding: 3px 8px 4px;
-    font: 600 0.68rem/1 var(--font-pixel);
-    letter-spacing: 0.16em;
+    font: 600 0.75rem/1 var(--font-pixel);
+    letter-spacing: var(--ls-label);
     text-transform: uppercase;
     color: var(--parchment);
     background: var(--blood-dim);
@@ -332,8 +341,18 @@ const isDev = import.meta.env.DEV;
       order: 2;
     }
   }
-  .quest--main .quest-title {
+  .quest--main .quest-title,
+  .case-title {
+    display: grid;
+    gap: 10px;
     font: 400 48px/0.95 var(--font-display);
+    text-wrap: balance;
+  }
+  .qt-sub {
+    font: 600 1.3rem/1.3 var(--font-pixel);
+    letter-spacing: 0.01em;
+    color: var(--parchment-dim);
+    text-wrap: balance;
   }
 
   .tier-title {
@@ -341,8 +360,8 @@ const isDev = import.meta.env.DEV;
     align-items: center;
     gap: 16px;
     margin-bottom: 26px;
-    font: 600 0.85rem/1 var(--font-pixel);
-    letter-spacing: 0.22em;
+    font: 600 var(--fs-meta) / 1 var(--font-pixel);
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--gold);
   }
@@ -357,7 +376,7 @@ const isDev = import.meta.env.DEV;
   .quest-grid {
     display: grid;
     gap: 34px 26px;
-    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
     margin-bottom: clamp(56px, 7vw, 90px);
   }
   .quest--card {
@@ -418,9 +437,6 @@ const isDev = import.meta.env.DEV;
   .quest--side .quest-summary {
     font-size: 0.98rem;
   }
-  .quest--side .quest-num {
-    letter-spacing: 0.1em;
-  }
   @media (max-width: 480px) {
     .quest--side {
       grid-template-columns: 96px 1fr;
@@ -440,10 +456,6 @@ const isDev = import.meta.env.DEV;
     display: grid;
     gap: 8px;
     padding-right: 52px;
-  }
-  .case-title {
-    font: 400 48px/0.95 var(--font-display);
-    text-wrap: balance;
   }
   .case-meta {
     color: var(--gold);
@@ -488,8 +500,8 @@ const isDev = import.meta.env.DEV;
     font-size: 1.1rem;
   }
   .case h3 {
-    font: 600 0.75rem/1 var(--font-pixel);
-    letter-spacing: 0.16em;
+    font: 600 var(--fs-label) / 1.2 var(--font-pixel);
+    letter-spacing: var(--ls-label);
     text-transform: uppercase;
     color: var(--gold);
     margin-bottom: 12px;
@@ -549,6 +561,9 @@ const isDev = import.meta.env.DEV;
     .case-title,
     .quest--main .quest-title {
       font-size: 40px;
+    }
+    .qt-sub {
+      font-size: 1.12rem;
     }
     .case-nav .btn {
       white-space: normal;
