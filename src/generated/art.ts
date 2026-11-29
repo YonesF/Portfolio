@@ -116,22 +116,32 @@ export const art = {
     "h": 298
   },
   "favicon-32": {
-    "url": "/Portfolio/favicon-32.png?v=384c32b1",
+    "url": "/Portfolio/favicon-32.png?v=daa093ec",
     "w": 32,
     "h": 32
   },
+  "favicon-64": {
+    "url": "/Portfolio/favicon-64.png?v=f7b90d48",
+    "w": 64,
+    "h": 64
+  },
+  "avatar-brand": {
+    "url": "/Portfolio/avatar-brand.png?v=e1fd1c8e",
+    "w": 128,
+    "h": 128
+  },
   "apple-touch-icon": {
-    "url": "/Portfolio/apple-touch-icon.png?v=0c1eedd9",
+    "url": "/Portfolio/apple-touch-icon.png?v=aaa91660",
     "w": 180,
     "h": 180
   },
   "icon-192": {
-    "url": "/Portfolio/icon-192.png?v=cc93ecb1",
+    "url": "/Portfolio/icon-192.png?v=d77cfb73",
     "w": 192,
     "h": 192
   },
   "icon-512": {
-    "url": "/Portfolio/icon-512.png?v=89e8b31f",
+    "url": "/Portfolio/icon-512.png?v=435cdd1c",
     "w": 512,
     "h": 512
   }
