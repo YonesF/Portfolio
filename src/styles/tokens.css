@@ -32,7 +32,7 @@
   --stone-6: #50515f;
   --ash-light: #a8a6b1;
   --gold-deep: #6b5634;
-  --gold-dim: #97794a;
+  --gold-dim: #a08050; /* 4.6:1 on the stone panels (was #97794a, 4.2:1) */
   --gold-bright: #e3c891;
   --blood-deep: #45191c;
   --blood-dim: #622427;
@@ -58,6 +58,14 @@
   --font-display: 'Jacquard 24', 'Pixelify Sans', Georgia, serif;
   --font-pixel: 'Pixelify Sans', ui-monospace, 'Cascadia Mono', monospace;
   --font-body: 'Alegreya Sans', 'Alegreya Fallback', system-ui, sans-serif;
+
+  /* Small-text floor. Pixel fonts read smaller than their nominal size, so
+     labels stay at 14px or more with modest tracking, and secondary body
+     text never drops below 15px. */
+  --fs-label: 0.875rem; /* 14px: eyebrows, tags, badges, field labels */
+  --fs-meta: 0.9375rem; /* 15px: dates, handles, notes, captions */
+  --ls-label: 0.08em; /* tracking for uppercase pixel labels */
+  --fs-h2: clamp(2.75rem, 1.9rem + 2.4vw, 4rem); /* section titles, 44–64px */
 
   /* One art pixel in CSS pixels. Everything pixel-art scales by it. */
   --px: 2px;
