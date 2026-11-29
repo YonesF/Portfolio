@@ -136,7 +136,7 @@ const last = journeySorted.length - 1;
     position: relative;
     margin: 0 0 18px;
     font: italic 400 0.95rem var(--font-body);
-    letter-spacing: 0.08em;
+    letter-spacing: 0.04em;
     color: var(--gold-dim);
   }
   .route {
@@ -144,11 +144,18 @@ const last = journeySorted.length - 1;
     padding: 0;
     margin: 0;
   }
+  /* Phones: a slim road so the entries keep a readable line length. */
   .stop {
     position: relative;
     display: grid;
-    grid-template-columns: 64px 1fr;
-    gap: 0 12px;
+    grid-template-columns: 48px 1fr;
+    gap: 0 10px;
+  }
+  @media (min-width: 600px) {
+    .stop {
+      grid-template-columns: 64px 1fr;
+      gap: 0 16px;
+    }
   }
   .stop-path {
     position: relative;
@@ -184,7 +191,7 @@ const last = journeySorted.length - 1;
     background-color: #12131a;
     box-shadow: 0 0 0 4px #12131a;
   }
-  @media (min-width: 900px) {
+  @media (min-width: 1100px) {
     .waypoint {
       --s: 3px;
     }
@@ -195,20 +202,20 @@ const last = journeySorted.length - 1;
     display: grid;
     gap: 8px;
     align-content: start;
-    padding: 12px 6px 46px;
+    padding: 12px 4px 46px;
   }
   .stop-period {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 12px;
-    font: 600 0.9rem/1.2 var(--font-pixel);
+    font: 600 1rem/1.2 var(--font-pixel);
     color: var(--gold);
   }
   .stop-kind {
     padding: 2px 7px;
-    font: 400 0.7rem/1.2 var(--font-pixel);
-    letter-spacing: 0.14em;
+    font: 400 0.8125rem/1.2 var(--font-pixel);
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--text-muted);
     box-shadow: inset 0 0 0 1px var(--stone-5);
@@ -218,7 +225,7 @@ const last = journeySorted.length - 1;
     box-shadow: inset 0 0 0 1px var(--ember-deep);
   }
   .stop-card h3 {
-    font: 700 1.25rem/1.25 var(--font-body);
+    font: 700 1.25rem/1.3 var(--font-body);
     color: var(--parchment);
   }
   .stop-org {
@@ -241,7 +248,12 @@ const last = journeySorted.length - 1;
   }
   .stop-desc {
     color: var(--text-muted);
-    max-width: 62ch;
+    max-width: 56ch;
+  }
+  @media (max-width: 599px) {
+    .stop-desc {
+      font-size: 1rem;
+    }
   }
   .roles {
     display: grid;
@@ -260,8 +272,8 @@ const last = journeySorted.length - 1;
     transform: translateX(-50%);
     padding: 3px 8px 4px;
     white-space: nowrap;
-    font: 600 0.68rem/1 var(--font-pixel);
-    letter-spacing: 0.16em;
+    font: 600 0.75rem/1 var(--font-pixel);
+    letter-spacing: var(--ls-label);
     text-transform: uppercase;
     color: var(--abyss);
     background: var(--ember);
@@ -280,17 +292,23 @@ const last = journeySorted.length - 1;
   .is-latest .stop-card {
     padding-bottom: 8px;
   }
-  @media (max-width: 899px) {
+  /* Single-sided road: the ribbon fits the road column on two lines. */
+  @media (max-width: 1099px) {
     .here {
       top: 44px;
-      font-size: 0.6rem;
-      padding: 2px 4px;
-      letter-spacing: 0.06em;
+      width: 48px;
+      padding: 3px 2px;
+      white-space: normal;
+      text-align: center;
+      font-size: 0.6875rem;
+      line-height: 1.15;
+      letter-spacing: 0.04em;
     }
   }
 
-  /* Desktop: alternate sides of the road. */
-  @media (min-width: 900px) {
+  /* Wide screens: alternate sides of the road. Below 1100px the columns would
+     squeeze the right-aligned entries into narrow, ragged-left paragraphs. */
+  @media (min-width: 1100px) {
     .stop {
       grid-template-columns: 1fr 140px 1fr;
       gap: 0 20px;
