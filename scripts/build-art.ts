@@ -7,9 +7,10 @@
  * Run with `npm run art` (also runs before `dev` and `build`).
  */
 import { createHash } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 import { Pixmap } from './lib/pixmap.ts';
 import { encodePNG } from './lib/png.ts';
 import { P } from './art/palette.ts';
@@ -151,38 +152,117 @@ const atlas = new Pixmap(ATLAS_W, cy + rowH);
 for (const s of sprites) atlas.blit(s.img, frames[s.name][0], frames[s.name][1]);
 save('atlas.png', atlas);
 
-// ── Identity: favicons + share image ──────────────────────────────────────
-const fav = faviconImage();
-const svgRects: string[] = [];
-for (let y = 0; y < 16; y++) {
-  let x = 0;
-  while (x < 16) {
-    const c = fav.get(x, y);
-    if (!(c & 255)) {
-      x++;
-      continue;
-    }
-    let end = x;
-    while (end < 16 && fav.get(end, y) === c) end++;
-    const hex = `#${(c >>> 8).toString(16).padStart(6, '0')}`;
-    svgRects.push(`<rect x="${x}" y="${y}" width="${end - x}" height="1" fill="${hex}"/>`);
-    x = end;
-  }
+// ── Identity: favicons, navbar brand avatar + share image ─────────────────
+function saveRawFile(name: string, buf: Buffer, w: number, h: number, dir = join(ROOT, 'public'), publicPrefix = '/'): string {
+  writeFileSync(join(dir, name), buf);
+  bytes += buf.length;
+  const hash = createHash('sha1').update(buf).digest('hex').slice(0, 8);
+  const url = `${basePrefix}${publicPrefix}${name}?v=${hash}`;
+  urls[name.replace(/\.(png|webp|ico)$/i, '')] = { url, w, h };
+  return url;
 }
-writeFileSync(
-  join(ROOT, 'public', 'favicon.svg'),
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">${svgRects.join('')}</svg>\n`,
-);
-const pad = (img: Pixmap, size: number) => {
-  const out = new Pixmap(size, size);
-  out.rect(0, 0, size, size, P.abyss);
-  out.blit(img, Math.floor((size - img.w) / 2), Math.floor((size - img.h) / 2));
-  return out;
-};
-save('favicon-32.png', fav.scale(2), join(ROOT, 'public'), '/');
-save('apple-touch-icon.png', pad(fav.scale(11), 180), join(ROOT, 'public'), '/');
-save('icon-192.png', pad(fav.scale(12), 192), join(ROOT, 'public'), '/');
-save('icon-512.png', pad(fav.scale(32), 512), join(ROOT, 'public'), '/');
+
+function buildIco(entries: Array<{ size: number; png: Buffer }>): Buffer {
+  const header = Buffer.alloc(6 + entries.length * 16);
+  header.writeUInt16LE(0, 0); // reserved
+  header.writeUInt16LE(1, 2); // ICO type
+  header.writeUInt16LE(entries.length, 4);
+  let offset = header.length;
+  entries.forEach((e, i) => {
+    const o = 6 + i * 16;
+    header[o] = e.size >= 256 ? 0 : e.size;
+    header[o + 1] = e.size >= 256 ? 0 : e.size;
+    header[o + 2] = 0;
+    header[o + 3] = 0;
+    header.writeUInt16LE(1, o + 4);
+    header.writeUInt16LE(32, o + 6);
+    header.writeUInt32LE(e.png.length, o + 8);
+    header.writeUInt32LE(offset, o + 12);
+    offset += e.png.length;
+  });
+  return Buffer.concat([header, ...entries.map((e) => e.png)]);
+}
+
+const avatarSrc = join(ROOT, 'art-src', 'avatar.png');
+if (existsSync(avatarSrc)) {
+  const pubDir = join(ROOT, 'public');
+  const staleSvg = join(pubDir, 'favicon.svg');
+  if (existsSync(staleSvg)) rmSync(staleSvg);
+
+  const renderTransparent = (size: number) =>
+    sharp(avatarSrc)
+      .resize(size, size, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 }, kernel: 'lanczos3' })
+      .png({ compressionLevel: 9 })
+      .toBuffer();
+
+  const renderPadded = async (size: number, innerFrac = 0.88) => {
+    const inner = Math.round(size * innerFrac);
+    const padX = Math.floor((size - inner) / 2);
+    const padY = size - inner; // anchor shoulders cleanly to bottom edge
+    const fg = await sharp(avatarSrc)
+      .resize(inner, inner, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 }, kernel: 'lanczos3' })
+      .png()
+      .toBuffer();
+    return sharp({
+      create: { width: size, height: size, channels: 4, background: { r: 14, g: 18, b: 27, alpha: 1 } },
+    })
+      .composite([{ input: fg, left: padX, top: padY }])
+      .png({ compressionLevel: 9 })
+      .toBuffer();
+  };
+
+  const [fav16, fav32, fav64, brand128, apple180, icon192, icon512] = await Promise.all([
+    renderTransparent(16),
+    renderTransparent(32),
+    renderTransparent(64),
+    renderTransparent(128),
+    renderPadded(180, 0.9),
+    renderPadded(192, 0.9),
+    renderPadded(512, 0.9),
+  ]);
+
+  saveRawFile('favicon-32.png', fav32, 32, 32, pubDir, '/');
+  saveRawFile('favicon-64.png', fav64, 64, 64, pubDir, '/');
+  saveRawFile('avatar-brand.png', brand128, 128, 128, pubDir, '/');
+  saveRawFile('apple-touch-icon.png', apple180, 180, 180, pubDir, '/');
+  saveRawFile('icon-192.png', icon192, 192, 192, pubDir, '/');
+  saveRawFile('icon-512.png', icon512, 512, 512, pubDir, '/');
+  writeFileSync(join(pubDir, 'favicon.ico'), buildIco([{ size: 16, png: fav16 }, { size: 32, png: fav32 }]));
+} else {
+  const fav = faviconImage();
+  const svgRects: string[] = [];
+  for (let y = 0; y < 16; y++) {
+    let x = 0;
+    while (x < 16) {
+      const c = fav.get(x, y);
+      if (!(c & 255)) {
+        x++;
+        continue;
+      }
+      let end = x;
+      while (end < 16 && fav.get(end, y) === c) end++;
+      const hex = `#${(c >>> 8).toString(16).padStart(6, '0')}`;
+      svgRects.push(`<rect x="${x}" y="${y}" width="${end - x}" height="1" fill="${hex}"/>`);
+      x = end;
+    }
+  }
+  writeFileSync(
+    join(ROOT, 'public', 'favicon.svg'),
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">${svgRects.join('')}</svg>\n`,
+  );
+  const pad = (img: Pixmap, size: number) => {
+    const out = new Pixmap(size, size);
+    out.rect(0, 0, size, size, P.abyss);
+    out.blit(img, Math.floor((size - img.w) / 2), Math.floor((size - img.h) / 2));
+    return out;
+  };
+  save('favicon-32.png', fav.scale(2), join(ROOT, 'public'), '/');
+  save('favicon-64.png', fav.scale(4), join(ROOT, 'public'), '/');
+  save('avatar-brand.png', fav.scale(8), join(ROOT, 'public'), '/');
+  save('apple-touch-icon.png', pad(fav.scale(11), 180), join(ROOT, 'public'), '/');
+  save('icon-192.png', pad(fav.scale(12), 192), join(ROOT, 'public'), '/');
+  save('icon-512.png', pad(fav.scale(32), 512), join(ROOT, 'public'), '/');
+}
 
 // Share image: crop of the kingdom, 3x, with the name in a bitmap font.
 const scene = new Pixmap(SCENE_W, SCENE_H);
