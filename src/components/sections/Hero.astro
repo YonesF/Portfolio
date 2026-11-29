@@ -2,6 +2,45 @@
 import Icon from '../ui/Icon.astro';
 import { profile } from '../../content/index.ts';
 import { scene } from '../../generated/art.ts';
+import { heroArt, type HeroArtLayer } from '../../generated/hero-art.ts';
+import { withBase } from '../../lib/url.ts';
+
+// Raster scene (art layers from `npm run hero-art`); null keeps the code-painted scene.
+const raster = heroArt;
+const isNative = raster?.mode === 'native';
+const stageVars = raster
+  ? `--hw:${raster.w};--hh:${raster.h};--fx:${raster.focus[0]};--fy:${raster.focus[1]};--fxm:${raster.focusMobile[0]};--fym:${raster.focusMobile[1]}`
+  : '';
+const layerVars = (l: HeroArtLayer) =>
+  `--x:${l.x};--y:${l.y};--w:${l.w};--h:${l.h};--d:${l.depth};--n:${l.frames};--rows:${l.rows};--t:${l.period}s;--op:${l.opacity}`;
+const plateDepth = raster?.layers.find((l) => l.kind === 'plate')?.depth ?? 0;
+const fxDepth = raster ? Math.max(0.6, ...raster.layers.filter((l) => l.kind === 'sprite' || l.kind === 'foliage').map((l) => l.depth)) : 0.8;
+const leafScale = raster ? raster.w / 480 : 1;
+// Deterministic particles: negative delays so the scene is already alive on load.
+const rEmbers = raster
+  ? raster.embers.flatMap((e, k) =>
+      Array.from({ length: e.count }, (_, i) => ({
+        x: e.x + Math.round((((i + 0.5) / Math.max(1, e.count)) * 0.85 + ((i * 7 + k * 3) % 15) / 100) * Math.max(1, e.w)),
+        y: e.y,
+        d: (-((i * 1.47 + k * 0.7) % 7.5)).toFixed(2),
+        t: (6.2 + ((i * 2.1) % 4.4)).toFixed(2),
+        s: i % 3 === 0 ? 2 : 1,
+      })),
+    )
+  : [];
+const rLeaves =
+  raster && raster.leaf
+    ? raster.leaves.flatMap((e, k) =>
+        Array.from({ length: e.count }, (_, i) => ({
+          x: e.x + Math.round((((i + 0.35) / Math.max(1, e.count)) * 0.9 + ((i * 13 + k * 7) % 10) / 100) * Math.max(1, e.w)),
+          y: e.y,
+          d: (-((i * 3.1 + k * 1.7) % 15)).toFixed(2),
+          t: (12 + ((i * 2.9) % 6)).toFixed(2),
+          dx: Math.round((18 + ((i * 17 + k * 5) % 34)) * leafScale),
+          fall: Math.max(30, Math.round((raster.h - e.y) * 0.78)),
+        })),
+      )
+    : [];
 
 const { ledge, moon } = scene;
 // Deterministic ember positions (art-pixel x, delay, duration).
@@ -19,7 +58,70 @@ const bats = [
   { x: 706, y: 108, t: 27, d: -7 },
 ];
 ---
-<section class="hero" id="top" aria-labelledby="hero-name" data-ambient>
+<section class:list={['hero', { 'hero--raster': raster, 'hero--native': isNative }]} id="top" aria-labelledby="hero-name" data-ambient data-base={withBase('/')}>
+  {raster ? (
+    <div class="scene scene--raster" aria-hidden="true">
+      <div class="ha" style={stageVars}>
+        <div class="ha-stage">
+          {raster.layers.map((l, i) => (
+            <div class:list={['ha-layer', 'ha-par', `ha-${l.kind}`]} data-hero-layer={l.id} style={layerVars(l)}>
+              {l.kind === 'plate' && raster.livingPlate ? (
+                <>
+                  <img class="ha-plate-fb" src={withBase(l.url)} width={l.w} height={l.h} alt="" decoding="async" fetchpriority="high" />
+                  <canvas class="ha-scene-gl" width={l.w} height={l.h} aria-hidden="true"></canvas>
+                </>
+              ) : l.kind === 'foliage' ? (
+                <>
+                  <img class="ha-foliage-fb" src={withBase(l.url)} width={l.w} height={l.h} alt="" decoding="async" />
+                  <canvas class="ha-foliage-cv" aria-hidden="true"></canvas>
+                </>
+              ) : l.kind === 'clouds' || l.kind === 'fog' ? (
+                <i class:list={['ha-anim', { 'ha-seamless': l.seamless }]} style={`background-image:url(${withBase(l.url)})`}></i>
+              ) : l.frames > 1 || l.rows > 1 ? (
+                <i class="ha-anim" style={`background-image:url(${withBase(l.url)})`}></i>
+              ) : (
+                <img src={withBase(l.url)} width={l.w} height={l.h} alt="" decoding="async" fetchpriority={i === 0 ? 'high' : undefined} />
+              )}
+            </div>
+          ))}
+          {raster.moon && raster.moonGlow && (
+            <div class="ha-moon-glow ha-par" style={`--d:${plateDepth};--mx:${raster.moon.x};--my:${raster.moon.y};--mr:${raster.moon.r}`}></div>
+          )}
+          {raster.moon && raster.moonBeam && (
+            <div class="ha-moon-beam ha-par" style={`--d:${Math.min(0.35, plateDepth + 0.16)};--mx:${raster.moon.x};--my:${raster.moon.y}`}></div>
+          )}
+          {raster.moon && (
+            <div class="ha-moon-tint ha-par" style={`--d:${plateDepth};--mx:${raster.moon.x};--my:${raster.moon.y};--mr:${raster.moon.r}`}></div>
+          )}
+          {raster.mist && (
+            <div class="ha-mist ha-par" style={`--d:${Math.min(0.45, plateDepth + 0.25)}`}></div>
+          )}
+          {isNative && (
+            <canvas class="ha-particles ha-par" style={`--d:${fxDepth}`} aria-hidden="true"></canvas>
+          )}
+          <div class="ha-fx ha-par" style={`--d:${fxDepth}${raster.leaf ? `;--leaf:url(${withBase(raster.leaf.url)})` : ''}`}>
+            {raster.bats.map((b, i) => (
+              <i class="ha-bat" style={`--x:${b.x};--y:${b.y};--t:${19 + i * 4}s;--dl:${-3 - i * 4}s`}></i>
+            ))}
+            {rLeaves.map((f) => (
+              <i class="ha-leaf" style={`--x:${f.x};--y:${f.y};--dl:${f.d}s;--t:${f.t}s;--dx:${f.dx};--fall:${f.fall}`}></i>
+            ))}
+            {rEmbers.map((e) => (
+              <i class="ha-ember" style={`--x:${e.x};--y:${e.y};--dl:${e.d}s;--t:${e.t}s;--s:${e.s}`}></i>
+            ))}
+            {raster.notes && (
+              <div class="ha-notes" style={`--x:${raster.notes.x};--y:${raster.notes.y}`}>
+                <Icon name="music" />
+                <Icon name="music" />
+                <Icon name="music" />
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+      <div class="scrim" style={`--scrim:${raster.scrim}`}></div>
+    </div>
+  ) : (
   <div class="scene" aria-hidden="true" style={`--ledge-x:${ledge.heroX};--ledge-top:${ledge.top};--moon-x:${moon.x};--moon-y:${moon.y};--moon-r:${moon.r}`}>
     <div class="layer l-sky">
       <div class="bats">
@@ -49,7 +151,18 @@ const bats = [
     </div>
     <div class="scrim"></div>
   </div>
-  <div class="moon-btn" data-moon aria-hidden="true" style={`--moon-x:${moon.x};--moon-y:${moon.y};--moon-r:${moon.r}`}></div>
+  )}
+  {raster ? (
+    raster.moon && (
+      <div class="ha ha-hot" aria-hidden="true" style={stageVars}>
+        <div class="ha-stage">
+          <div class="ha-moon-btn" data-moon style={`--mx:${raster.moon.x};--my:${raster.moon.y};--mr:${raster.moon.r}`}></div>
+        </div>
+      </div>
+    )
+  ) : (
+    <div class="moon-btn" data-moon aria-hidden="true" style={`--moon-x:${moon.x};--moon-y:${moon.y};--moon-r:${moon.r}`}></div>
+  )}
 
   <div class="wrap hero-inner">
     <div class="hero-copy">
@@ -535,15 +648,20 @@ const bats = [
     }
   }
 
-  /* Scroll-driven parallax where supported; static elsewhere. */
+  /* Scroll-driven parallax where supported; static elsewhere. The timeline
+     is named on .hero itself: its overflow clipping makes it a scroll
+     container, so an anonymous view() on the layers would never advance. */
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
+      .hero {
+        view-timeline: --hero block;
+      }
       .l-sky,
       .l-far,
       .l-lights,
       .l-mid,
       .hero-inner {
-        animation-timeline: view();
+        animation-timeline: --hero;
         animation-range: exit 0% exit 100%;
         animation-fill-mode: both;
         animation-timing-function: linear;
@@ -558,7 +676,7 @@ const bats = [
       .l-lights {
         animation-name: par-far, windows;
         animation-duration: auto, 5.5s;
-        animation-timeline: view(), auto;
+        animation-timeline: --hero, auto;
         animation-iteration-count: 1, infinite;
         animation-timing-function: linear, steps(1);
       }
@@ -589,6 +707,661 @@ const bats = [
     to {
       transform: translateY(-12%);
       opacity: 0;
+    }
+  }
+
+  /* ── Raster scene: art layers from `npm run hero-art` ──────────────────
+     Art is stored at its native pixel size and scaled up crisply. One art
+     pixel is --hp CSS pixels: the smallest whole number that still covers
+     the hero, so every pixel on screen is the same size. */
+  @property --hp {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 4px;
+  }
+  @property --u {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 3px;
+  }
+  .hero--raster {
+    background: #080b10;
+  }
+  .hero--native {
+    min-height: max(640px, 100svh);
+  }
+  .ha {
+    position: absolute;
+    inset: 0;
+    container-type: size;
+    overflow: clip;
+  }
+  .ha-hot {
+    z-index: 1;
+    pointer-events: none;
+  }
+  .ha-stage {
+    --hp: max(100cqw / var(--hw), 100cqh / var(--hh));
+    --u: var(--hp);
+    position: absolute;
+    left: calc((100cqw - var(--hw) * var(--hp)) * var(--fx));
+    top: calc((100cqh - var(--hh) * var(--hp)) * var(--fy));
+    width: calc(var(--hw) * var(--hp));
+    height: calc(var(--hh) * var(--hp));
+  }
+  .hero--native .ha-stage {
+    /* Native-resolution artwork scales fluidly (no forced integer 2× jump) while
+       --u normalizes ambient particle sizing relative to the 480px baseline. */
+    --u: calc(var(--hp) * var(--hw) / 480);
+  }
+  @supports (width: round(up, 1.5px, 1px)) {
+    .hero--raster:not(.hero--native) .ha-stage {
+      --hp: round(up, max(100cqw / var(--hw), 100cqh / var(--hh)), 1px);
+      /* Whole-pixel offsets keep quantized pixel art sharp-edged. */
+      left: round(calc((100cqw - var(--hw) * var(--hp)) * var(--fx)), 1px);
+      top: round(calc((100cqh - var(--hh) * var(--hp)) * var(--fy)), 1px);
+    }
+  }
+  .ha-layer,
+  .ha-moon-glow,
+  .ha-moon-beam,
+  .ha-moon-tint,
+  .ha-mist,
+  .ha-particles,
+  .ha-fx {
+    position: absolute;
+  }
+  .ha-layer {
+    left: calc(var(--x) * var(--hp));
+    top: calc(var(--y) * var(--hp));
+    width: calc(var(--w) * var(--hp));
+    height: calc(var(--h) * var(--hp));
+    opacity: var(--op, 1);
+  }
+  .ha-clouds,
+  .ha-fog,
+  .ha-mist,
+  .ha-moon-beam,
+  .ha-particles,
+  .ha-fx {
+    transform: translate3d(calc(var(--mx-par, 0px) * var(--d)), calc(var(--my-par, 0px) * var(--d)), 0);
+  }
+  .ha-layer img,
+  .ha-anim,
+  .ha-foliage-cv {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    image-rendering: pixelated;
+  }
+  .hero--native .ha-layer img {
+    /* Preserve fine pixel detail smoothly at fractional viewport cover scales. */
+    image-rendering: auto;
+  }
+  /* Unified living-artwork WebGL canvas: overlays static plate.webp once ready. */
+  .ha-scene-gl {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    opacity: 0;
+    pointer-events: none;
+    image-rendering: auto;
+  }
+  .ha-plate.is-scene-gl .ha-scene-gl {
+    opacity: 1;
+  }
+  /* Anchored foliage layers: static <img> fallback until localized WebGL canvas activates. */
+  .ha-foliage-cv {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .ha-foliage.is-gl .ha-foliage-fb {
+    opacity: 0;
+  }
+  .ha-foliage.is-gl .ha-foliage-cv {
+    opacity: 1;
+  }
+  /* Discrete sprite sheets & waterfalls: frames side by side (and optional rows), stepped crisply. */
+  .ha-anim {
+    background-repeat: no-repeat;
+    background-size: calc(var(--w) * var(--n) * var(--hp)) calc(var(--h) * var(--rows, 1) * var(--hp));
+    animation: ha-frames var(--t) steps(var(--n)) infinite;
+  }
+  .ha-sprite.is-wind-sprite .ha-anim {
+    /* Frame & calm/gust row transitions are driven directly by the shared wind engine. */
+    animation: none;
+  }
+  @keyframes ha-frames {
+    to {
+      background-position-x: calc(var(--w) * var(--n) * var(--hp) * -1);
+    }
+  }
+  /* Clouds & fog: seamless tiles or auto-mirrored strips loop smoothly on the GPU compositor. */
+  .ha-clouds,
+  .ha-fog {
+    left: 0;
+    width: 100%;
+    overflow: hidden;
+  }
+  .ha-clouds .ha-anim,
+  .ha-fog .ha-anim {
+    width: calc((var(--hw) + var(--w) * var(--n)) * var(--hp));
+    background-repeat: repeat-x;
+    background-size: calc(var(--w) * var(--n) * var(--hp)) 100%;
+    animation: ha-drift var(--t) linear infinite;
+    will-change: transform;
+  }
+  .ha-clouds .ha-anim.ha-seamless,
+  .ha-fog .ha-anim.ha-seamless {
+    width: calc((var(--hw) + var(--w)) * var(--hp));
+    background-size: calc(var(--w) * var(--hp)) 100%;
+    animation: ha-drift-seamless var(--t) linear infinite;
+  }
+  .ha-fog .ha-anim {
+    animation-name: ha-drift, ha-fog-breathe;
+    animation-duration: var(--t), 18s;
+    animation-timing-function: linear, ease-in-out;
+    animation-iteration-count: infinite, infinite;
+    animation-direction: normal, alternate;
+  }
+  .ha-fog .ha-anim.ha-seamless {
+    animation-name: ha-drift-seamless, ha-fog-breathe;
+  }
+  @keyframes ha-drift {
+    to {
+      transform: translate3d(calc(var(--w) * var(--n) * var(--hp) * -1), 0, 0);
+    }
+  }
+  @keyframes ha-drift-seamless {
+    to {
+      transform: translate3d(calc(var(--w) * var(--hp) * -1), 0, 0);
+    }
+  }
+  @keyframes ha-fog-breathe {
+    from {
+      opacity: 0.78;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  /* Window and lantern light: an overlay of just the warm pixels, faded. */
+  .ha-lights img {
+    animation: ha-flicker 6.5s steps(1) infinite;
+  }
+  .hero--native .ha-lights img {
+    mix-blend-mode: screen;
+    animation: ha-candlelight 7.5s ease-in-out infinite;
+    will-change: opacity;
+  }
+  :global(.hero--native.is-env-live) .ha-lights img {
+    /* Hand off candlelight opacity to the non-periodic wind-coupled runtime. */
+    animation: none;
+  }
+  /* Pooled wind-driven particle canvas (leaves, embers, moonlit dust, bats). */
+  .ha-particles {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    image-rendering: pixelated;
+  }
+  :global(.hero.is-env-live) .ha-bat,
+  :global(.hero.is-env-live) .ha-leaf,
+  :global(.hero.is-env-live) .ha-ember {
+    display: none;
+  }
+  /* Subtle diagonal moonbeam atmosphere shimmer across the upper gothic spires. */
+  .ha-moon-beam {
+    left: calc((var(--mx) - 290) * var(--hp));
+    top: calc((var(--my) - 30) * var(--hp));
+    width: calc(360 * var(--hp));
+    height: calc(390 * var(--hp));
+    pointer-events: none;
+  }
+  .ha-moon-beam::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      142deg,
+      rgba(220, 232, 248, 0.075) 0%,
+      rgba(154, 186, 224, 0.035) 36%,
+      transparent 72%
+    );
+    -webkit-mask-image: radial-gradient(62% 72% at 68% 18%, #000 0%, transparent 74%);
+    mask-image: radial-gradient(62% 72% at 68% 18%, #000 0%, transparent 74%);
+    mix-blend-mode: screen;
+    animation: ha-beam-shimmer 26s ease-in-out infinite alternate;
+    will-change: opacity;
+  }
+  @keyframes ha-beam-shimmer {
+    from {
+      opacity: 0.65;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes ha-flicker {
+    0%,
+    100% {
+      opacity: 0.85;
+    }
+    9% {
+      opacity: 0.5;
+    }
+    11% {
+      opacity: 0.9;
+    }
+    37% {
+      opacity: 0.7;
+    }
+    39% {
+      opacity: 1;
+    }
+    64% {
+      opacity: 0.6;
+    }
+    67% {
+      opacity: 0.95;
+    }
+    83% {
+      opacity: 0.75;
+    }
+  }
+  @keyframes ha-candlelight {
+    0%,
+    100% {
+      opacity: 0.28;
+    }
+    18% {
+      opacity: 0.56;
+    }
+    34% {
+      opacity: 0.22;
+    }
+    52% {
+      opacity: 0.62;
+    }
+    71% {
+      opacity: 0.34;
+    }
+    86% {
+      opacity: 0.52;
+    }
+  }
+
+  /* Subtle moonlight atmospheric halo around the existing moon (no duplicate moon). */
+  .ha-moon-glow {
+    left: calc((var(--mx) - var(--mr) * 2.2) * var(--hp));
+    top: calc((var(--my) - var(--mr) * 2.2) * var(--hp));
+    width: calc(var(--mr) * 4.4 * var(--hp));
+    height: calc(var(--mr) * 4.4 * var(--hp));
+    pointer-events: none;
+  }
+  .ha-moon-glow::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      rgba(240, 223, 195, 0.12) 0%,
+      rgba(176, 200, 232, 0.08) 32%,
+      rgba(102, 136, 168, 0.03) 56%,
+      transparent 74%
+    );
+    mix-blend-mode: screen;
+    animation: ha-moon-breathe 18s ease-in-out infinite alternate;
+    will-change: transform, opacity;
+  }
+  @keyframes ha-moon-breathe {
+    0% {
+      opacity: 0.72;
+      transform: scale(0.99);
+    }
+    100% {
+      opacity: 0.96;
+      transform: scale(1.015);
+    }
+  }
+
+  /* Very slow, whisper-thin atmospheric valley mist across the misty basin. */
+  .ha-mist {
+    left: 0;
+    right: 0;
+    top: 52%;
+    height: 36%;
+    overflow: hidden;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 32%, #000 68%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 32%, #000 68%, transparent 100%);
+  }
+  .ha-mist::before,
+  .ha-mist::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 200%;
+    height: 100%;
+    background-repeat: repeat-x;
+    background-size: 50% 100%;
+    will-change: transform;
+  }
+  .ha-mist::before {
+    background-image:
+      radial-gradient(28% 58% at 18% 56%, rgba(114, 150, 186, 0.09), transparent 72%),
+      radial-gradient(32% 62% at 54% 62%, rgba(92, 128, 166, 0.085), transparent 74%),
+      radial-gradient(26% 54% at 84% 52%, rgba(132, 166, 200, 0.075), transparent 72%);
+    animation: ha-mist-drift 145s linear infinite;
+  }
+  .ha-mist::after {
+    background-image:
+      radial-gradient(30% 52% at 32% 48%, rgba(140, 174, 208, 0.06), transparent 70%),
+      radial-gradient(26% 56% at 72% 60%, rgba(100, 134, 170, 0.065), transparent 72%);
+    animation: ha-mist-drift 215s linear infinite reverse;
+    opacity: 0.8;
+  }
+  @keyframes ha-mist-drift {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(-50%, 0, 0);
+    }
+  }
+
+  .ha-fx {
+    inset: 0;
+  }
+  .ha-moon-tint {
+    left: calc((var(--mx) - var(--mr)) * var(--hp));
+    top: calc((var(--my) - var(--mr)) * var(--hp));
+    width: calc(var(--mr) * 2 * var(--hp));
+    height: calc(var(--mr) * 2 * var(--hp));
+    border-radius: 50%;
+    background: #b5372f;
+    mix-blend-mode: multiply;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+    box-shadow: 0 0 calc(40 * var(--u)) calc(6 * var(--u)) rgba(163, 60, 61, 0.4);
+  }
+  :global(.hero.is-blood-moon) .ha-moon-tint {
+    opacity: 1;
+  }
+  .ha-moon-btn {
+    position: absolute;
+    left: calc((var(--mx) - var(--mr)) * var(--hp));
+    top: calc((var(--my) - var(--mr)) * var(--hp));
+    width: calc(var(--mr) * 2 * var(--hp));
+    height: calc(var(--mr) * 2 * var(--hp));
+    border-radius: 50%;
+    pointer-events: auto;
+    cursor: default;
+  }
+  .ha-ember,
+  .ha-leaf,
+  .ha-bat,
+  .ha-notes {
+    position: absolute;
+    left: calc(var(--x) * var(--hp));
+    top: calc(var(--y) * var(--hp));
+  }
+  .ha-ember {
+    width: calc(var(--s) * var(--u));
+    height: calc(var(--s) * var(--u));
+    background: #f2b86a;
+    box-shadow: 0 0 6px rgba(217, 170, 105, 0.85);
+    opacity: 0;
+    animation: ha-ember var(--t) linear var(--dl) infinite;
+  }
+  .hero--native .ha-ember {
+    width: calc(var(--s) * var(--u) * 0.6);
+    height: calc(var(--s) * var(--u) * 0.6);
+    border-radius: 50%;
+    background: #f6c982;
+    box-shadow: 0 0 8px rgba(232, 166, 84, 0.9);
+  }
+  @keyframes ha-ember {
+    0% {
+      opacity: 0;
+      transform: translate(0, 0);
+    }
+    15% {
+      opacity: 0.9;
+    }
+    50% {
+      transform: translate(calc(5 * var(--u)), calc(-24 * var(--u)));
+    }
+    85% {
+      opacity: 0.55;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(calc(-3 * var(--u)), calc(-56 * var(--u)));
+    }
+  }
+  .ha-leaf {
+    width: calc(3 * var(--u));
+    height: calc(3 * var(--u));
+    background: var(--leaf) 0 0 / calc(9 * var(--u)) 100% no-repeat;
+    image-rendering: pixelated;
+    opacity: 0;
+    animation:
+      ha-tumble 0.9s steps(3) infinite,
+      ha-fall var(--t) linear var(--dl) infinite;
+  }
+  .hero--native .ha-leaf {
+    width: calc(2.2 * var(--u));
+    height: calc(2.2 * var(--u));
+    background-size: calc(6.6 * var(--u)) 100%;
+    filter: drop-shadow(0 0 2px rgba(100, 24, 30, 0.45));
+  }
+  @keyframes ha-tumble {
+    to {
+      background-position-x: calc(-9 * var(--u));
+    }
+  }
+  .hero--native .ha-leaf {
+    animation:
+      ha-tumble-native 1.05s steps(3) infinite,
+      ha-fall var(--t) linear var(--dl) infinite;
+  }
+  @keyframes ha-tumble-native {
+    to {
+      background-position-x: calc(-6.6 * var(--u));
+    }
+  }
+  @keyframes ha-fall {
+    0% {
+      opacity: 0;
+      transform: translate(0, 0);
+    }
+    8% {
+      opacity: 0.92;
+    }
+    25% {
+      transform: translate(calc(var(--dx) * 0.25 * var(--hp) + 6 * var(--u)), calc(var(--fall) * 0.25 * var(--hp)));
+    }
+    50% {
+      transform: translate(calc(var(--dx) * 0.5 * var(--hp) - 4 * var(--u)), calc(var(--fall) * 0.5 * var(--hp)));
+    }
+    75% {
+      transform: translate(calc(var(--dx) * 0.75 * var(--hp) + 5 * var(--u)), calc(var(--fall) * 0.75 * var(--hp)));
+    }
+    90% {
+      opacity: 0.85;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(calc(var(--dx) * var(--hp)), calc(var(--fall) * var(--hp)));
+    }
+  }
+  .ha-bat {
+    width: calc(9 * var(--u));
+    height: calc(5 * var(--u));
+    background: var(--art-bat) 0 0 / calc(27 * var(--u)) 100% no-repeat;
+    image-rendering: pixelated;
+    animation:
+      ha-bat-flap 0.42s steps(3) infinite,
+      ha-bat-fly var(--t) ease-in-out var(--dl) infinite;
+  }
+  .hero--native .ha-bat {
+    width: calc(4.8 * var(--u));
+    height: calc(2.7 * var(--u));
+    background-size: calc(14.4 * var(--u)) 100%;
+    opacity: 0.65;
+    animation:
+      ha-bat-flap-native 0.48s steps(3) infinite,
+      ha-bat-fly var(--t) ease-in-out var(--dl) infinite;
+  }
+  @keyframes ha-bat-flap {
+    to {
+      background-position-x: calc(-27 * var(--u));
+    }
+  }
+  @keyframes ha-bat-flap-native {
+    to {
+      background-position-x: calc(-14.4 * var(--u));
+    }
+  }
+  @keyframes ha-bat-fly {
+    0%,
+    100% {
+      transform: translate(0, 0);
+    }
+    25% {
+      transform: translate(calc(-24 * var(--u)), calc(-8 * var(--u)));
+    }
+    50% {
+      transform: translate(calc(-42 * var(--u)), calc(3 * var(--u)));
+    }
+    75% {
+      transform: translate(calc(-16 * var(--u)), calc(11 * var(--u)));
+    }
+  }
+  .ha-notes {
+    width: calc(14 * var(--u));
+    height: calc(30 * var(--u));
+    translate: calc(-7 * var(--u)) calc(-30 * var(--u));
+  }
+  .ha-notes :global(.px-icon) {
+    position: absolute;
+    bottom: 0;
+    left: calc(5 * var(--u));
+    width: calc(4 * var(--u));
+    height: calc(4 * var(--u));
+    color: #f0dfc3;
+    opacity: 0;
+    filter: drop-shadow(0 0 3px rgba(217, 170, 105, 0.7));
+  }
+  :global(.hero.is-music) .ha-notes :global(.px-icon) {
+    animation: ha-note 3.6s linear infinite;
+  }
+  :global(.hero.is-music) .ha-notes :global(.px-icon:nth-child(2)) {
+    left: calc(9 * var(--u));
+    animation-delay: 1.2s;
+  }
+  :global(.hero.is-music) .ha-notes :global(.px-icon:nth-child(3)) {
+    left: calc(1 * var(--u));
+    animation-delay: 2.4s;
+  }
+  @keyframes ha-note {
+    0% {
+      opacity: 0;
+      transform: translate(0, 0);
+    }
+    15% {
+      opacity: 0.95;
+    }
+    55% {
+      transform: translate(calc(-4 * var(--u)), calc(-16 * var(--u)));
+    }
+    100% {
+      opacity: 0;
+      transform: translate(calc(2 * var(--u)), calc(-30 * var(--u)));
+    }
+  }
+
+  /* Readability: darken only behind the copy, scaled by the art's --scrim. */
+  .scene--raster .scrim {
+    background:
+      linear-gradient(
+        90deg,
+        rgb(8 11 16 / calc(var(--scrim) * 1.35)) 0%,
+        rgb(8 11 16 / calc(var(--scrim) * 0.92)) 26%,
+        rgb(8 11 16 / calc(var(--scrim) * 0.32)) 46%,
+        transparent 62%
+      ),
+      linear-gradient(180deg, rgb(8 11 16 / 0.48), transparent 16%);
+  }
+  /* Phones: copy on top, the scene anchored to the bottom so cathedral, moon
+     and knight stay framed cleanly below the text. */
+  @media (max-width: 719px) {
+    .hero--native {
+      min-height: max(760px, 100svh);
+    }
+    .ha-stage {
+      --fx: var(--fxm);
+      --fy: 1;
+      --hp: max(100cqw / var(--hw), 100cqh * 0.62 / var(--hh));
+      mask-image: linear-gradient(180deg, transparent, #000 18%);
+    }
+    .hero--native .ha-stage {
+      --hp: max(100cqw / var(--hw), 100cqh * 0.46 / var(--hh));
+      -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.55) 14%, #000 28%);
+      mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.55) 14%, #000 28%);
+    }
+  }
+  @supports (width: round(up, 1.5px, 1px)) {
+    @media (max-width: 719px) {
+      .hero--raster:not(.hero--native) .ha-stage {
+        --hp: max(round(up, 100cqw / var(--hw), 1px), round(100cqh * 0.62 / var(--hh), 1px));
+      }
+    }
+  }
+  @media (max-width: 719px) {
+    .scene--raster .scrim {
+      background: linear-gradient(
+        180deg,
+        rgb(8 11 16 / calc(var(--scrim) * 1.9)) 0%,
+        rgb(8 11 16 / calc(var(--scrim) * 1.45)) 38%,
+        rgb(8 11 16 / calc(var(--scrim) * 0.4)) 56%,
+        transparent 72%
+      );
+    }
+  }
+
+  /* Raster parallax rides the same --hero timeline as the copy (subtle & grounded on native). */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .ha-par {
+        animation-name: ha-par;
+        animation-timeline: --hero;
+        animation-range: exit 0% exit 100%;
+        animation-fill-mode: both;
+        animation-timing-function: linear;
+      }
+      .hero--native .ha-par {
+        animation-name: ha-par-native;
+      }
+    }
+  }
+  @keyframes ha-par {
+    to {
+      translate: 0 calc((1 - var(--d)) * var(--hh) * var(--hp) * 0.24);
+    }
+  }
+  @keyframes ha-par-native {
+    to {
+      translate: 0 calc((1 - var(--d)) * var(--hh) * var(--hp) * 0.11);
     }
   }
 </style>
