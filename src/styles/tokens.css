@@ -83,6 +83,7 @@
   --z-dialog: 80;
   --z-toast: 90;
   --z-adventure: 100;
+  --z-loader: 200;
 }
 
 /* The smallest phones (320–374px) keep 4px more line length per side. */
