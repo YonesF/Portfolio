@@ -6,7 +6,7 @@
  * away the dark veil in a Bayer-dithered dissolve to reveal the portfolio.
  */
 import { createDuelAudio, type DuelAudio } from './duel-audio.ts';
-import { setSound } from './sound.ts';
+import { setSound, unlockSound } from './sound.ts';
 
 const DUEL_CLIMAX = 2.38; // Grand mid-air X-clash
 const BLAST_START = 2.46; // Explosion detonates after dramatic hit-stop
@@ -1068,6 +1068,9 @@ export function initDuelLoader(): void {
   const canvas = root?.querySelector<HTMLCanvasElement>('[data-duel-canvas]');
   const hud = root?.querySelector<HTMLElement>('[data-duel-hud]');
   const bar = root?.querySelector<HTMLElement>('[data-duel-bar]');
+  const gate = root?.querySelector<HTMLElement>('[data-duel-gate]');
+  const enterBtn = root?.querySelector<HTMLButtonElement>('[data-duel-enter]');
+  const gateHint = root?.querySelector<HTMLElement>('[data-duel-gate-hint]');
   const soundBtn = root?.querySelector<HTMLButtonElement>('[data-duel-sound]');
   const soundLabel = root?.querySelector<HTMLElement>('[data-duel-sound-label]');
   if (!root || !canvas) return;
@@ -1079,9 +1082,12 @@ export function initDuelLoader(): void {
   }
 
   let freezeAt: number | null = null;
+  let forceGate = false;
   if (import.meta.env.DEV) {
     const param = new URLSearchParams(window.location.search).get('duel');
-    if (param !== null) {
+    if (param === 'gate') {
+      forceGate = true;
+    } else if (param !== null) {
       const parsed = Number.parseFloat(param);
       if (Number.isFinite(parsed) && parsed >= 0) freezeAt = parsed;
     }
@@ -1132,6 +1138,7 @@ export function initDuelLoader(): void {
   const capeR = initCape(centerX + initial.right.dx + 4, groundY - 35, -1);
 
   let simTime = 0;
+  let idleTime = 0;
   let hitStop = 0;
   let shakeMag = 0;
   let clashGlow = 0;
@@ -1143,8 +1150,10 @@ export function initDuelLoader(): void {
   let rafId = 0;
   let lastDashSfx = -1;
   let lastSlashSfx = -1;
+  let phase: 'probing' | 'gated' | 'playing' = 'playing';
+  let duelStartedAt = 0;
 
-  // Soft procedural WebAudio SFX (disabled in dev freeze-frame & reduced-motion modes)
+  // Real steel SFX + explosion audio (disabled in dev freeze-frame & reduced-motion modes)
   let audio: DuelAudio | null = null;
 
   const paintSoundBtn = () => {
@@ -1162,6 +1171,9 @@ export function initDuelLoader(): void {
     if (soundLabel) {
       soundLabel.textContent = allowed ? 'Sound' : 'Muted';
     }
+    if (gateHint) {
+      gateHint.textContent = allowed ? 'Click or press any key · Sound on' : 'Click or press any key · Muted';
+    }
   };
   const audioBase = root.dataset.audioBase ?? '/audio/';
   audio = freezeAt === null && !reducedMotion ? createDuelAudio(audioBase, paintSoundBtn) : null;
@@ -1170,8 +1182,8 @@ export function initDuelLoader(): void {
   soundBtn?.addEventListener('click', (e) => {
     e.stopPropagation();
     if (!audio) return;
-    if (audio.isAllowed() && !audio.isActive()) {
-      audio.unlock();
+    if (phase === 'playing' && audio.isAllowed() && !audio.isActive()) {
+      void audio.unlock().then(() => paintSoundBtn());
     } else {
       const enabled = audio.toggleMute();
       setSound(enabled);
@@ -1350,6 +1362,40 @@ export function initDuelLoader(): void {
     }
   };
 
+  const getActivePoses = () => {
+    const poses = samplePoses(simTime);
+    if (phase === 'playing') return poses;
+    const breathL = Math.sin(idleTime * 2.4);
+    const breathR = Math.sin(idleTime * 2.4 + 1.25);
+    return {
+      left: {
+        ...poses.left,
+        crouch: poses.left.crouch + breathL * 0.75,
+        swordAngle: poses.left.swordAngle + breathL * 0.032,
+      },
+      right: {
+        ...poses.right,
+        crouch: poses.right.crouch + breathR * 0.75,
+        swordAngle: poses.right.swordAngle + breathR * 0.032,
+      },
+    };
+  };
+
+  const stepIdle = (dt: number) => {
+    idleTime += dt;
+    const poses = getActivePoses();
+    updateCape(capeL, centerX + poses.left.dx - 3 + poses.left.lean, groundY + poses.left.y - 34 + poses.left.crouch, groundY, 1, idleTime, dt);
+    updateCape(capeR, centerX + poses.right.dx + 3 - poses.right.lean, groundY + poses.right.y - 34 + poses.right.crouch, groundY, -1, idleTime, dt);
+    for (const a of ambient) {
+      a.y += a.vy * dt;
+      a.x += (a.vx + Math.sin(idleTime * 2 + a.phase) * 4) * dt;
+      if (a.y < groundY - 88) {
+        a.y = groundY - 2;
+        a.x = centerX - 105 + rng() * 210;
+      }
+    }
+  };
+
   const stepPhysics = (dt: number) => {
     const poses = samplePoses(simTime);
     updateCape(capeL, centerX + poses.left.dx - 3 + poses.left.lean, groundY + poses.left.y - 34 + poses.left.crouch, groundY, 1, simTime, dt);
@@ -1461,9 +1507,10 @@ export function initDuelLoader(): void {
     if (knightAlpha > 0.02) {
       ctx.save();
       ctx.globalAlpha = knightAlpha;
+      const animT = phase === 'playing' ? simTime : idleTime;
 
       for (const a of ambient) {
-        const blink = 0.5 + 0.5 * Math.sin(simTime * 5 + a.phase);
+        const blink = 0.5 + 0.5 * Math.sin(animT * 5 + a.phase);
         if (blink > 0.35) {
           px(ctx, a.x, a.y, a.gold ? (blink > 0.75 ? COL.e1 : COL.e0) : blink > 0.75 ? COL.m3 : COL.m1, 1, 1);
         }
@@ -1477,9 +1524,9 @@ export function initDuelLoader(): void {
 
       for (const s of slashes) drawSlashArc(ctx, s);
 
-      const poses = samplePoses(simTime);
-      drawKnight(ctx, poses.left, centerX, groundY, capeL, 1, simTime, clashGlow);
-      drawKnight(ctx, poses.right, centerX, groundY, capeR, -1, simTime, clashGlow);
+      const poses = getActivePoses();
+      drawKnight(ctx, poses.left, centerX, groundY, capeL, 1, animT, clashGlow);
+      drawKnight(ctx, poses.right, centerX, groundY, capeR, -1, animT, clashGlow);
 
       ctx.restore();
     }
@@ -1557,21 +1604,70 @@ export function initDuelLoader(): void {
     finished = true;
     cancelAnimationFrame(rafId);
     unlockPage();
+    root.classList.remove('is-probing', 'is-gated');
+    gate?.setAttribute('aria-hidden', 'true');
     root.classList.add('is-done');
     audio?.fadeOutAndClose(skipped ? 110 : 280);
     window.removeEventListener('keydown', onKey);
     window.setTimeout(() => root.remove(), 350);
   };
 
+  const enterGate = () => {
+    if (finished || phase === 'playing') return;
+    phase = 'gated';
+    root.classList.remove('is-probing');
+    root.classList.add('is-gated');
+    gate?.setAttribute('aria-hidden', 'false');
+    paintSoundBtn();
+    enterBtn?.focus({ preventScroll: true });
+  };
+
+  const startDuel = (fromGesture: boolean) => {
+    if (finished || phase === 'playing') return;
+    phase = 'playing';
+    duelStartedAt = performance.now();
+    root.classList.remove('is-probing', 'is-gated');
+    gate?.setAttribute('aria-hidden', 'true');
+    if (fromGesture) {
+      unlockSound();
+      if (audio && audio.isAllowed()) {
+        if (audio.isActive()) {
+          audio.playUnsheathe();
+        } else {
+          void audio.unlock().then((ok) => {
+            paintSoundBtn();
+            if (ok && !finished) audio.playUnsheathe();
+          });
+        }
+      }
+    }
+    paintSoundBtn();
+  };
+
+  const IGNORED_GATE_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'Tab', 'CapsLock', 'Dead', 'Process']);
+
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'm' || e.key === 'M') {
       if (audio) {
-        audio.toggleMute();
+        const enabled = audio.toggleMute();
+        setSound(enabled);
         paintSoundBtn();
       }
       return;
     }
-    if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') {
+    if (e.key === 'Escape') {
+      finish(true);
+      return;
+    }
+    if (phase !== 'playing') {
+      if (e.target === soundBtn) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || IGNORED_GATE_KEYS.has(e.key) || /^F\d+$/.test(e.key)) return;
+      e.preventDefault();
+      startDuel(true);
+      return;
+    }
+    if (performance.now() - duelStartedAt < 400) return;
+    if (e.key === ' ' || e.key === 'Enter') {
       finish(true);
     }
   };
@@ -1579,21 +1675,31 @@ export function initDuelLoader(): void {
   if (freezeAt === null) {
     document.documentElement.classList.add('is-locked');
     let lastUnlockMs = 0;
-    const onPointerDown = () => {
+
+    enterBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      startDuel(true);
+    });
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (soundBtn && e.target instanceof Node && soundBtn.contains(e.target)) return;
       if (audio && audio.isAllowed() && !audio.isActive()) {
-        audio.unlock();
+        void audio.unlock().then(() => paintSoundBtn());
         lastUnlockMs = performance.now();
-        paintSoundBtn();
       }
+      unlockSound();
     };
     root.addEventListener('pointerdown', onPointerDown, true);
     root.addEventListener('click', () => {
-      // Ignore the click belonging to the gesture that just unlocked browser audio
-      if (performance.now() - lastUnlockMs < 400) return;
+      if (phase !== 'playing') {
+        startDuel(true);
+        return;
+      }
+      // Ignore the click belonging to the gesture that just entered or unlocked browser audio
+      if (performance.now() - duelStartedAt < 450 || performance.now() - lastUnlockMs < 400) return;
       if (audio && audio.isAllowed() && !audio.isActive()) {
-        audio.unlock();
+        void audio.unlock().then(() => paintSoundBtn());
         lastUnlockMs = performance.now();
-        paintSoundBtn();
         return;
       }
       finish(true);
@@ -1601,10 +1707,37 @@ export function initDuelLoader(): void {
     window.addEventListener('keydown', onKey);
   }
 
+  // Decide whether browser autoplay allows launching straight into the duel with sound,
+  // or if we should hold the atmospheric standoff gate until a single click/keypress unlocks audio.
+  if (freezeAt === null && !reducedMotion) {
+    if (forceGate) {
+      phase = 'gated';
+      root.classList.add('is-gated');
+      gate?.setAttribute('aria-hidden', 'false');
+    } else if (audio && audio.isAllowed() && !audio.isActive()) {
+      phase = 'probing';
+      root.classList.add('is-probing');
+      void audio.probeAutoplay(110).then((canAutoplay) => {
+        if (finished || phase !== 'probing') return;
+        if (canAutoplay) {
+          startDuel(false);
+        } else {
+          enterGate();
+        }
+      });
+    } else {
+      phase = 'playing';
+      duelStartedAt = performance.now();
+    }
+  }
+
   // Paint frame 0 solid black BEFORE dropping CSS black fallback -> zero flicker!
-  triggerEventsUpTo(0);
+  if (phase === 'playing') triggerEventsUpTo(0);
   render();
   root.classList.add('is-canvas-ready');
+  if (phase === 'gated') {
+    enterBtn?.focus({ preventScroll: true });
+  }
 
   if (freezeAt !== null) {
     const dt = 1 / 60;
@@ -1635,6 +1768,13 @@ export function initDuelLoader(): void {
     if (finished) return;
     const rawDt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
     lastNow = now;
+
+    if (phase !== 'playing') {
+      stepIdle(rawDt);
+      render();
+      rafId = requestAnimationFrame(loop);
+      return;
+    }
 
     if (hitStop > 0) {
       hitStop = Math.max(0, hitStop - rawDt);
