@@ -1,10 +1,27 @@
 ---
+/**
+ * The Arsenal: the forge where skills and tools are kept.
+ * First tier: six disciplines, each one line of plain skills that opens for
+ * the notes and the quests it was used in. Second tier: the tools, grouped in
+ * a few readable lines, with one item card for whichever tool you pick.
+ */
 import Icon from '../ui/Icon.astro';
-import SectionHead from '../ui/SectionHead.astro';
-import { arsenal, profile, projectsUsingItem } from '../../content/index.ts';
+import Sprite from '../ui/Sprite.astro';
+import LocationTitle from '../ui/LocationTitle.astro';
+import { skillTree, arsenal, profile, projectsUsingSkill, projectsUsingItem } from '../../content/index.ts';
+import type { ArsenalItem } from '../../content/index.ts';
 import { art, iconIndex } from '../../generated/art.ts';
 
-const kinds = ['All', ...new Set(arsenal.map((a) => a.kind))];
+const itemCount = art.items.w / 16;
+const shortTitle = (t: string) => t.split(' — ')[0];
+const GROUPS: Array<[string, ArsenalItem['kind'][]]> = [
+  ['Languages', ['Language']],
+  ['Frameworks & libraries', ['Framework', 'Library']],
+  ['Databases', ['Database']],
+  ['Platforms & tooling', ['Platform', 'Tool']],
+  ['AI models', ['Model']],
+];
+const groups = GROUPS.map(([label, kinds]) => [label, arsenal.filter((a) => kinds.includes(a.kind))] as const).filter(([, items]) => items.length);
 const data = Object.fromEntries(
   arsenal.map((a) => [
     a.id,
@@ -13,55 +30,108 @@ const data = Object.fromEntries(
       kind: a.kind,
       description: a.description,
       icon: iconIndex[`item:${a.id}`] ?? 0,
-      projects: projectsUsingItem(a.match).map((p) => ({ id: p.id, title: p.title.split(' — ')[0] })),
+      projects: projectsUsingItem(a.match).map((p) => ({ id: p.id, title: shortTitle(p.title) })),
     },
   ]),
 );
 const first = arsenal[0];
 const firstData = data[first.id];
-const itemCount = art.items.w / 16;
+const embers = Array.from({ length: 9 }, (_, i) => ({ x: ((i * 29) % 44) - 22, d: ((i * 0.61) % 2.6).toFixed(2), t: (2.2 + ((i * 0.53) % 1.6)).toFixed(2) }));
 ---
-<section class="section section--abyss arsenal" id="arsenal" aria-labelledby="arsenal-title" data-section="arsenal">
-  <div class="wrap">
-    <SectionHead chapter="VI" lore="The Blacksmith" title="Tools & technologies" id="arsenal-title">
-      Every artifact I carry into a project. Select one to inspect it and see where it was used.
-    </SectionHead>
-
-    <div class="inventory" style={`--items:${itemCount}`}>
-      <div class="bag frame">
-        <div class="bag-tabs" role="toolbar" aria-label="Filter items by type">
-          {kinds.map((k, i) => (
-            <button type="button" class="bag-tab" data-filter={k} aria-pressed={i === 0 ? 'true' : 'false'}>{k}</button>
-          ))}
+<section class="section section--abyss forge-sec" id="skills" aria-labelledby="skills-title" data-section="skills">
+  <div class="forge-light" aria-hidden="true"></div>
+  <div class="wrap" style={`--items:${itemCount}`}>
+    <div class="forge-top">
+      <div class="forge-head">
+        <LocationTitle id="skills-title" plain="Skills" name="The Arsenal">
+          Six disciplines, and the tools I carry into every project.
+        </LocationTitle>
+        <div class="smithy" aria-hidden="true">
+          <Sprite name="prop.rack" class="smithy-rack" />
+          <span class="smithy-forge">
+            <Sprite name="prop.forge" frames={3} period="0.6s" />
+            <span class="smithy-embers">{embers.map((e) => <i style={`--x:${e.x};--d:${e.d}s;--t:${e.t}s`}></i>)}</span>
+          </span>
+          <Sprite name="npc.smith" frames={2} period="1.4s" class="smithy-smith" />
+          <Sprite name="prop.anvil" class="smithy-anvil" />
         </div>
-        <ul class="slots" role="list" data-slots>
-          {arsenal.map((a) => (
-            <li data-kind={a.kind}>
-              <button type="button" class="slot" data-item={a.id} aria-pressed={a.id === first.id ? 'true' : 'false'}>
-                <span class="slot-icon" style={`--i:${iconIndex[`item:${a.id}`] ?? 0}`} aria-hidden="true"></span>
-                <span class="slot-name">{a.name}</span>
-                <span class="sr-only">, {a.kind}. {a.description}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p class="bag-foot">
-          <span>{arsenal.length} / {arsenal.length} slots</span>
-          <span aria-hidden="true">Weight: lighter than it looks</span>
-        </p>
       </div>
 
-      <aside class="inspect frame frame--gold" aria-label="Selected item" data-inspect>
-        <div class="inspect-head">
-          <span class="inspect-icon" style={`--i:${firstData.icon}`} data-ins="icon" aria-hidden="true"></span>
+      <ul class="disciplines" role="list" data-disciplines>
+        {skillTree.map((b) => (
+          <li>
+            <details class="disc" data-disc={b.id}>
+              <summary>
+                <span class="disc-icon pixelated" style={`--i:${iconIndex[`branch:${b.id}`] ?? 0}`} aria-hidden="true"></span>
+                <span class="disc-name">{b.name}</span>
+                <span class="disc-skills">{b.skills.map((s) => s.name).join(' · ')}</span>
+              </summary>
+              <p class="disc-lore">{b.lore}</p>
+              <dl class="disc-notes">
+                {b.skills.map((s) => {
+                  const used = projectsUsingSkill(s.id);
+                  return (
+                    <div>
+                      <dt>{s.name}</dt>
+                      <dd>
+                        {s.note}
+                        {used.length > 0 && (
+                          <span class="disc-used">
+                            Used in{' '}
+                            {used.map((p, k) => (
+                              <>
+                                <button type="button" class="link-btn" data-case={p.id}>{shortTitle(p.title)}</button>
+                                {k < used.length - 1 ? ', ' : ''}
+                              </>
+                            ))}
+                          </span>
+                        )}
+                      </dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="tools" id="arsenal">
+      <div class="tools-list">
+        <h3 class="tools-title">Tools I carry</h3>
+        <dl class="tool-groups" data-tools>
+          {groups.map(([label, items]) => (
+            <div class="tool-group">
+              <dt>{label}</dt>
+              <dd>
+                <ul role="list">
+                  {items.map((a) => (
+                    <li>
+                      <button type="button" class="tool" data-item={a.id} aria-pressed={a.id === first.id ? 'true' : 'false'}>
+                        <span class="tool-icon" style={`--i:${iconIndex[`item:${a.id}`] ?? 0}`} aria-hidden="true"></span>
+                        {a.name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <aside class="item-card frame frame--gold" aria-label="Selected tool" aria-live="polite" data-inspect>
+        <div class="item-head">
+          <span class="item-icon" style={`--i:${firstData.icon}`} data-ins="icon" aria-hidden="true"></span>
           <div>
-            <p class="inspect-kind" data-ins="kind">{firstData.kind}</p>
-            <h3 class="inspect-name" data-ins="name">{firstData.name}</h3>
+            <p class="item-kind" data-ins="kind">{firstData.kind}</p>
+            <h3 class="item-name" data-ins="name">{firstData.name}</h3>
           </div>
         </div>
-        <p class="inspect-desc" data-ins="description">{firstData.description}</p>
-        <div class="inspect-used">
-          <h4>Used in quests</h4>
+        <p class="item-desc" data-ins="description">{firstData.description}</p>
+        <div class="item-used">
+          <h4>Used in</h4>
           <ul role="list" data-ins="projects">
             {firstData.projects.length
               ? firstData.projects.map((p) => (
@@ -70,13 +140,12 @@ const itemCount = art.items.w / 16;
               : <li class="none">Not tied to a listed quest yet.</li>}
           </ul>
         </div>
-
         {profile.cv && (
           <div class="chest-wrap">
             <button type="button" class="chest" data-chest aria-label="Open the treasure chest" aria-expanded="false" aria-controls="chest-loot">
               <span class="chest-sprite" aria-hidden="true"></span>
             </button>
-            <p class="chest-hint" data-chest-hint>A chest rests at your feet…</p>
+            <p class="chest-hint" data-chest-hint>A chest rests by the anvil…</p>
             <div class="loot" id="chest-loot" hidden>
               <p>You found the <strong>Scroll of Deeds</strong>.</p>
               <a class="btn btn--primary btn--sm" href={profile.cv} download><Icon name="scroll" /> Download my CV</a>
@@ -90,166 +159,328 @@ const itemCount = art.items.w / 16;
 </section>
 
 <style>
-  .inventory {
+  .forge-sec {
+    padding-block: clamp(64px, 8vw, 104px) clamp(56px, 7vw, 96px);
+  }
+  /* The forge's glow fills the left of the room. */
+  .forge-light {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(36% 30% at 22% 34%, rgba(232, 139, 66, 0.14), transparent 70%),
+      radial-gradient(60% 40% at 30% 100%, rgba(135, 56, 56, 0.1), transparent 70%);
+    animation: forge-breathe 2.6s steps(4) infinite alternate;
+  }
+  @keyframes forge-breathe {
+    to {
+      opacity: 0.78;
+    }
+  }
+
+  /* ── Tier one: title and smithy beside the six disciplines ─────────── */
+  .forge-top {
     display: grid;
-    gap: 28px;
-    align-items: start;
+    gap: clamp(36px, 5vw, 64px);
   }
   @media (min-width: 1000px) {
-    .inventory {
-      grid-template-columns: 1fr 360px;
+    .forge-top {
+      grid-template-columns: minmax(300px, 0.8fr) minmax(0, 1.2fr);
+      align-items: start;
     }
-    .inspect {
+  }
+  .forge-head {
+    display: grid;
+    gap: clamp(28px, 4vw, 48px);
+    align-content: start;
+  }
+  .smithy {
+    display: flex;
+    align-items: flex-end;
+    gap: calc(var(--px) * 3);
+    padding-bottom: calc(var(--px) * 3);
+    border-bottom: var(--px) solid var(--stone-4);
+    width: max-content;
+    max-width: 100%;
+  }
+  .smithy-forge {
+    position: relative;
+    filter: drop-shadow(0 0 14px rgba(232, 139, 66, 0.4));
+  }
+  .smithy-embers i {
+    position: absolute;
+    left: calc(50% + var(--x) * 1px);
+    bottom: 55%;
+    width: var(--px);
+    height: var(--px);
+    background: var(--ember-bright);
+    box-shadow: 0 0 5px var(--ember);
+    opacity: 0;
+    animation: forge-spark var(--t) linear var(--d) infinite;
+  }
+  @keyframes forge-spark {
+    0% {
+      opacity: 0;
+      transform: translate(0, 0);
+    }
+    20% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(calc(var(--x) * 0.5px), calc(var(--px) * -42));
+    }
+  }
+  .smithy :global(.smithy-smith) {
+    margin-left: calc(var(--px) * 4);
+  }
+  .smithy :global(.smithy-anvil) {
+    margin-left: calc(var(--px) * -6);
+  }
+  @media (max-width: 599px) {
+    .smithy :global(.smithy-rack) {
+      display: none;
+    }
+  }
+
+  .disciplines {
+    display: grid;
+    padding: 0;
+    border-top: 1px solid var(--line);
+  }
+  .disc {
+    border-bottom: 1px solid var(--line);
+  }
+  .disc summary {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 2px 16px;
+    padding: 14px 44px 14px 0;
+    list-style: none;
+    cursor: pointer;
+  }
+  .disc summary::-webkit-details-marker {
+    display: none;
+  }
+  .disc summary::after {
+    content: '';
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    translate: 0 -50%;
+    background:
+      linear-gradient(var(--gold-dim), var(--gold-dim)) center / 14px 2px no-repeat,
+      linear-gradient(var(--gold-dim), var(--gold-dim)) center / 2px 14px no-repeat;
+  }
+  .disc[open] summary::after {
+    background: linear-gradient(var(--gold), var(--gold)) center / 14px 2px no-repeat;
+  }
+  .disc-icon {
+    grid-row: span 2;
+    width: 48px;
+    height: 48px;
+    background: var(--art-items) no-repeat;
+    background-size: calc(var(--items) * 48px) 48px;
+    background-position: calc(var(--i) * -48px) 0;
+    image-rendering: pixelated;
+  }
+  .disc-name {
+    font: 600 1.15rem/1.25 var(--font-pixel);
+    color: var(--parchment);
+    transition: color 140ms ease;
+  }
+  .disc summary:hover .disc-name {
+    color: var(--gold-bright);
+  }
+  .disc-skills {
+    color: var(--text-muted);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  .disc-notes {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 2px 0 20px 64px;
+    max-width: 66ch;
+  }
+  /* The discipline's old name in the world, shown once you open it. */
+  .disc-lore {
+    margin: 0 0 12px;
+    padding-left: 64px;
+    font: 400 1.35rem/1 var(--font-display);
+    color: var(--gold-dim);
+  }
+  @media (max-width: 599px) {
+    .disc-lore {
+      padding-left: 0;
+    }
+  }
+  .disc-notes dt {
+    font-weight: 700;
+    color: var(--parchment);
+  }
+  .disc-notes dd {
+    margin: 0;
+    color: var(--text-muted);
+  }
+  .disc-used {
+    display: block;
+    margin-top: 2px;
+    font-size: var(--fs-meta);
+    color: var(--text-faint);
+  }
+  @media (max-width: 599px) {
+    .disc-notes {
+      padding-left: 0;
+    }
+  }
+
+  /* ── Tier two: tools in a few readable lines, one item card ───────── */
+  .tools {
+    display: grid;
+    gap: clamp(28px, 4vw, 48px);
+    margin-top: clamp(64px, 8vw, 104px);
+  }
+  @media (min-width: 1000px) {
+    .tools {
+      grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.75fr);
+      align-items: start;
+    }
+    .item-card {
       position: sticky;
       top: calc(var(--header-h) + 28px);
     }
   }
-  .bag {
-    padding: 6px;
-  }
-  .bag-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+  .tools-title {
     margin-bottom: 18px;
+    font: 600 1rem/1.2 var(--font-pixel);
+    letter-spacing: 0.03em;
+    color: var(--gold);
   }
-  .bag-tab {
-    min-height: 36px;
-    padding: 6px 12px;
-    border: 0;
-    background: var(--stone-2);
-    color: var(--text-muted);
-    font: 400 0.9rem/1 var(--font-pixel);
-    box-shadow: inset 0 0 0 1px var(--stone-5);
-  }
-  .bag-tab:hover {
-    color: var(--parchment);
-  }
-  .bag-tab[aria-pressed='true'] {
-    color: var(--abyss);
-    background: var(--gold);
-    box-shadow: inset 0 0 0 1px var(--gold-bright);
-  }
-  .slots {
+  .tool-groups {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-    gap: 8px;
-    padding: 0;
+    gap: 16px;
     margin: 0;
   }
-  .slots li[hidden] {
-    display: none;
-  }
-  .slot {
-    position: relative;
+  .tool-group {
     display: grid;
-    justify-items: center;
-    align-content: start;
-    gap: 8px;
-    width: 100%;
-    height: 100%;
-    min-height: 104px;
-    padding: 12px 6px 10px;
-    border: 0;
-    background: #0e0f15;
-    box-shadow:
-      inset 0 0 0 2px var(--abyss),
-      inset 2px 2px 0 2px #07080b,
-      inset -2px -2px 0 2px var(--stone-3);
-    color: var(--text-muted);
-    transition: background-color 120ms ease;
+    gap: 6px;
   }
-  .slot-icon,
-  .inspect-icon {
-    --s: 3px;
+  @media (min-width: 720px) {
+    .tool-group {
+      grid-template-columns: 11.5rem minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    /* Centred on the first row of tools (40px tall buttons). */
+    .tool-group dt {
+      padding-top: 11px;
+    }
+  }
+  .tool-group dt {
+    font: 400 var(--fs-label) / 1.3 var(--font-pixel);
+    color: var(--text-faint);
+  }
+  .tool-group dd {
+    margin: 0;
+  }
+  .tool-group ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 6px;
+    padding: 0;
+  }
+  .tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 4px 10px 4px 4px;
+    border: 0;
+    background: none;
+    color: var(--parchment-dim);
+    font: 400 1.0625rem/1.2 var(--font-body);
+    box-shadow: inset 0 calc(var(--px) * -1) 0 transparent;
+    transition:
+      color 120ms ease,
+      background-color 120ms ease;
+  }
+  .tool:hover {
+    color: var(--parchment);
+    background: rgba(197, 164, 109, 0.06);
+  }
+  .tool[aria-pressed='true'] {
+    color: var(--gold-bright);
+    background: rgba(197, 164, 109, 0.1);
+    box-shadow: inset 0 calc(var(--px) * -1) 0 var(--gold-dim);
+  }
+  .tool-icon,
+  .item-icon {
+    --s: 2px;
+    flex: none;
     width: calc(16 * var(--s));
     height: calc(16 * var(--s));
     background: var(--art-items) no-repeat;
     background-size: calc(var(--items) * 16 * var(--s)) calc(16 * var(--s));
     background-position: calc(var(--i) * -16 * var(--s)) 0;
     image-rendering: pixelated;
-    transition: transform 140ms steps(2);
   }
-  .slot-name {
-    font: 400 var(--fs-label) / 1.15 var(--font-pixel);
-    text-align: center;
-  }
-  .slot:hover {
-    background: #15161e;
-    color: var(--parchment);
-  }
-  .slot:hover .slot-icon {
-    transform: translateY(-3px);
-  }
-  .slot[aria-pressed='true'] {
-    color: var(--parchment);
-    background: #1a1712;
-    box-shadow:
-      inset 0 0 0 2px var(--gold),
-      inset 0 0 0 4px var(--abyss),
-      0 0 18px rgba(197, 164, 109, 0.18);
-  }
-  .bag-foot {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    margin-top: 14px;
-    font: 400 var(--fs-label) var(--font-pixel);
-    color: var(--text-faint);
-  }
-
-  .inspect {
+  .item-card {
     display: grid;
     gap: 14px;
     padding: 8px;
   }
-  .inspect-head {
+  .item-head {
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 16px;
     align-items: center;
   }
-  .inspect-icon {
-    --s: 5px;
-    padding: 0;
-    box-shadow: 0 0 0 6px #0e0f15, 0 0 0 8px var(--gold-deep);
+  .item-icon {
+    --s: 4px;
+    box-shadow:
+      0 0 0 6px #0e0f15,
+      0 0 0 8px var(--gold-deep);
     background-color: #0e0f15;
   }
-  .inspect-kind {
-    font: 600 var(--fs-label) / 1 var(--font-pixel);
-    letter-spacing: var(--ls-label);
-    text-transform: uppercase;
-    color: var(--gold-dim);
+  .item-kind {
     margin-bottom: 6px;
+    font: 600 var(--fs-label) / 1 var(--font-pixel);
+    color: var(--gold-dim);
   }
-  /* Fluid, so one long name ("JavaScript") never pushes past a narrow phone. */
-  .inspect-head > div {
-    min-width: 0;
-  }
-  .inspect-name {
-    font: 400 clamp(1.75rem, 1rem + 4vw, 3rem) / 0.95 var(--font-display);
+  .item-name {
+    font: 400 clamp(1.9rem, 1.2rem + 2.4vw, 2.75rem) / 0.95 var(--font-display);
     color: var(--gold-bright);
   }
-  .inspect-desc {
+  .item-desc {
     color: var(--text-muted);
   }
-  .inspect-used h4 {
+  .item-used h4 {
+    margin-bottom: 8px;
     font: 600 var(--fs-label) / 1.2 var(--font-pixel);
-    letter-spacing: var(--ls-label);
     color: var(--gold);
-    text-transform: uppercase;
-    margin-bottom: 10px;
   }
-  .inspect-used ul {
-    display: grid;
-    gap: 6px;
+  .item-used ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
     padding: 0;
   }
-  .inspect-used :global(.none) {
+  .item-used :global(.link-btn) {
+    display: inline-block;
+    padding-block: 4px;
+  }
+  .item-used :global(.none) {
     color: var(--text-faint);
   }
 
-  /* Treasure chest: CV as loot */
+  /* Treasure chest: the CV as loot. */
   .chest-wrap {
     display: grid;
     grid-template-columns: auto 1fr;
@@ -305,17 +536,6 @@ const itemCount = art.items.w / 16;
     from {
       opacity: 0;
       transform: translateY(6px);
-    }
-  }
-  @media (max-width: 600px) {
-    .slots {
-      grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-    }
-    .slot-icon {
-      --s: 2px;
-    }
-    .slot {
-      min-height: 84px;
     }
   }
 </style>
