@@ -11,8 +11,7 @@ export const profile: Profile = {
   title: 'Junior Developer',
   focus: ['GIS', 'Data', 'AI'],
   location: 'Kristiansand, Norway',
-  intro:
-    "I'm an IT and Information Systems student at the University of Agder with a passion for programming, GIS and AI. I build 3D web-GIS, relational databases, computer vision and full-stack web apps.",
+  intro: 'Welcome to my portfolio, traveler. Step through the gates and begin your fairytale.',
   bio: [
     "I'm a 21-year-old IT and Information Systems student at UiA with a passion for programming, GIS, and AI.",
     'I started at Kartverket as a student intern working on Ratio, an AI-based personal finance advisor, and now continue on it as a part-time technician. Atlas, the 3D web-GIS platform for emergency preparedness I helped build, took first place in the Expo Challenge.',
@@ -44,7 +43,7 @@ export const profile: Profile = {
 };
 
 export const site = {
-  title: `${profile.name} — ${profile.title} · GIS · Data · AI`,
+  title: `${profile.name} — ${profile.title}`,
   description:
     'Portfolio of Yones Feili, a junior developer and IT & Information Systems student at UiA building 3D web-GIS, AI assistants, databases and full-stack web apps.',
   /** Shown in the footer. */
