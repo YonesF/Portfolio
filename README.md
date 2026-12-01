@@ -114,7 +114,7 @@ public/               fonts, generated art, project media, favicons, CV
 - **Scaling** uses one CSS variable, `--px` (2/3/4 px per art pixel by breakpoint), so all pixel art outside the hero shares a consistent density. The game canvas uses integer device-pixel scaling.
 - **Sound** is synthesised with WebAudio (no audio files). Off by default; the mute toggle persists.
 - **Tavern music** in the hero is an original tune performed live in the browser (see below); its code is a separate ~3 KB chunk loaded the first time music plays.
-- **Fonts** are self-hosted Latin subsets: Jacquard 24 (display), Pixelify Sans (UI) and Alegreya Sans (body).
+- **Fonts** are self-hosted Latin subsets: Jersey 10 (display), Pixel Operator (UI) and Alegreya Sans (body).
 
 ## Tavern music
 
