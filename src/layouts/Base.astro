@@ -29,9 +29,9 @@ const artVars = Object.entries(art)
   .join('');
 
 const fontFaces = [
-  `@font-face{font-family:'Jacquard 24';src:url('${withBase('/fonts/jacquard-24.woff')}') format('woff');font-display:block;font-weight:400;}`,
-  `@font-face{font-family:'Pixelify Sans';src:url('${withBase('/fonts/pixelify-sans-400.woff2')}') format('woff2');font-display:swap;font-weight:400;}`,
-  `@font-face{font-family:'Pixelify Sans';src:url('${withBase('/fonts/pixelify-sans-600.woff2')}') format('woff2');font-display:swap;font-weight:600;}`,
+  `@font-face{font-family:'Jersey 10';src:url('${withBase('/fonts/jersey-10-400.woff2')}') format('woff2');font-display:block;font-weight:400;}`,
+  `@font-face{font-family:'Pixel Operator';src:url('${withBase('/fonts/pixel-operator-400.woff2')}') format('woff2');font-display:swap;font-weight:400;size-adjust:114%;}`,
+  `@font-face{font-family:'Pixel Operator';src:url('${withBase('/fonts/pixel-operator-700.woff2')}') format('woff2');font-display:swap;font-weight:600 700;size-adjust:114%;}`,
   `@font-face{font-family:'Alegreya Sans';src:url('${withBase('/fonts/alegreya-sans-400.woff2')}') format('woff2');font-display:swap;font-weight:400;}`,
   `@font-face{font-family:'Alegreya Sans';src:url('${withBase('/fonts/alegreya-sans-400-italic.woff2')}') format('woff2');font-display:swap;font-weight:400;font-style:italic;}`,
   `@font-face{font-family:'Alegreya Sans';src:url('${withBase('/fonts/alegreya-sans-700.woff2')}') format('woff2');font-display:swap;font-weight:700;}`,
@@ -72,8 +72,8 @@ const person = {
     <link rel="apple-touch-icon" href={art['apple-touch-icon'].url} />
     <link rel="manifest" href={withBase('/site.webmanifest')} />
 
-    <link rel="preload" href={withBase('/fonts/jacquard-24.woff')} as="font" type="font/woff" crossorigin />
-    <link rel="preload" href={withBase('/fonts/pixelify-sans-600.woff2')} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={withBase('/fonts/jersey-10-400.woff2')} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={withBase('/fonts/pixel-operator-700.woff2')} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={withBase('/fonts/alegreya-sans-400.woff2')} as="font" type="font/woff2" crossorigin />
     {heroPlate ? (
       <link
