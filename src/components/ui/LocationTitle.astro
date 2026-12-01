@@ -1,0 +1,21 @@
+---
+/**
+ * The name of a place on the journey. The plain word (Projects, About…) is
+ * what a recruiter scans for; the blackletter name is the place itself.
+ * Both live in one heading, so the outline stays simple.
+ */
+interface Props {
+  id: string;
+  plain: string;
+  name: string;
+  align?: 'start' | 'center';
+}
+const { id, plain, name, align = 'start' } = Astro.props;
+---
+<header class:list={['loc', `loc--${align}`]}>
+  <h2 class="loc-title" id={id}>
+    <span class="loc-plain">{plain}</span>
+    <span class="loc-name">{name}</span>
+  </h2>
+  {Astro.slots.has('default') && <p class="loc-lore"><slot /></p>}
+</header>
