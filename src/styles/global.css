@@ -295,38 +295,113 @@ button {
   text-wrap: balance;
 }
 
-/* ── Pixel buttons ────────────────────────────────────────────────────── */
+/* ── Pixel buttons (stepped 3D beveled tablet, exact existing site colors) ─ */
 .btn {
-  --b: var(--gold-dim);
+  --u: 3px;
   --btn-bg: var(--stone-3);
+  --btn-top: var(--stone-4);
+  --btn-hi: var(--stone-6);
+  --btn-lip: var(--stone-1);
+  --btn-outline: var(--gold-dim);
   --btn-fg: var(--parchment);
+  --btn-text-shadow: 0 2px 0 rgba(8, 9, 13, 0.55);
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  min-height: 48px;
-  padding: 12px 20px;
-  margin: var(--px);
+  min-height: 50px;
+  padding: 10px 22px calc(10px + var(--u) * 2);
+  margin: 0;
   border: 0;
-  background: var(--btn-bg);
+  background-color: var(--btn-bg);
+  background-repeat: no-repeat;
+  background-image:
+    /* 1–4. Single-pixel diagonal stair-step corner outlines */
+    linear-gradient(var(--btn-outline), var(--btn-outline)),
+    linear-gradient(var(--btn-outline), var(--btn-outline)),
+    linear-gradient(var(--btn-outline), var(--btn-outline)),
+    linear-gradient(var(--btn-outline), var(--btn-outline)),
+    /* 5–8. Straight outer pixel borders (top, bottom, left, right) */
+    linear-gradient(var(--btn-outline), var(--btn-outline)),
+    linear-gradient(var(--btn-outline), var(--btn-outline)),
+    linear-gradient(var(--btn-outline), var(--btn-outline)),
+    linear-gradient(var(--btn-outline), var(--btn-outline)),
+    /* 9–10. Left-side vertical specular sheen streak + pixel dot */
+    linear-gradient(var(--btn-hi), var(--btn-hi)),
+    linear-gradient(var(--btn-hi), var(--btn-hi)),
+    /* 11. Lower-right tiny glint pixel on the 3D bevel lip */
+    linear-gradient(var(--btn-hi), var(--btn-hi)),
+    /* 12. Horizontal bright catchlight bar above the 3D bottom lip */
+    linear-gradient(var(--btn-hi), var(--btn-hi)),
+    /* 13. Thick 2-unit 3D bottom front bevel / shadow lip */
+    linear-gradient(var(--btn-lip), var(--btn-lip)),
+    /* 14. Subtle top inner highlight rim */
+    linear-gradient(var(--btn-top), var(--btn-top));
+  background-position:
+    left var(--u) top var(--u),
+    right var(--u) top var(--u),
+    left var(--u) bottom var(--u),
+    right var(--u) bottom var(--u),
+    left 0 top 0,
+    left 0 bottom 0,
+    left 0 top 0,
+    right 0 top 0,
+    left calc(var(--u) * 2) top calc(var(--u) * 3),
+    left calc(var(--u) * 2) top calc(var(--u) * 8),
+    right calc(var(--u) * 4) bottom calc(var(--u) * 2),
+    left calc(var(--u) * 2) bottom calc(var(--u) * 3),
+    left var(--u) bottom var(--u),
+    left calc(var(--u) * 2) top var(--u);
+  background-size:
+    var(--u) var(--u),
+    var(--u) var(--u),
+    var(--u) var(--u),
+    var(--u) var(--u),
+    100% var(--u),
+    100% var(--u),
+    var(--u) 100%,
+    var(--u) 100%,
+    var(--u) calc(var(--u) * 4),
+    var(--u) var(--u),
+    calc(var(--u) * 2) var(--u),
+    calc(100% - var(--u) * 4) var(--u),
+    calc(100% - var(--u) * 2) calc(var(--u) * 2),
+    calc(100% - var(--u) * 4) var(--u);
+  clip-path: polygon(
+    calc(var(--u) * 2) 0,
+    calc(100% - var(--u) * 2) 0,
+    calc(100% - var(--u) * 2) var(--u),
+    calc(100% - var(--u)) var(--u),
+    calc(100% - var(--u)) calc(var(--u) * 2),
+    100% calc(var(--u) * 2),
+    100% calc(100% - var(--u) * 2),
+    calc(100% - var(--u)) calc(100% - var(--u) * 2),
+    calc(100% - var(--u)) calc(100% - var(--u)),
+    calc(100% - var(--u) * 2) calc(100% - var(--u)),
+    calc(100% - var(--u) * 2) 100%,
+    calc(var(--u) * 2) 100%,
+    calc(var(--u) * 2) calc(100% - var(--u)),
+    var(--u) calc(100% - var(--u)),
+    var(--u) calc(100% - var(--u) * 2),
+    0 calc(100% - var(--u) * 2),
+    0 calc(var(--u) * 2),
+    var(--u) calc(var(--u) * 2),
+    var(--u) var(--u),
+    calc(var(--u) * 2) var(--u)
+  );
   color: var(--btn-fg);
   font: 600 1rem/1.1 var(--font-pixel);
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
   text-decoration: none;
+  text-shadow: var(--btn-text-shadow);
   white-space: nowrap;
-  box-shadow:
-    0 calc(var(--px) * -1) 0 0 var(--b),
-    0 var(--px) 0 0 var(--b),
-    calc(var(--px) * -1) 0 0 0 var(--b),
-    var(--px) 0 0 0 var(--b),
-    inset 0 calc(var(--px) * -1) 0 0 rgba(0, 0, 0, 0.4),
-    inset 0 var(--px) 0 0 rgba(255, 255, 255, 0.07);
+  box-shadow: none;
   transition:
     transform 80ms ease,
-    background-color 160ms ease,
-    color 160ms ease,
-    box-shadow 160ms ease;
+    background-color 140ms ease,
+    color 140ms ease,
+    filter 160ms ease;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
@@ -335,76 +410,145 @@ button {
   height: 18px;
 }
 .btn:hover {
-  --b: var(--gold);
   --btn-bg: var(--stone-4);
+  --btn-top: var(--stone-5);
+  --btn-hi: var(--ash);
+  --btn-lip: var(--stone-2);
+  --btn-outline: var(--gold);
 }
 .btn:active {
-  transform: translateY(var(--px));
-  box-shadow:
-    0 calc(var(--px) * -1) 0 0 var(--b),
-    0 var(--px) 0 0 var(--b),
-    calc(var(--px) * -1) 0 0 0 var(--b),
-    var(--px) 0 0 0 var(--b),
-    inset 0 var(--px) 0 0 rgba(0, 0, 0, 0.35);
+  transform: translateY(var(--u));
+  padding-top: calc(10px + var(--u));
+  padding-bottom: calc(10px + var(--u));
+  background-position:
+    left var(--u) top var(--u),
+    right var(--u) top var(--u),
+    left var(--u) bottom var(--u),
+    right var(--u) bottom var(--u),
+    left 0 top 0,
+    left 0 bottom 0,
+    left 0 top 0,
+    right 0 top 0,
+    left calc(var(--u) * 2) top calc(var(--u) * 3),
+    left calc(var(--u) * 2) top calc(var(--u) * 8),
+    right calc(var(--u) * 4) bottom var(--u),
+    left calc(var(--u) * 2) bottom calc(var(--u) * 2),
+    left var(--u) bottom var(--u),
+    left calc(var(--u) * 2) top var(--u);
+  background-size:
+    var(--u) var(--u),
+    var(--u) var(--u),
+    var(--u) var(--u),
+    var(--u) var(--u),
+    100% var(--u),
+    100% var(--u),
+    var(--u) 100%,
+    var(--u) 100%,
+    var(--u) calc(var(--u) * 3),
+    var(--u) var(--u),
+    calc(var(--u) * 2) var(--u),
+    calc(100% - var(--u) * 4) var(--u),
+    calc(100% - var(--u) * 2) var(--u),
+    calc(100% - var(--u) * 4) var(--u);
 }
 .btn:focus-visible {
-  outline-offset: calc(var(--px) * 2 + 3px);
+  --btn-outline: var(--focus);
+  outline: none;
+  filter: drop-shadow(0 0 0 2px var(--focus));
 }
 .btn--primary {
-  --b: var(--gold-bright);
   --btn-bg: var(--gold);
+  --btn-top: #d8bb84;
+  --btn-hi: #f5e2b5;
+  --btn-lip: #8e6e3c;
+  --btn-outline: #2b2113;
   --btn-fg: var(--abyss);
+  --btn-text-shadow: 0 2px 0 rgba(255, 244, 214, 0.45);
 }
 .btn--primary:hover {
-  --b: #f3dcae;
   --btn-bg: var(--gold-bright);
-  box-shadow:
-    0 calc(var(--px) * -1) 0 0 var(--b),
-    0 var(--px) 0 0 var(--b),
-    calc(var(--px) * -1) 0 0 0 var(--b),
-    var(--px) 0 0 0 var(--b),
-    inset 0 calc(var(--px) * -1) 0 0 rgba(0, 0, 0, 0.25),
-    0 0 28px rgba(232, 139, 66, 0.35);
+  --btn-top: #f0daa8;
+  --btn-hi: #fff4d4;
+  --btn-lip: var(--gold-dim);
+  --btn-outline: #3c2e19;
+  filter: drop-shadow(0 0 18px rgba(232, 139, 66, 0.35));
 }
 .btn--ember {
-  --b: var(--ember-deep);
   --btn-bg: #2a1710;
+  --btn-top: #3e2216;
+  --btn-hi: #b55726;
+  --btn-lip: #160b07;
+  --btn-outline: var(--ember-deep);
   --btn-fg: var(--ember-bright);
+  --btn-text-shadow: 0 2px 0 rgba(8, 9, 13, 0.7);
 }
 .btn--ember:hover {
-  --b: var(--ember);
   --btn-bg: #3a1e12;
-  box-shadow:
-    0 calc(var(--px) * -1) 0 0 var(--b),
-    0 var(--px) 0 0 var(--b),
-    calc(var(--px) * -1) 0 0 0 var(--b),
-    var(--px) 0 0 0 var(--b),
-    0 0 26px rgba(232, 139, 66, 0.3);
+  --btn-top: #522a18;
+  --btn-hi: var(--ember);
+  --btn-lip: #1f0f09;
+  --btn-outline: var(--ember);
+  filter: drop-shadow(0 0 18px rgba(232, 139, 66, 0.3));
 }
 .btn--ghost {
-  --b: transparent;
   --btn-bg: transparent;
+  --btn-outline: transparent;
+  background-image: none;
+  clip-path: none;
   box-shadow: none;
   color: var(--gold);
-  padding-inline: 8px;
+  padding: 8px 10px;
+  min-height: 40px;
+  text-shadow: none;
 }
 .btn--ghost:hover {
   --btn-bg: rgba(197, 164, 109, 0.08);
   color: var(--gold-bright);
+  filter: none;
+}
+.btn--ghost:active {
+  transform: translateY(1px);
+  padding: 8px 10px;
+  background-image: none;
+}
+.btn--ghost:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  filter: none;
 }
 .btn--sm {
-  min-height: 40px;
-  padding: 8px 14px;
+  --u: 2px;
+  min-height: 42px;
+  padding: 8px 15px calc(8px + var(--u) * 2);
   font-size: 0.9rem;
 }
+.btn--sm:active {
+  padding-top: calc(8px + var(--u));
+  padding-bottom: calc(8px + var(--u));
+}
 .btn--icon {
+  --u: 2px;
   width: 44px;
   min-height: 44px;
+  padding: 0 0 calc(var(--u) * 2);
+}
+.btn--icon:active {
+  padding: var(--u) 0 var(--u);
+}
+.btn--icon.btn--ghost {
+  padding: 0;
+}
+.btn--icon.btn--ghost:active {
   padding: 0;
 }
 .btn--icon .px-icon {
   width: 20px;
   height: 20px;
+}
+@media (max-width: 639px) {
+  .btn {
+    --u: 2px;
+  }
 }
 
 /* Tags as small carved runes */
@@ -680,7 +824,7 @@ button {
   }
   .header-actions .btn--adventure {
     width: auto;
-    padding-inline: 14px;
+    padding: 8px 16px calc(8px + var(--u) * 2);
   }
 }
 
