@@ -19,7 +19,7 @@ let heroVisible = false;
 let adventureOpen = false;
 let gestured = Boolean((navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive);
 
-const musicWanted = () => store.get('music') !== 'off';
+const musicWanted = () => store.get('music') === 'on';
 const shouldPlay = () => gestured && soundEnabled() && musicWanted() && !adventureOpen && !document.hidden;
 
 function load(): Promise<TavernBand> | null {
