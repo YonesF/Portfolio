@@ -55,8 +55,8 @@
   --line: #2b2c38;
 
   /* Type */
-  --font-display: 'Jacquard 24', 'Pixelify Sans', Georgia, serif;
-  --font-pixel: 'Pixelify Sans', ui-monospace, 'Cascadia Mono', monospace;
+  --font-display: 'Jersey 10', 'Pixel Operator', ui-monospace, monospace;
+  --font-pixel: 'Pixel Operator', ui-monospace, 'Cascadia Mono', monospace;
   --font-body: 'Alegreya Sans', 'Alegreya Fallback', system-ui, sans-serif;
 
   /* Small-text floor. Pixel fonts read smaller than their nominal size, so
