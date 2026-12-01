@@ -1,0 +1,251 @@
+---
+/** The full quest report for every project: the deepest layer of the archive. */
+import Icon from '../ui/Icon.astro';
+import { projects, skillById } from '../../content/index.ts';
+import type { Project } from '../../content/index.ts';
+
+const all: readonly Project[] = projects;
+const roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+const numberOf = (p: Project) => roman[all.indexOf(p)] ?? String(all.indexOf(p) + 1);
+const short = (p: Project) => p.title.split(' — ')[0];
+const subtitle = (p: Project) => p.title.split(' — ').slice(1).join(' — ');
+const isDev = import.meta.env.DEV;
+---
+<dialog class="modal case-dialog" id="case-dialog" aria-label="Quest report">
+  <div class="modal-frame frame frame--gold">
+    <button type="button" class="btn btn--icon btn--sm modal-close" data-close aria-label="Close quest report"><Icon name="close" /></button>
+    {all.map((p, i) => (
+      <article class="case" data-case-panel={p.id} aria-labelledby={`case-${p.id}-title`} hidden>
+        <header class="case-head">
+          <p class="kicker">{p.tier === 'main' ? 'Main quest' : p.tier === 'side' ? 'Side quest' : 'Quest'} {numberOf(p)} · {p.year}</p>
+          <h2 class="case-title" id={`case-${p.id}-title`}>
+            <span class="qt-name">{short(p)}</span>
+            {subtitle(p) && <><span class="sr-only"> — </span><span class="qt-sub">{subtitle(p)}</span></>}
+          </h2>
+          <p class="case-meta">{p.category}{p.badge && <span class:list={['seal', 'seal--inline', `seal--${p.badge.toLowerCase()}`]}>{p.badge}</span>}</p>
+        </header>
+        <div class="case-media">
+          <img src={p.image.src} alt={p.image.alt} width={p.image.width} height={p.image.height} loading="lazy" decoding="async" />
+          {p.video && (
+            <button type="button" class="btn btn--primary btn--sm case-play" data-video={p.video} data-poster={p.image.src}>
+              <Icon name="play" /> Play demo
+            </button>
+          )}
+        </div>
+        {p.gallery && (
+          <div class="case-gallery">
+            {p.gallery.map((g) => <img src={g.src} alt={g.alt} width={g.width} height={g.height} loading="lazy" decoding="async" />)}
+          </div>
+        )}
+        <div class="case-grid">
+          <div class="case-main">
+            <p class="case-desc">{p.description}</p>
+            {p.contributions && (
+              <section>
+                <h3>My contributions</h3>
+                <ul class="bullets">{p.contributions.map((c) => <li>{c}</li>)}</ul>
+              </section>
+            )}
+            {p.features && (
+              <section>
+                <h3>Key features</h3>
+                <ul class="bullets">{p.features.map((c) => <li>{c}</li>)}</ul>
+              </section>
+            )}
+            {p.challenges ? (
+              <section>
+                <h3>Challenges</h3>
+                <ul class="bullets">{p.challenges.map((c) => <li>{c}</li>)}</ul>
+              </section>
+            ) : isDev && <p class="placeholder">✎ Add `challenges` for this project in src/content/projects.ts.</p>}
+          </div>
+          <aside class="case-side">
+            <h3>Technologies</h3>
+            <ul class="tags" role="list">{p.tech.map((t) => <li class="tag">{t}</li>)}</ul>
+            <h3>Skills used</h3>
+            <ul class="skill-list" role="list">{p.skills.map((s) => <li>{skillById.get(s)?.skill.name ?? s}</li>)}</ul>
+            {(p.links.github || p.links.live || p.links.demo) && (
+              <div class="case-links">
+                {p.links.github && <a class="btn btn--sm" href={p.links.github} target="_blank" rel="noopener noreferrer"><Icon name="code" /> View on GitHub<span class="sr-only"> (opens in a new tab)</span></a>}
+                {p.links.live && <a class="btn btn--sm btn--primary" href={p.links.live} target="_blank" rel="noopener noreferrer"><Icon name="external" /> Visit live site<span class="sr-only"> (opens in a new tab)</span></a>}
+                {p.links.demo && <a class="btn btn--sm" href={p.links.demo} target="_blank" rel="noopener noreferrer"><Icon name="external" /> Try the live demo<span class="sr-only"> (opens in a new tab)</span></a>}
+              </div>
+            )}
+          </aside>
+        </div>
+        <footer class="case-nav">
+          <button type="button" class="btn btn--ghost btn--sm" data-case={all[(i - 1 + all.length) % all.length].id}>← {short(all[(i - 1 + all.length) % all.length])}</button>
+          <button type="button" class="btn btn--ghost btn--sm" data-case={all[(i + 1) % all.length].id}>{short(all[(i + 1) % all.length])} →</button>
+        </footer>
+      </article>
+    ))}
+  </div>
+</dialog>
+
+<style>
+  .case {
+    display: grid;
+    gap: 22px;
+  }
+  .case[hidden] {
+    display: none;
+  }
+  .case-head {
+    display: grid;
+    gap: 8px;
+    padding-right: 52px;
+  }
+  .case-title {
+    display: grid;
+    gap: 10px;
+    font: 400 48px/0.95 var(--font-display);
+    text-wrap: balance;
+  }
+  .qt-sub {
+    font: 600 1.3rem/1.3 var(--font-pixel);
+    letter-spacing: 0.01em;
+    color: var(--parchment-dim);
+    text-wrap: balance;
+  }
+  /* Flex, so the seal drops flush left under the category on narrow screens
+     instead of starting a new line indented by its margin. */
+  .case-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    color: var(--gold);
+  }
+  .seal--inline {
+    display: inline-block;
+    padding: 3px 8px 4px;
+    font: 600 var(--fs-label) / 1 var(--font-pixel);
+    letter-spacing: var(--ls-label);
+    text-transform: uppercase;
+    color: var(--parchment);
+    background: var(--blood-dim);
+    box-shadow:
+      0 -2px 0 0 var(--blood-deep),
+      0 2px 0 0 var(--blood-deep),
+      -2px 0 0 0 var(--blood-deep),
+      2px 0 0 0 var(--blood-deep);
+  }
+  .seal--inline.seal--live {
+    color: var(--abyss);
+    background: var(--ember);
+    box-shadow:
+      0 -2px 0 0 var(--ember-deep),
+      0 2px 0 0 var(--ember-deep),
+      -2px 0 0 0 var(--ember-deep),
+      2px 0 0 0 var(--ember-deep);
+  }
+  .case-media {
+    position: relative;
+    background: var(--stone-0);
+    box-shadow: 0 0 0 var(--px) var(--stone-5);
+  }
+  .case-media img,
+  .case-media :global(video) {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    background: #000;
+  }
+  .case-play {
+    position: absolute;
+    left: 16px;
+    bottom: 16px;
+  }
+  .case-gallery img {
+    width: 100%;
+    height: auto;
+    box-shadow: 0 0 0 var(--px) var(--stone-5);
+  }
+  .case-grid {
+    display: grid;
+    gap: 26px;
+  }
+  @media (min-width: 820px) {
+    .case-grid {
+      grid-template-columns: 1fr 300px;
+    }
+  }
+  .case-main {
+    display: grid;
+    gap: 20px;
+    align-content: start;
+  }
+  .case-desc {
+    font-size: 1.1rem;
+  }
+  .case h3 {
+    font: 600 var(--fs-label) / 1.2 var(--font-pixel);
+    letter-spacing: var(--ls-label);
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 12px;
+  }
+  .bullets {
+    display: grid;
+    gap: 8px;
+    padding: 0;
+    list-style: none;
+  }
+  .bullets li {
+    position: relative;
+    padding-left: 22px;
+    color: var(--text-muted);
+  }
+  .bullets li::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 0.55em;
+    width: 7px;
+    height: 7px;
+    background: var(--ember);
+    -webkit-mask: var(--px-diamond) center / 100% 100% no-repeat;
+    mask: var(--px-diamond) center / 100% 100% no-repeat;
+  }
+  .case-side {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+    padding: 18px;
+    background: var(--stone-1);
+    box-shadow: inset 0 0 0 1px var(--stone-4);
+  }
+  .case-side h3:not(:first-child) {
+    margin-top: 12px;
+  }
+  .skill-list {
+    display: grid;
+    gap: 4px;
+    padding: 0;
+    color: var(--text-muted);
+  }
+  .case-links {
+    display: grid;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .case-nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  @media (max-width: 600px) {
+    .case-title {
+      font-size: 40px;
+    }
+    .qt-sub {
+      font-size: 1.12rem;
+    }
+    .case-nav .btn {
+      white-space: normal;
+      text-align: left;
+    }
+  }
+</style>
