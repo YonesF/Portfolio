@@ -1,0 +1,241 @@
+---
+/**
+ * Fullscreen black loading curtain featuring two detailed dark-fantasy pixel
+ * knights clashing, culminating in a fullscreen pixelated explosion that burns
+ * away the dark veil in a Bayer-dithered dissolve to reveal the portfolio.
+ * Clicking or pressing Esc/Space skips immediately.
+ */
+import { withBase } from '../../lib/url.ts';
+---
+<div
+  class="duel-loader"
+  id="duel-loader"
+  data-audio-base={withBase('/audio/')}
+  role="status"
+  aria-live="polite"
+  aria-label="Loading portfolio"
+>
+  <canvas class="duel-canvas" data-duel-canvas aria-hidden="true"></canvas>
+  <div class="duel-hud" data-duel-hud>
+    <div class="duel-track" aria-hidden="true">
+      <div class="duel-fill" data-duel-bar></div>
+    </div>
+    <p class="duel-label">Loading…</p>
+  </div>
+  <button
+    type="button"
+    class="duel-sound"
+    data-duel-sound
+    aria-label="Toggle duel sound"
+    title="Toggle duel sound"
+  >
+    <svg class="duel-sound-on" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+      <path fill="currentColor" d="M2 6h3l4-3v10L5 10H2V6zm9-1h1v6h-1V5zm2-2h1v10h-1V3z" />
+    </svg>
+    <svg class="duel-sound-off" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+      <path fill="currentColor" d="M2 6h3l4-3v10L5 10H2V6zm9 0h1v1h1v2h-1v1h-1V9h1V7h-1V6zm3 0h1v1h-1V6zm0 3h1v1h-1V9zm-3-3h1v1h-1V6zm0 3h1v1h-1V9z" />
+    </svg>
+    <span data-duel-sound-label>Sound</span>
+  </button>
+</div>
+<noscript>
+  <style>
+    .duel-loader {
+      display: none !important;
+    }
+  </style>
+</noscript>
+
+<style>
+  .duel-loader {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-loader, 200);
+    background: #000000;
+    opacity: 1;
+    transition: opacity 0.35s var(--ease-out, ease-out);
+    cursor: pointer;
+    user-select: none;
+    overflow: hidden;
+  }
+  /* Once the fullscreen pixel canvas has painted frame 0 (#000000), drop the
+     CSS backdrop so the pixelated explosion can clear directly to transparent
+     and reveal the live hero behind the shockwave. */
+  .duel-loader.is-canvas-ready {
+    background: transparent;
+  }
+  .duel-loader.is-revealing {
+    pointer-events: none;
+    cursor: default;
+  }
+  .duel-loader.is-done {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .duel-canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  .duel-hud {
+    position: absolute;
+    left: 50%;
+    top: calc(50% + 168px);
+    transform: translateX(-50%);
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    transition: opacity 0.12s ease-out;
+  }
+  @media (max-width: 639px) {
+    .duel-hud {
+      top: calc(50% + 112px);
+    }
+  }
+  .duel-hud.is-hidden {
+    opacity: 0;
+    visibility: hidden;
+  }
+  .duel-track {
+    width: min(220px, 60vw);
+    height: 4px;
+    background: #14151d;
+    border: 1px solid #2b2c38;
+    overflow: hidden;
+  }
+  .duel-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold-deep, #6b5634), var(--gold, #c5a46d) 65%, var(--ember-bright, #f6b462));
+  }
+  .duel-label {
+    margin: 0;
+    font: 600 var(--fs-label, 0.875rem) / 1 var(--font-pixel);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--ash, #82818c);
+  }
+  .duel-sound {
+    --u: 2px;
+    --ds-bg: var(--stone-2, #1b1c24);
+    --ds-top: var(--stone-4, #2e2f3c);
+    --ds-hi: var(--stone-6, #50515f);
+    --ds-lip: var(--stone-0, #0d0e14);
+    --ds-outline: var(--stone-5, #3c3d4c);
+    position: absolute;
+    right: 20px;
+    bottom: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 6px 14px calc(6px + var(--u) * 2);
+    border: 0;
+    background-color: var(--ds-bg);
+    background-repeat: no-repeat;
+    background-image:
+      linear-gradient(var(--ds-outline), var(--ds-outline)),
+      linear-gradient(var(--ds-outline), var(--ds-outline)),
+      linear-gradient(var(--ds-outline), var(--ds-outline)),
+      linear-gradient(var(--ds-outline), var(--ds-outline)),
+      linear-gradient(var(--ds-outline), var(--ds-outline)),
+      linear-gradient(var(--ds-outline), var(--ds-outline)),
+      linear-gradient(var(--ds-outline), var(--ds-outline)),
+      linear-gradient(var(--ds-outline), var(--ds-outline)),
+      linear-gradient(var(--ds-hi), var(--ds-hi)),
+      linear-gradient(var(--ds-hi), var(--ds-hi)),
+      linear-gradient(var(--ds-hi), var(--ds-hi)),
+      linear-gradient(var(--ds-hi), var(--ds-hi)),
+      linear-gradient(var(--ds-lip), var(--ds-lip)),
+      linear-gradient(var(--ds-top), var(--ds-top));
+    background-position:
+      left var(--u) top var(--u),
+      right var(--u) top var(--u),
+      left var(--u) bottom var(--u),
+      right var(--u) bottom var(--u),
+      left 0 top 0,
+      left 0 bottom 0,
+      left 0 top 0,
+      right 0 top 0,
+      left calc(var(--u) * 2) top calc(var(--u) * 3),
+      left calc(var(--u) * 2) top calc(var(--u) * 7),
+      right calc(var(--u) * 4) bottom calc(var(--u) * 2),
+      left calc(var(--u) * 2) bottom calc(var(--u) * 3),
+      left var(--u) bottom var(--u),
+      left calc(var(--u) * 2) top var(--u);
+    background-size:
+      var(--u) var(--u),
+      var(--u) var(--u),
+      var(--u) var(--u),
+      var(--u) var(--u),
+      100% var(--u),
+      100% var(--u),
+      var(--u) 100%,
+      var(--u) 100%,
+      var(--u) calc(var(--u) * 3),
+      var(--u) var(--u),
+      calc(var(--u) * 2) var(--u),
+      calc(100% - var(--u) * 4) var(--u),
+      calc(100% - var(--u) * 2) calc(var(--u) * 2),
+      calc(100% - var(--u) * 4) var(--u);
+    clip-path: polygon(
+      calc(var(--u) * 2) 0,
+      calc(100% - var(--u) * 2) 0,
+      calc(100% - var(--u) * 2) var(--u),
+      calc(100% - var(--u)) var(--u),
+      calc(100% - var(--u)) calc(var(--u) * 2),
+      100% calc(var(--u) * 2),
+      100% calc(100% - var(--u) * 2),
+      calc(100% - var(--u)) calc(100% - var(--u) * 2),
+      calc(100% - var(--u)) calc(100% - var(--u)),
+      calc(100% - var(--u) * 2) calc(100% - var(--u)),
+      calc(100% - var(--u) * 2) 100%,
+      calc(var(--u) * 2) 100%,
+      calc(var(--u) * 2) calc(100% - var(--u)),
+      var(--u) calc(100% - var(--u)),
+      var(--u) calc(100% - var(--u) * 2),
+      0 calc(100% - var(--u) * 2),
+      0 calc(var(--u) * 2),
+      var(--u) calc(var(--u) * 2),
+      var(--u) var(--u),
+      calc(var(--u) * 2) var(--u)
+    );
+    color: var(--ash-light, #a8a6b1);
+    font: 600 var(--fs-label, 0.875rem) / 1 var(--font-pixel);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: opacity 0.15s ease-out, transform 80ms ease, color 0.15s ease-out;
+  }
+  .duel-sound:hover {
+    --ds-outline: var(--gold, #c5a46d);
+    --ds-hi: var(--ash, #82818c);
+    color: var(--parchment, #e7dfce);
+  }
+  .duel-sound:active {
+    transform: translateY(var(--u));
+  }
+  .duel-sound.is-on {
+    --ds-outline: var(--gold-deep, #6b5634);
+    color: var(--gold, #c5a46d);
+  }
+  .duel-sound.is-blocked {
+    --ds-outline: var(--gold, #c5a46d);
+    color: var(--parchment, #e7dfce);
+  }
+  .duel-sound .duel-sound-off,
+  .duel-sound.is-muted .duel-sound-on {
+    display: none;
+  }
+  .duel-sound.is-muted .duel-sound-off {
+    display: block;
+  }
+  .duel-sound.is-hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+</style>
