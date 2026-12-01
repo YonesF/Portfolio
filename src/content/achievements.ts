@@ -4,8 +4,8 @@ import type { Achievement } from './types.ts';
 export const achievements = [
   { id: 'awakened', title: 'The Awakening', hint: 'Enter Adventure Mode.', description: 'You stepped into the kingdom.' },
   { id: 'cartographer', title: 'Cartographer', hint: 'Visit every part of the portfolio.', description: 'Every region of the map, explored.' },
-  { id: 'scholar', title: 'Scholar', hint: 'Study the skill tree.', description: 'You read the runes of five different skills.' },
-  { id: 'quartermaster', title: 'Quartermaster', hint: 'Inspect the arsenal.', description: 'You examined five items in the arsenal.' },
+  { id: 'scholar', title: 'Scholar', hint: 'Study the disciplines in the arsenal.', description: 'You studied three disciplines of the craft.' },
+  { id: 'quartermaster', title: 'Quartermaster', hint: 'Inspect the tools in the arsenal.', description: 'You examined five tools in the arsenal.' },
   { id: 'questgiver', title: 'Quest Giver', hint: 'Open a case study.', description: 'You read a full quest report.' },
   { id: 'kindled', title: 'Kindled', hint: 'Rest at the bonfire.', description: 'The flame remembers you.' },
   { id: 'treasure', title: 'Treasure Hunter', hint: 'Open a treasure chest.', description: 'Fortune favours the curious.' },
