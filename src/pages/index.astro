@@ -4,21 +4,20 @@ import Header from '../components/layout/Header.astro';
 import Footer from '../components/layout/Footer.astro';
 import AdventureShell from '../components/layout/AdventureShell.astro';
 import Hero from '../components/sections/Hero.astro';
-import About from '../components/sections/About.astro';
-import SkillTree from '../components/sections/SkillTree.astro';
-import QuestLog from '../components/sections/QuestLog.astro';
-import Journey from '../components/sections/Journey.astro';
+import QuestArchive from '../components/sections/QuestArchive.astro';
+import Chronicle from '../components/sections/Chronicle.astro';
 import Arsenal from '../components/sections/Arsenal.astro';
 import Bonfire from '../components/sections/Bonfire.astro';
 ---
 <Base>
   <Header />
   <main id="main">
+    <!-- The journey: awakening on the cliff, the quest archive inside the
+         gate, the chronicle in the library, the arsenal at the forge, and
+         the bonfire at the end of the road. -->
     <Hero />
-    <About />
-    <SkillTree />
-    <QuestLog />
-    <Journey />
+    <QuestArchive />
+    <Chronicle />
     <Arsenal />
     <Bonfire />
   </main>
