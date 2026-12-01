@@ -1,7 +1,7 @@
 /**
  * Procedural sound. No audio files: every effect is synthesised with
- * WebAudio the first time sound is switched on. Off by default; the choice
- * persists in localStorage and is shared with Adventure Mode.
+ * WebAudio on first use. On by default; muting persists in localStorage
+ * and is shared with Adventure Mode.
  */
 import { store } from './storage.ts';
 
@@ -27,7 +27,7 @@ let ambientWanted = false;
 const listeners = new Set<(on: boolean) => void>();
 
 export function soundEnabled(): boolean {
-  return store.get('sound') === 'on';
+  return store.get('sound') !== 'off';
 }
 
 function ensure(): AudioContext | null {
@@ -104,6 +104,7 @@ function noise(dur: number, vol: number, filter: BiquadFilterType, freq: number,
 
 export function sfx(name: Sfx): void {
   if (!soundEnabled() || !ensure()) return;
+  if (ctx?.state === 'suspended') void ctx.resume();
   switch (name) {
     case 'blip':
       tone(660, 0.06, 'square', 0.04, 0, 880);
