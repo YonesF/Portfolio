@@ -28,6 +28,13 @@ body {
     font-size: 1.125rem;
   }
 }
+/* Large displays (2200+ CSS px, e.g. a 27" QHD screen at 100%): type and the
+   rem-based layout grow by an eighth, so body copy reads at about 20px. */
+@media (min-width: 2200px) {
+  html {
+    font-size: 112.5%;
+  }
+}
 img,
 video,
 svg {
@@ -53,6 +60,13 @@ ul[role='list'],
 ol[role='list'] {
   list-style: none;
   padding: 0;
+}
+/* No single word stranded on a paragraph's last line. */
+p,
+li,
+dd,
+blockquote {
+  text-wrap: pretty;
 }
 a {
   color: inherit;
@@ -122,6 +136,9 @@ button {
   position: relative;
   padding-block: clamp(56px, 6.5vw, 96px) clamp(40px, 4vw, 64px);
   isolation: isolate;
+  /* Torchlight and glows may spill sideways; clip (not hidden) keeps the
+     page from scrolling horizontally without breaking sticky panels. */
+  overflow-x: clip;
 }
 .section--stone {
   background:
@@ -134,8 +151,7 @@ button {
 /* Faint masonry behind every section; on a pseudo-element so pixelated
    rendering never leaks into photos and screenshots. */
 .section--stone::before,
-.section--abyss::before,
-.section--night::before {
+.section--abyss::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -147,24 +163,101 @@ button {
   -webkit-mask: linear-gradient(transparent, #000 160px, #000 calc(100% - 160px), transparent);
   mask: linear-gradient(transparent, #000 160px, #000 calc(100% - 160px), transparent);
 }
-.section--night {
-  background:
-    radial-gradient(90% 60% at 50% 100%, rgba(135, 56, 56, 0.1), transparent 70%),
-    linear-gradient(var(--abyss), var(--night) 60%, var(--abyss));
-}
 
-/* Section heading: kicker, title, lore. */
-.sec-head {
+/* ── Places on the journey ────────────────────────────────────────────────
+   One heading per place: the plain word a recruiter scans for, then the
+   blackletter name of the place, then at most one line of lore. */
+.loc {
   display: grid;
-  gap: 10px;
-  margin-bottom: clamp(36px, 5vw, 64px);
-  max-width: 760px;
+  gap: 12px;
+  max-width: 720px;
 }
-.sec-head--center {
+.loc--center {
   margin-inline: auto;
   text-align: center;
   justify-items: center;
 }
+.loc-title {
+  display: grid;
+  gap: 8px;
+  font-weight: 400;
+}
+.loc--center .loc-title {
+  justify-items: center;
+}
+.loc-plain {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 1rem/1.2 var(--font-pixel);
+  letter-spacing: 0.04em;
+  color: var(--gold);
+}
+.loc-plain::before {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  background: var(--ember);
+  -webkit-mask: var(--px-diamond-9) center / 100% 100% no-repeat;
+  mask: var(--px-diamond-9) center / 100% 100% no-repeat;
+}
+/* The road arriving at each place: a fading dotted trail drops from the
+   place before into this waypoint's diamond. */
+.loc-plain {
+  position: relative;
+}
+.loc-plain::after {
+  content: '';
+  position: absolute;
+  left: 3.5px;
+  bottom: calc(100% + 10px);
+  width: 2px;
+  height: clamp(36px, 5vw, 64px);
+  background: repeating-linear-gradient(to top, var(--gold-deep) 0 3px, transparent 3px 8px);
+  -webkit-mask: linear-gradient(to top, #000 35%, transparent);
+  mask: linear-gradient(to top, #000 35%, transparent);
+  pointer-events: none;
+}
+.loc-name {
+  font: 400 var(--fs-h2) / 0.95 var(--font-display);
+  color: var(--parchment);
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+  text-shadow: 0 var(--px) 0 var(--abyss);
+}
+.loc-lore {
+  max-width: 46ch;
+  color: var(--text-muted);
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+.loc--center .loc-lore {
+  margin-inline: auto;
+}
+
+/* ── Atlas sprites (props shared with Adventure Mode) ─────────────────── */
+.spr {
+  --s: var(--px);
+  display: block;
+  flex: none;
+  width: calc(var(--sw) * var(--s));
+  height: calc(var(--sh) * var(--s));
+  background: var(--art-atlas) no-repeat;
+  background-size: calc(var(--aw) * var(--s)) calc(var(--ah) * var(--s));
+  background-position: calc(var(--sx) * var(--s) * -1) calc(var(--sy) * var(--s) * -1);
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.spr--anim {
+  animation: spr-frames var(--sp) steps(var(--sn)) infinite;
+}
+@keyframes spr-frames {
+  to {
+    background-position-x: calc((var(--sx) + var(--sn) * (var(--sw) + 1)) * var(--s) * -1);
+  }
+}
+
 .kicker {
   display: inline-flex;
   align-items: center;
@@ -184,24 +277,22 @@ button {
   -webkit-mask: var(--px-diamond) center / 100% 100% no-repeat;
   mask: var(--px-diamond) center / 100% 100% no-repeat;
 }
-.sec-orn {
-  display: block;
-  width: calc(72 * var(--px));
-  height: calc(7 * var(--px));
-  margin-top: 4px;
-  background: var(--art-ornament) center / 100% 100% no-repeat;
-  image-rendering: pixelated;
+/* Smallest phones: long chapter names wrap, and a trailing diamond would be
+   stranded at the far edge, so the label keeps only its leading one. */
+@media (max-width: 374px) {
+  .kicker {
+    letter-spacing: 0.06em;
+    text-wrap: balance;
+  }
+  .kicker::after {
+    display: none;
+  }
 }
 .sec-title {
   font: 400 var(--fs-h2) / 0.95 var(--font-display);
   color: var(--parchment);
   letter-spacing: 0.01em;
   text-wrap: balance;
-}
-.sec-lore {
-  margin-top: 4px;
-  color: var(--text-muted);
-  max-width: 60ch;
 }
 
 /* ── Pixel buttons ────────────────────────────────────────────────────── */
@@ -407,59 +498,100 @@ button {
     display: none !important;
   }
 }
+/* Smallest phones: the name stays on one line beside the three icon buttons. */
+@media (max-width: 374px) {
+  .site-header .wrap {
+    gap: 8px;
+  }
+  .header-actions {
+    gap: 0;
+  }
+  .brand {
+    gap: 8px;
+    font-size: 0.9375rem;
+    white-space: nowrap;
+  }
+  .brand img {
+    width: 28px;
+    height: 28px;
+  }
+}
 .brand span small {
   display: block;
   margin-top: 4px;
-  font: 400 0.8125rem/1 var(--font-pixel);
+  font: 400 var(--fs-label) / 1 var(--font-pixel);
   letter-spacing: var(--ls-label);
   text-transform: uppercase;
   color: var(--gold);
 }
-.nav {
+/* The route: four waypoints joined by a dotted road, like a map of the
+   journey. The plain words are the links; the lit diamond is where you are. */
+.route {
   display: none;
 }
-.nav ul {
+.route ol {
   display: flex;
-  gap: 2px;
+  align-items: center;
 }
-.nav a {
-  position: relative;
+.route li {
+  display: flex;
+  align-items: center;
+}
+.route li + li::before {
+  content: '';
+  width: clamp(16px, 2.2vw, 36px);
+  height: 2px;
+  margin-inline: 4px;
+  background: repeating-linear-gradient(90deg, var(--stone-6) 0 2px, transparent 2px 6px);
+}
+.route a {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 9px;
   min-height: 44px;
-  padding: 0 10px;
+  padding: 0 6px;
   font: 400 0.95rem/1 var(--font-pixel);
   color: var(--text-muted);
   text-decoration: none;
   transition: color 150ms ease;
 }
-.nav a .px-icon {
-  width: 12px;
-  height: 12px;
-  color: var(--ember);
-  opacity: 0;
-  transform: translateX(-4px);
-  transition:
-    opacity 150ms ease,
-    transform 150ms ease;
+.route .wp {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  background: var(--stone-6);
+  -webkit-mask: var(--px-diamond-9) center / 100% 100% no-repeat;
+  mask: var(--px-diamond-9) center / 100% 100% no-repeat;
+  transition: background-color 150ms ease;
 }
-.nav a:hover,
-.nav a[aria-current='true'] {
+.route a:hover {
   color: var(--parchment);
 }
-.nav a:hover .px-icon,
-.nav a[aria-current='true'] .px-icon {
-  opacity: 1;
-  transform: none;
+.route a:hover .wp {
+  background: var(--gold);
 }
-.nav a[aria-current='true'] .px-icon {
-  animation: nav-bob 1.4s steps(2) infinite;
+.route a[aria-current='true'] {
+  color: var(--parchment);
 }
-@keyframes nav-bob {
+.route a[aria-current='true'] .wp {
+  background: var(--ember-bright);
+  filter: drop-shadow(0 0 4px var(--ember));
+  animation: wp-glow 1.6s steps(2) infinite;
+}
+@keyframes wp-glow {
   50% {
-    transform: translateX(2px);
+    filter: drop-shadow(0 0 1px var(--ember));
   }
+}
+/* Over the hero the bar is transparent and the labels cross moonlit clouds.
+   A dark halo hugs each word, and on desktop, where the route sits on the
+   sky, a soft shade fades out within the bar's own height, above the moon. */
+.site-header:not(.is-solid) .route a,
+.site-header:not(.is-solid) .brand {
+  text-shadow:
+    0 0 2px rgb(8 11 16 / 0.9),
+    0 1px 3px rgb(8 11 16 / 0.9),
+    0 0 12px rgb(8 11 16 / 0.7);
 }
 .header-actions {
   display: flex;
@@ -486,28 +618,41 @@ button {
 .mobile-nav[hidden] {
   display: none;
 }
-.mobile-nav ul {
+.mobile-nav ol {
   display: grid;
   gap: 2px;
 }
 .mobile-nav a {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 4px;
-  font: 400 1.15rem var(--font-pixel);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 2px;
+  padding: 12px 4px;
   text-decoration: none;
   border-bottom: 1px solid var(--line);
 }
-.mobile-nav a small {
-  font: 400 0.8125rem var(--font-pixel);
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
+.mobile-nav .wp {
+  grid-row: span 2;
+  width: 9px;
+  height: 9px;
+  background: var(--gold-dim);
+  -webkit-mask: var(--px-diamond-9) center / 100% 100% no-repeat;
+  mask: var(--px-diamond-9) center / 100% 100% no-repeat;
+}
+.mobile-nav a[aria-current='true'] .wp {
+  background: var(--ember-bright);
+}
+.mobile-nav b {
+  font: 600 1.15rem/1.2 var(--font-pixel);
+  color: var(--parchment);
+}
+.mobile-nav small {
+  font: 400 1.1rem/1.1 var(--font-display);
   color: var(--gold-dim);
 }
-@media (min-width: 1100px) {
-  .nav {
+@media (min-width: 1024px) {
+  .route {
     display: block;
   }
   .menu-btn {
@@ -516,6 +661,20 @@ button {
   .mobile-nav {
     display: none !important;
   }
+  .site-header::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 -8px;
+    z-index: -1;
+    background: linear-gradient(rgb(8 11 16 / 0.62), rgb(8 11 16 / 0.5) 60%, rgb(8 11 16 / 0));
+    pointer-events: none;
+    transition: opacity 240ms ease;
+  }
+  .site-header.is-solid::before {
+    opacity: 0;
+  }
+}
+@media (min-width: 1100px) {
   .header-actions .btn--adventure span {
     display: inline;
   }
@@ -593,7 +752,7 @@ dialog.modal[open] {
   color: var(--gold);
 }
 .toast b {
-  font: 600 0.8125rem/1 var(--font-pixel);
+  font: 600 var(--fs-label) / 1 var(--font-pixel);
   letter-spacing: var(--ls-label);
   text-transform: uppercase;
   color: var(--gold);
@@ -618,7 +777,7 @@ dialog.modal[open] {
 .ach-list {
   display: grid;
   gap: 10px;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
   margin-top: 18px;
 }
 .ach {
@@ -697,6 +856,31 @@ html.is-hidden * {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* A quiet text action with a pixel icon: secondary links beside a button. */
+.trail-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 0.95rem/1 var(--font-pixel);
+  color: var(--gold);
+  text-decoration: none;
+  cursor: pointer;
+}
+.trail-link .px-icon {
+  width: 16px;
+  height: 16px;
+}
+.trail-link:hover {
+  color: var(--gold-bright);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
 }
 
 /* Button that reads as an inline link */
