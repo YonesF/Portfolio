@@ -1,4 +1,4 @@
-/** Interactive portfolio sections: skill tree, quest dialog, arsenal, bonfire. */
+/** Interactive places on the journey: quest archive, quest dialog, arsenal, bonfire. */
 import { unlock, wireDialog } from './achievements.ts';
 import { sfx } from './sound.ts';
 import { profile } from '../content/profile.ts';
@@ -37,49 +37,56 @@ function fillLinks(list: HTMLElement, items: Linked[], empty: string): void {
 
 const finePointer = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-// ── Skill tree ─────────────────────────────────────────────────────────────
-export function initSkillTree(): void {
-  const tree = document.querySelector<HTMLElement>('[data-skill-tree]');
-  const panel = document.querySelector<HTMLElement>('[data-inscription]');
-  const data = readJSON<Record<string, { name: string; note: string; branch: string; projects: Linked[] }>>('skill-data');
-  if (!tree || !panel || !data) return;
-  const seen = new Set<string>();
-  let current = '';
-  let hoverTimer = 0;
-
-  const select = (id: string, announce: boolean) => {
-    const d = data[id];
-    if (!d || id === current) return;
-    current = id;
-    tree.querySelectorAll<HTMLButtonElement>('.node').forEach((n) => n.setAttribute('aria-pressed', String(n.dataset.skill === id)));
-    panel.querySelector('[data-ins="branch"]')!.textContent = d.branch;
-    panel.querySelector('[data-ins="name"]')!.textContent = d.name;
-    panel.querySelector('[data-ins="note"]')!.textContent = d.note;
-    fillLinks(panel.querySelector('[data-ins="projects"]')!, d.projects, 'Practised across my coursework and teams.');
-    // A quick rune-glow on the inscription text only; the frame stays put.
-    for (const el of panel.querySelectorAll<HTMLElement>('[data-ins="name"], [data-ins="note"]'))
-      el.animate?.([{ opacity: 0.25, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'steps(3)' });
-    if (announce) sfx('blip');
-    seen.add(id);
-    if (seen.size >= 5) unlock('scholar');
+// ── Quest Archive: plaques choose the quest shown on the wall ───────────────
+export function initQuestArchive(): void {
+  const root = document.querySelector<HTMLElement>('[data-archive]');
+  if (!root) return;
+  const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+  const select = (tab: HTMLButtonElement, focus: boolean) => {
+    if (tab.getAttribute('aria-selected') === 'true') {
+      if (focus) tab.focus();
+      return;
+    }
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      const panel = document.getElementById(t.getAttribute('aria-controls') ?? '');
+      if (panel) panel.hidden = !on;
+    }
+    if (focus) tab.focus();
+    // Keep the chosen plaque in view on the swipeable strip (phones).
+    tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    sfx('select');
   };
+  root.addEventListener('click', (e) => {
+    const tab = (e.target as HTMLElement).closest<HTMLButtonElement>('[role="tab"]');
+    if (tab) select(tab, false);
+  });
+  // Arrow keys move along the plaques (either direction), Home/End jump.
+  root.addEventListener('keydown', (e) => {
+    const i = tabs.indexOf(document.activeElement as HTMLButtonElement);
+    if (i < 0) return;
+    const next = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    select(tabs[(next + tabs.length) % tabs.length], true);
+  });
+}
 
-  tree.addEventListener('click', (e) => {
-    const node = (e.target as HTMLElement).closest<HTMLButtonElement>('.node');
-    if (node?.dataset.skill) select(node.dataset.skill, true);
-  });
-  tree.addEventListener('focusin', (e) => {
-    const node = (e.target as HTMLElement).closest<HTMLButtonElement>('.node');
-    if (node?.dataset.skill) select(node.dataset.skill, false);
-  });
-  tree.addEventListener('pointerover', (e) => {
-    if (!finePointer()) return;
-    const node = (e.target as HTMLElement).closest<HTMLButtonElement>('.node');
-    window.clearTimeout(hoverTimer);
-    if (node?.dataset.skill) hoverTimer = window.setTimeout(() => select(node.dataset.skill!, true), 140);
-  });
-  tree.addEventListener('pointerleave', () => window.clearTimeout(hoverTimer));
-  current = tree.querySelector<HTMLButtonElement>('.node[aria-pressed="true"]')?.dataset.skill ?? '';
+// ── Arsenal disciplines: reading three of them earns the Scholar ────────────
+export function initDisciplines(): void {
+  const list = document.querySelector<HTMLElement>('[data-disciplines]');
+  if (!list) return;
+  const read = new Set<string>();
+  list.querySelectorAll<HTMLDetailsElement>('details[data-disc]').forEach((d) =>
+    d.addEventListener('toggle', () => {
+      if (!d.open) return;
+      sfx('blip');
+      read.add(d.dataset.disc!);
+      if (read.size >= 3) unlock('scholar');
+    }),
+  );
 }
 
 // ── Quest log (case-study dialog) ─────────────────────────────────────────
@@ -149,18 +156,18 @@ export function initQuests(): void {
   });
 }
 
-// ── Arsenal (inventory) ───────────────────────────────────────────────────
+// ── Arsenal tools: one item card for whichever tool is picked ──────────────
 export function initArsenal(): void {
-  const slots = document.querySelector<HTMLElement>('[data-slots]');
+  const tools = document.querySelector<HTMLElement>('[data-tools]');
   const panel = document.querySelector<HTMLElement>('[data-inspect]');
   const data = readJSON<Record<string, { name: string; kind: string; description: string; icon: number; projects: Linked[] }>>('arsenal-data');
-  if (!slots || !panel || !data) return;
+  if (!tools || !panel || !data) return;
   const seen = new Set<string>();
 
   const select = (id: string) => {
     const d = data[id];
     if (!d) return;
-    slots.querySelectorAll<HTMLButtonElement>('.slot').forEach((s) => s.setAttribute('aria-pressed', String(s.dataset.item === id)));
+    tools.querySelectorAll<HTMLButtonElement>('.tool').forEach((t) => t.setAttribute('aria-pressed', String(t.dataset.item === id)));
     panel.querySelector('[data-ins="name"]')!.textContent = d.name;
     panel.querySelector('[data-ins="kind"]')!.textContent = d.kind;
     panel.querySelector('[data-ins="description"]')!.textContent = d.description;
@@ -169,27 +176,14 @@ export function initArsenal(): void {
     seen.add(id);
     if (seen.size >= 5) unlock('quartermaster');
   };
-  slots.addEventListener('click', (e) => {
-    const s = (e.target as HTMLElement).closest<HTMLButtonElement>('.slot');
-    if (s?.dataset.item) {
-      select(s.dataset.item);
-      sfx('select');
-      if (!finePointer() && window.innerWidth < 1000) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
+  tools.addEventListener('click', (e) => {
+    const t = (e.target as HTMLElement).closest<HTMLButtonElement>('.tool');
+    if (!t?.dataset.item) return;
+    select(t.dataset.item);
+    sfx('select');
+    // Stacked layouts: bring the card up beside your thumb if it is off screen.
+    if (!finePointer() && window.innerWidth < 1000) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
-  slots.addEventListener('focusin', (e) => {
-    const s = (e.target as HTMLElement).closest<HTMLButtonElement>('.slot');
-    if (s?.dataset.item) select(s.dataset.item);
-  });
-
-  document.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((tab, _i, tabs) =>
-    tab.addEventListener('click', () => {
-      const kind = tab.dataset.filter!;
-      tabs.forEach((t) => t.setAttribute('aria-pressed', String(t === tab)));
-      slots.querySelectorAll<HTMLElement>('li[data-kind]').forEach((li) => (li.hidden = kind !== 'All' && li.dataset.kind !== kind));
-      sfx('blip');
-    }),
-  );
 
   // The chest holds the CV.
   const chest = document.querySelector<HTMLButtonElement>('[data-chest]');
@@ -227,6 +221,11 @@ export function initBonfire(): void {
 
   const form = document.querySelector<HTMLFormElement>('[data-raven]');
   const error = form?.querySelector<HTMLElement>('[data-raven-error]');
+  // The letter folds out on request; when it does, the pen is in your hand.
+  const letter = form?.closest<HTMLDetailsElement>('details');
+  letter?.addEventListener('toggle', () => {
+    if (letter.open) form?.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
+  });
   form?.addEventListener('submit', (e) => {
     e.preventDefault();
     const data = new FormData(form);
