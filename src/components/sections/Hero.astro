@@ -458,37 +458,113 @@ const bats = [
     margin-top: 10px;
   }
 
-  /* Tavern music toggle */
+  /* Tavern music toggle — matching stepped 3D pixel tablet in its existing dark-stone/gold colors */
   .music-toggle {
-    --b: var(--stone-5);
+    --u: 2px;
+    --mt-bg: rgba(16, 17, 22, 0.85);
+    --mt-top: rgba(46, 47, 60, 0.85);
+    --mt-hi: var(--stone-6);
+    --mt-lip: rgba(8, 9, 13, 0.95);
+    --mt-outline: var(--stone-5);
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    min-height: 40px;
-    margin: var(--px);
-    padding: 6px 14px 6px 10px;
+    min-height: 42px;
+    margin: 0;
+    padding: 6px 16px calc(6px + var(--u) * 2) 12px;
     border: 0;
-    background: rgba(8, 9, 13, 0.6);
+    background-color: var(--mt-bg);
+    background-repeat: no-repeat;
+    background-image:
+      linear-gradient(var(--mt-outline), var(--mt-outline)),
+      linear-gradient(var(--mt-outline), var(--mt-outline)),
+      linear-gradient(var(--mt-outline), var(--mt-outline)),
+      linear-gradient(var(--mt-outline), var(--mt-outline)),
+      linear-gradient(var(--mt-outline), var(--mt-outline)),
+      linear-gradient(var(--mt-outline), var(--mt-outline)),
+      linear-gradient(var(--mt-outline), var(--mt-outline)),
+      linear-gradient(var(--mt-outline), var(--mt-outline)),
+      linear-gradient(var(--mt-hi), var(--mt-hi)),
+      linear-gradient(var(--mt-hi), var(--mt-hi)),
+      linear-gradient(var(--mt-hi), var(--mt-hi)),
+      linear-gradient(var(--mt-hi), var(--mt-hi)),
+      linear-gradient(var(--mt-lip), var(--mt-lip)),
+      linear-gradient(var(--mt-top), var(--mt-top));
+    background-position:
+      left var(--u) top var(--u),
+      right var(--u) top var(--u),
+      left var(--u) bottom var(--u),
+      right var(--u) bottom var(--u),
+      left 0 top 0,
+      left 0 bottom 0,
+      left 0 top 0,
+      right 0 top 0,
+      left calc(var(--u) * 2) top calc(var(--u) * 3),
+      left calc(var(--u) * 2) top calc(var(--u) * 8),
+      right calc(var(--u) * 4) bottom calc(var(--u) * 2),
+      left calc(var(--u) * 2) bottom calc(var(--u) * 3),
+      left var(--u) bottom var(--u),
+      left calc(var(--u) * 2) top var(--u);
+    background-size:
+      var(--u) var(--u),
+      var(--u) var(--u),
+      var(--u) var(--u),
+      var(--u) var(--u),
+      100% var(--u),
+      100% var(--u),
+      var(--u) 100%,
+      var(--u) 100%,
+      var(--u) calc(var(--u) * 4),
+      var(--u) var(--u),
+      calc(var(--u) * 2) var(--u),
+      calc(100% - var(--u) * 4) var(--u),
+      calc(100% - var(--u) * 2) calc(var(--u) * 2),
+      calc(100% - var(--u) * 4) var(--u);
+    clip-path: polygon(
+      calc(var(--u) * 2) 0,
+      calc(100% - var(--u) * 2) 0,
+      calc(100% - var(--u) * 2) var(--u),
+      calc(100% - var(--u)) var(--u),
+      calc(100% - var(--u)) calc(var(--u) * 2),
+      100% calc(var(--u) * 2),
+      100% calc(100% - var(--u) * 2),
+      calc(100% - var(--u)) calc(100% - var(--u) * 2),
+      calc(100% - var(--u)) calc(100% - var(--u)),
+      calc(100% - var(--u) * 2) calc(100% - var(--u)),
+      calc(100% - var(--u) * 2) 100%,
+      calc(var(--u) * 2) 100%,
+      calc(var(--u) * 2) calc(100% - var(--u)),
+      var(--u) calc(100% - var(--u)),
+      var(--u) calc(100% - var(--u) * 2),
+      0 calc(100% - var(--u) * 2),
+      0 calc(var(--u) * 2),
+      var(--u) calc(var(--u) * 2),
+      var(--u) var(--u),
+      calc(var(--u) * 2) var(--u)
+    );
     color: var(--parchment-dim);
     font: 400 0.9rem/1 var(--font-pixel);
     letter-spacing: 0.04em;
-    box-shadow:
-      0 calc(var(--px) * -1) 0 0 var(--b),
-      0 var(--px) 0 0 var(--b),
-      calc(var(--px) * -1) 0 0 0 var(--b),
-      var(--px) 0 0 0 var(--b);
     transition:
+      transform 80ms ease,
       color 150ms ease,
       background-color 150ms ease;
   }
   .music-toggle:hover {
-    --b: var(--gold-dim);
+    --mt-outline: var(--gold-dim);
+    --mt-hi: var(--ash);
     color: var(--parchment);
   }
+  .music-toggle:active {
+    transform: translateY(var(--u));
+  }
   .music-toggle[aria-pressed='true'] {
-    --b: var(--gold-deep);
+    --mt-bg: rgba(42, 28, 16, 0.88);
+    --mt-top: rgba(90, 62, 34, 0.85);
+    --mt-hi: var(--gold);
+    --mt-lip: rgba(20, 12, 7, 0.95);
+    --mt-outline: var(--gold-deep);
     color: var(--gold-bright);
-    background: rgba(42, 28, 16, 0.65);
   }
   .music-toggle :global(.music-icon) {
     width: 18px;
