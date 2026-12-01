@@ -167,7 +167,7 @@ const bats = [
   <div class="wrap hero-inner">
     <div class="hero-copy">
       <h1 class="hero-name" id="hero-name">{profile.name}</h1>
-      <p class="hero-title">{profile.title}<span class="hero-focus"> · {profile.focus.join(' · ')}</span></p>
+      <p class="hero-title">{profile.title}</p>
       <p class="hero-intro">{profile.intro}</p>
       <div class="hero-actions">
         <a class="btn btn--primary" href="#projects">
@@ -433,13 +433,11 @@ const bats = [
     letter-spacing: 0.06em;
     color: var(--gold);
   }
-  .hero-focus {
-    color: var(--parchment-dim);
-  }
   /* A soft dark halo keeps the copy legible over detailed architecture
      without dimming the artwork itself. */
   .hero-intro {
-    max-width: 52ch;
+    max-width: 44ch;
+    text-wrap: balance;
     color: #d5cfc3;
     font-size: 1.125rem;
     text-shadow:
