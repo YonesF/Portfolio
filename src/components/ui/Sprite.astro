@@ -1,0 +1,40 @@
+---
+/**
+ * A prop from the Adventure Mode atlas, drawn crisply at a whole-pixel scale.
+ * Animated props (torches, forge, candles, wisps, crows) step through frames
+ * that sit side by side in the atlas, 1px apart.
+ */
+import { FRAMES } from '../../generated/atlas.ts';
+import { art } from '../../generated/art.ts';
+
+interface Props {
+  /** Frame name without the index, e.g. "torch", "prop.forge", "facade.library". */
+  name: string;
+  /** Number of animation frames (1 = static). */
+  frames?: number;
+  /** CSS length for one art pixel; defaults to the site-wide --px. */
+  scale?: string;
+  /** Duration of one full animation loop. */
+  period?: string;
+  class?: string;
+}
+const { name, frames = 1, scale, period = '0.7s', class: className } = Astro.props;
+const key = FRAMES[name] ? name : `${name}.0`;
+const frame = FRAMES[key];
+if (!frame) throw new Error(`Unknown atlas sprite: ${name}`);
+const [x, y, w, h] = frame;
+const style = [
+  `--sx:${x}`,
+  `--sy:${y}`,
+  `--sw:${w}`,
+  `--sh:${h}`,
+  `--sn:${frames}`,
+  `--sp:${period}`,
+  `--aw:${art.atlas.w}`,
+  `--ah:${art.atlas.h}`,
+  scale ? `--s:${scale}` : '',
+]
+  .filter(Boolean)
+  .join(';');
+---
+<i class:list={['spr', { 'spr--anim': frames > 1 }, className]} style={style} aria-hidden="true"></i>
