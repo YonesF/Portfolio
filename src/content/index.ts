@@ -26,11 +26,10 @@ export function projectsUsingItem(match: readonly string[]): Project[] {
   );
 }
 
+/** The journey's waypoints, in the order a visitor walks them. */
 export const navSections = [
-  { id: 'about', label: 'About', lore: 'The Hall' },
-  { id: 'skills', label: 'Skills', lore: 'The Library' },
-  { id: 'projects', label: 'Projects', lore: 'The Guild' },
-  { id: 'journey', label: 'Experience', lore: 'The Road' },
-  { id: 'arsenal', label: 'Tools', lore: 'The Forge' },
+  { id: 'projects', label: 'Projects', lore: 'The Quest Archive' },
+  { id: 'about', label: 'About', lore: 'The Wanderer’s Chronicle' },
+  { id: 'skills', label: 'Skills', lore: 'The Arsenal' },
   { id: 'contact', label: 'Contact', lore: 'The Bonfire' },
 ] as const;
