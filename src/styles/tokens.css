@@ -49,7 +49,7 @@
   --bg: var(--obsidian);
   --text: var(--parchment);
   --text-muted: #b3adb9;
-  --text-faint: #8f8c99;
+  --text-faint: #9a97a4; /* 5:1 even over the bonfire glow (was #8f8c99, 4.5:1) */
   --accent: var(--gold);
   --focus: var(--ember-bright);
   --line: #2b2c38;
@@ -85,6 +85,12 @@
   --z-adventure: 100;
 }
 
+/* The smallest phones (320–374px) keep 4px more line length per side. */
+@media (max-width: 374px) {
+  :root {
+    --gutter: 16px;
+  }
+}
 @media (min-width: 720px) {
   :root {
     --gutter: 32px;
