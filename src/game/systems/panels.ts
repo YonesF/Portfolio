@@ -68,7 +68,7 @@ function skills(branchId: string): string {
       })
       .join('')}
   </ul>
-  <div class="g-actions">${toPortfolio('#skills', 'Open the skill tree')}</div>`;
+  <div class="g-actions">${toPortfolio('#skills', 'See the disciplines')}</div>`;
 }
 
 const short = (p: Project) => p.title.split(' — ')[0];
@@ -106,7 +106,7 @@ function quests(focus?: string): string {
       )
       .join('')}
   </div>
-  <div class="g-actions">${toPortfolio('#projects', 'Open the quest log')}</div>`;
+  <div class="g-actions">${toPortfolio('#projects', 'Open the quest archive')}</div>`;
 }
 
 function journeyEntry(id: string): string {
@@ -164,7 +164,7 @@ function contact(): string {
     ${profile.socials.map((s) => ext(s.href, s.label, s.icon === 'github' ? 'code' : 'linkedin')).join('')}
     ${profile.cv ? `<a class="btn btn--sm btn--primary" href="${profile.cv}" download>${icon('scroll')} Download CV</a>` : ''}
   </div>
-  <div class="g-actions">${toPortfolio('#contact', 'Open the contact form')}</div>`;
+  <div class="g-actions">${toPortfolio('#contact', 'Go to the bonfire')}</div>`;
 }
 
 function loot(id: string): string {
