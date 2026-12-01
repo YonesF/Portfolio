@@ -25,7 +25,7 @@ const subtitle = (p: Project) => p.title.split(' — ').slice(1).join(' — ');
     <div class="archive" data-archive>
       <div class="archive-menu">
         <LocationTitle id="projects-title" plain="Projects" name="The Quest Archive">
-          Nine quests, from an award-winning web-GIS to a live commercial product.
+          Ten quests from newest to oldest — from Kartverket’s AI advisor back to a national aviation database.
         </LocationTitle>
         <div class="plaques" role="tablist" aria-label="Projects" aria-orientation="vertical">
           {all.map((p, i) => (
@@ -227,11 +227,6 @@ const subtitle = (p: Project) => p.title.split(' — ').slice(1).join(' — ');
   .plaque-seal--live {
     background-position-x: 100%;
   }
-  /* The featured quests stand a little apart from the rest. */
-  .plaque--main + .plaque--quest,
-  .plaque--quest + .plaque--side {
-    margin-top: 10px;
-  }
 
   /* ── The vision: one quest at a time ──────────────────────────────── */
   .vision {
@@ -389,11 +384,6 @@ const subtitle = (p: Project) => p.title.split(' — ').slice(1).join(' — ');
     }
     .plaque-num {
       min-width: 1.8em;
-    }
-    .plaque--main + .plaque--quest,
-    .plaque--quest + .plaque--side {
-      margin-top: 0;
-      margin-left: 10px;
     }
     .plaque[aria-selected='true']::before {
       left: 50%;
