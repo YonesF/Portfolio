@@ -1,6 +1,11 @@
 ---
+/**
+ * The Bonfire: the end of the road. One thing to read (the address), one
+ * line of other ways to reach me, and a letter you can write if you want to.
+ */
 import Icon from '../ui/Icon.astro';
-import SectionHead from '../ui/SectionHead.astro';
+import Sprite from '../ui/Sprite.astro';
+import LocationTitle from '../ui/LocationTitle.astro';
 import { profile } from '../../content/index.ts';
 
 const sparks = Array.from({ length: 12 }, (_, i) => ({
@@ -11,12 +16,17 @@ const sparks = Array.from({ length: 12 }, (_, i) => ({
 ---
 <section class="section bonfire-sec" id="contact" aria-labelledby="contact-title" data-section="contact" data-ambient>
   <div class="camp-bg" aria-hidden="true"></div>
-  <div class="wrap">
-    <SectionHead chapter="VII" lore="The Bonfire" title="Let's talk" id="contact-title">
+  <div class="wrap camp">
+    <LocationTitle id="contact-title" plain="Contact" name="The Bonfire" align="center">
       Rest here a while. Whether it is a role, a project or a question — reach out and start a conversation.
-    </SectionHead>
+    </LocationTitle>
 
-    <div class="camp">
+    <div class="clearing">
+      <div class="deadtree" aria-hidden="true">
+        <Sprite name="prop.deadtree" />
+        <Sprite name="prop.crow" frames={2} period="1.8s" class="crow crow--a" />
+        <Sprite name="prop.crow" frames={2} period="2.3s" class="crow crow--b" />
+      </div>
       <div class="campfire">
         <div class="fire-glow" aria-hidden="true"></div>
         <div class="fire-row">
@@ -30,31 +40,33 @@ const sparks = Array.from({ length: 12 }, (_, i) => ({
         </div>
         <p class="fire-hint" data-bonfire-hint>Touch the flame to kindle it.</p>
       </div>
+      <Sprite name="prop.lamppost" class="lamppost" />
+    </div>
 
-      <div class="contact frame frame--ember">
-        <p class="contact-label">Send word by raven — or simply email</p>
-        <a class="contact-mail" href={`mailto:${profile.email}`}>{profile.email}</a>
-        <ul class="contact-list" role="list">
-          {profile.phone && (
-            <li><a href={profile.phone.href}><Icon name="phone" /><span>{profile.phone.display}</span></a></li>
-          )}
-          {profile.socials.map((s) => (
-            <li>
-              <a href={s.href} target="_blank" rel="noopener noreferrer">
-                <Icon name={s.icon === 'github' ? 'code' : 'linkedin'} />
-                <span>{s.label}<small>{s.handle}</small></span>
-                <span class="sr-only">(opens in a new tab)</span>
-              </a>
-            </li>
-          ))}
-          {profile.cv && (
-            <li><a href={profile.cv} download><Icon name="scroll" /><span>Download CV<small>PDF</small></span></a></li>
-          )}
-          <li class="contact-place"><Icon name="pin" /><span>{profile.location}</span></li>
-        </ul>
+    <div class="word">
+      <a class="contact-mail" href={`mailto:${profile.email}`}>{profile.email}</a>
+      <ul class="contact-links" role="list">
+        {profile.phone && (
+          <li><a href={profile.phone.href}><Icon name="phone" />{profile.phone.display}</a></li>
+        )}
+        {profile.socials.map((s) => (
+          <li>
+            <a href={s.href} target="_blank" rel="noopener noreferrer">
+              <Icon name={s.icon === 'github' ? 'code' : 'linkedin'} />{s.label}
+              {s.handle && <small>{s.handle}</small>}
+              <span class="sr-only">(opens in a new tab)</span>
+            </a>
+          </li>
+        ))}
+        {profile.cv && (
+          <li><a href={profile.cv} download><Icon name="scroll" />Download CV<small>PDF</small></a></li>
+        )}
+      </ul>
+      <p class="contact-place"><Icon name="pin" />{profile.location}</p>
 
+      <details class="raven-wrap">
+        <summary class="btn btn--ember btn--sm"><Icon name="mail" /> Write a message</summary>
         <form class="raven" data-raven novalidate>
-          <p class="raven-title">Write a message</p>
           <div class="field">
             <label for="raven-name">Your name</label>
             <input id="raven-name" name="name" autocomplete="name" required maxlength="80" />
@@ -64,12 +76,12 @@ const sparks = Array.from({ length: 12 }, (_, i) => ({
             <textarea id="raven-msg" name="message" rows="4" required maxlength="2000"></textarea>
           </div>
           <div class="raven-foot">
-            <button type="submit" class="btn btn--ember btn--sm"><Icon name="mail" /> Compose email</button>
+            <button type="submit" class="btn btn--primary btn--sm"><Icon name="mail" /> Compose email</button>
             <p class="raven-note" id="raven-note">Opens your email app with the message filled in. Nothing is sent from this site.</p>
           </div>
           <p class="raven-error" role="alert" data-raven-error hidden>Please add your name and a message.</p>
         </form>
-      </div>
+      </details>
     </div>
   </div>
 </section>
@@ -78,31 +90,64 @@ const sparks = Array.from({ length: 12 }, (_, i) => ({
   .bonfire-sec {
     position: relative;
     overflow: hidden;
+    padding-block: clamp(64px, 8vw, 104px) clamp(56px, 7vw, 96px);
     background:
-      radial-gradient(60% 50% at 30% 72%, rgba(232, 139, 66, 0.16), transparent 70%),
-      linear-gradient(var(--abyss), #0c0b10 70%, #0a0806);
+      radial-gradient(50% 42% at 50% 48%, rgba(232, 139, 66, 0.16), transparent 70%),
+      linear-gradient(var(--abyss), #0c0b10 60%, #0a0806);
   }
+  /* The castle you walked through, far behind you now. */
   .camp-bg {
     position: absolute;
-    inset: auto 0 0;
+    inset: 0 0 auto;
     height: calc(270 * var(--px));
     background-image: var(--art-far-lights), var(--art-far);
     background-repeat: repeat-x;
     background-size: calc(960 * var(--px)) 100%;
     background-position: calc(50% - 300 * var(--px)) 0;
     image-rendering: pixelated;
-    opacity: 0.32;
+    opacity: 0.26;
     z-index: -1;
-    mask-image: linear-gradient(transparent, #000 35%, #000 75%, transparent);
+    -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+    mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
   }
   .camp {
     display: grid;
-    gap: clamp(24px, 4vw, 56px);
-    align-items: center;
+    justify-items: center;
+    gap: clamp(24px, 3.4vw, 40px);
+    text-align: center;
   }
-  @media (min-width: 960px) {
-    .camp {
-      grid-template-columns: 1fr 1.1fr;
+
+  /* ── The clearing: tree, fire, lamp ───────────────────────────────── */
+  .clearing {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: clamp(24px, 6vw, 96px);
+    width: 100%;
+  }
+  .deadtree {
+    position: relative;
+    opacity: 0.8;
+  }
+  .deadtree :global(.crow) {
+    position: absolute;
+  }
+  .deadtree :global(.crow--a) {
+    left: calc(var(--px) * 6);
+    top: calc(var(--px) * 13);
+  }
+  .deadtree :global(.crow--b) {
+    right: calc(var(--px) * 2);
+    top: calc(var(--px) * 7);
+    scale: -1 1;
+  }
+  .clearing :global(.lamppost) {
+    opacity: 0.75;
+  }
+  @media (max-width: 719px) {
+    .deadtree,
+    .clearing :global(.lamppost) {
+      display: none;
     }
   }
 
@@ -112,8 +157,8 @@ const sparks = Array.from({ length: 12 }, (_, i) => ({
     display: grid;
     justify-items: center;
     align-content: end;
-    min-height: calc(60 * var(--s) + 60px);
-    padding-bottom: 40px;
+    min-height: calc(46 * var(--s) + 40px);
+    padding-bottom: 34px;
   }
   @media (min-width: 960px) {
     .campfire {
@@ -145,7 +190,7 @@ const sparks = Array.from({ length: 12 }, (_, i) => ({
     width: calc(150 * var(--s));
     height: calc(110 * var(--s));
     transform: translateX(-50%);
-    background: radial-gradient(closest-side, rgba(246, 180, 98, 0.32), rgba(232, 139, 66, 0.14) 45%, transparent 75%);
+    background: radial-gradient(closest-side, rgba(246, 180, 98, 0.3), rgba(232, 139, 66, 0.12) 45%, transparent 75%);
     animation: fire-glow 2.2s steps(4) infinite alternate;
     pointer-events: none;
   }
@@ -205,7 +250,7 @@ const sparks = Array.from({ length: 12 }, (_, i) => ({
   .sparks i {
     position: absolute;
     left: calc(50% + var(--x) * 1px);
-    bottom: calc(40px + 24 * var(--s));
+    bottom: calc(34px + 24 * var(--s));
     margin-left: calc(12 * var(--s));
     width: var(--s);
     height: var(--s);
@@ -232,84 +277,101 @@ const sparks = Array.from({ length: 12 }, (_, i) => ({
     bottom: 0;
     font: 400 var(--fs-label) var(--font-pixel);
     color: var(--text-faint);
+    white-space: nowrap;
   }
 
-  .contact {
+  /* ── The word: address, other paths, a letter ─────────────────────── */
+  .word {
     display: grid;
+    justify-items: center;
     gap: 18px;
-    padding: clamp(8px, 2vw, 22px);
-  }
-  .contact-label {
-    font: 600 var(--fs-label) / 1.3 var(--font-pixel);
-    letter-spacing: 0.03em;
-    color: var(--ember-bright);
   }
   /* The address is the one thing a visitor must read exactly: a clear pixel
      face rather than blackletter, where letters like m, n and u blur together. */
   .contact-mail {
-    font: 600 clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem) / 1.15 var(--font-pixel);
+    font: 600 clamp(1.6rem, 1.05rem + 2.2vw, 2.75rem) / 1.15 var(--font-pixel);
     letter-spacing: 0.01em;
     color: var(--parchment);
     text-decoration: none;
     overflow-wrap: anywhere;
+    text-shadow: 0 0 24px rgba(232, 139, 66, 0.25);
     transition: color 160ms ease;
   }
   .contact-mail:hover {
     color: var(--ember-bright);
     text-decoration: underline;
     text-decoration-thickness: var(--px);
-    text-underline-offset: 6px;
+    text-underline-offset: 8px;
   }
-  .contact-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-    gap: 8px;
+  .contact-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 26px;
     padding: 0;
   }
-  .contact-list a,
-  .contact-place {
-    display: flex;
+  .contact-links a {
+    display: inline-flex;
     align-items: center;
-    gap: 12px;
-    min-height: 52px;
-    padding: 8px 12px;
-    background: rgba(8, 9, 13, 0.6);
-    box-shadow: inset 0 0 0 1px #3a2a20;
+    gap: 10px;
+    min-height: 44px;
+    color: var(--parchment-dim);
     text-decoration: none;
-    transition:
-      box-shadow 140ms ease,
-      background-color 140ms ease;
+    font-size: 1.0625rem;
+    transition: color 140ms ease;
   }
-  .contact-list a:hover {
-    background: rgba(42, 23, 16, 0.8);
-    box-shadow: inset 0 0 0 1px var(--ember-deep);
+  .contact-links a:hover {
+    color: var(--parchment);
   }
-  .contact-list :global(.px-icon) {
+  .contact-links a:hover :global(.px-icon) {
+    color: var(--ember-bright);
+  }
+  .contact-links :global(.px-icon) {
     width: 20px;
     height: 20px;
     color: var(--ember);
   }
-  .contact-list small {
-    display: block;
+  .contact-links small {
     font-size: var(--fs-meta);
-    line-height: 1.35;
     color: var(--text-faint);
   }
   .contact-place {
-    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-faint);
+    font-size: var(--fs-meta);
+  }
+  .contact-place :global(.px-icon) {
+    width: 16px;
+    height: 16px;
+    color: var(--gold-dim);
   }
 
+  .raven-wrap {
+    display: grid;
+    justify-items: center;
+    width: min(560px, 100%);
+    margin-top: 10px;
+  }
+  .raven-wrap > summary {
+    list-style: none;
+  }
+  .raven-wrap > summary::-webkit-details-marker {
+    display: none;
+  }
+  .raven-wrap[open] > summary {
+    --b: var(--ember);
+  }
   .raven {
     display: grid;
     gap: 12px;
-    padding-top: 18px;
-    border-top: 1px solid #3a2a20;
-  }
-  .raven-title {
-    font: 600 var(--fs-label) / 1.2 var(--font-pixel);
-    letter-spacing: var(--ls-label);
-    text-transform: uppercase;
-    color: var(--gold);
+    width: 100%;
+    margin-top: 18px;
+    padding: 18px;
+    text-align: left;
+    background: rgba(8, 9, 13, 0.6);
+    box-shadow: inset 0 0 0 1px #3a2a20;
   }
   .field {
     display: grid;
