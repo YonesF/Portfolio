@@ -12,14 +12,18 @@ const CLASH_FILES = ['clash-1.mp3', 'clash-2.mp3', 'clash-3.mp3', 'clash-4.mp3']
 const SLASH_FILES = ['slash-1.mp3', 'slash-2.mp3'] as const;
 
 export interface DuelAudio {
-  /** Try unlocking WebAudio (call inside user gestures when browser suspends autoplay). */
-  unlock: () => boolean;
+  /** Try unlocking WebAudio (call synchronously inside user gestures). */
+  unlock: () => Promise<boolean>;
+  /** Resolve true if WebAudio is actively running (or resumes within timeoutMs), false if autoplay-blocked. */
+  probeAutoplay: (timeoutMs?: number) => Promise<boolean>;
   /** True when the WebAudio context is actively running and unmuted. */
   isActive: () => boolean;
   /** True when the user has not explicitly muted sound. */
   isAllowed: () => boolean;
   /** Toggle mute state cleanly (persisted in localStorage). */
   toggleMute: () => boolean;
+  /** Subtle metallic blade-draw cue played when entering the duel from the standoff gate. */
+  playUnsheathe: () => void;
   playDash: () => void;
   playSlash: (tint: 'gold' | 'violet') => void;
   playClash: (power: number, tint: 'gold' | 'violet' | 'grand') => void;
@@ -34,56 +38,86 @@ export function createDuelAudio(audioBase: string, onStateChange?: () => void): 
   let noiseBuf: AudioBuffer | null = null;
   const clashBufs: Array<AudioBuffer | null> = CLASH_FILES.map(() => null);
   const slashBufs: Array<AudioBuffer | null> = SLASH_FILES.map(() => null);
+  const rawClash: Array<ArrayBuffer | null> = CLASH_FILES.map(() => null);
+  const rawSlash: Array<ArrayBuffer | null> = SLASH_FILES.map(() => null);
 
   // On by default — only muted if the visitor explicitly switched sound off
   let muted = store.get('sound') === 'off';
   let closed = false;
-  let buffersLoading = false;
+  let fetchingStarted = false;
   let clashIdx = 0;
   let slashIdx = 0;
 
   const base = audioBase.endsWith('/') ? audioBase : `${audioBase}/`;
 
-  const loadSample = async (c: AudioContext, file: string): Promise<AudioBuffer | null> => {
+  const decodeInto = async (
+    c: AudioContext,
+    raw: ArrayBuffer,
+    target: Array<AudioBuffer | null>,
+    index: number,
+  ): Promise<void> => {
+    if (closed || target[index]) return;
     try {
-      const res = await fetch(`${base}${file}`);
-      if (!res.ok) return null;
-      const arr = await res.arrayBuffer();
-      if (closed) return null;
-      return await c.decodeAudioData(arr);
+      // Slice a copy because decodeAudioData detaches the passed ArrayBuffer
+      const decoded = await c.decodeAudioData(raw.slice(0));
+      if (!closed) target[index] = decoded;
     } catch {
-      return null;
+      // Some Safari builds refuse decodeAudioData while suspended; retry after unlock
     }
   };
 
-  const preloadSamples = (c: AudioContext) => {
-    if (buffersLoading) return;
-    buffersLoading = true;
-    CLASH_FILES.forEach((f, i) => {
-      void loadSample(c, f).then((buf) => {
-        clashBufs[i] = buf;
-      });
+  const retryPendingDecodes = () => {
+    if (!ctx || closed) return;
+    const c = ctx;
+    rawClash.forEach((raw, i) => {
+      if (raw && !clashBufs[i]) void decodeInto(c, raw, clashBufs, i);
     });
-    SLASH_FILES.forEach((f, i) => {
-      void loadSample(c, f).then((buf) => {
-        slashBufs[i] = buf;
-      });
+    rawSlash.forEach((raw, i) => {
+      if (raw && !slashBufs[i]) void decodeInto(c, raw, slashBufs, i);
     });
   };
 
-  const ensure = (): boolean => {
-    if (closed || muted) return false;
-    if (ctx) {
-      if (ctx.state === 'suspended') {
-        void ctx.resume().then(() => onStateChange?.()).catch(() => {});
+  const preloadSamples = () => {
+    if (fetchingStarted) {
+      retryPendingDecodes();
+      return;
+    }
+    fetchingStarted = true;
+    const fetchOne = async (
+      file: string,
+      rawStore: Array<ArrayBuffer | null>,
+      bufStore: Array<AudioBuffer | null>,
+      idx: number,
+    ) => {
+      try {
+        const res = await fetch(`${base}${file}`);
+        if (!res.ok || closed) return;
+        const arr = await res.arrayBuffer();
+        if (closed) return;
+        rawStore[idx] = arr;
+        if (ctx) void decodeInto(ctx, arr, bufStore, idx);
+      } catch {
+        // Ignore network errors — procedural fallback still handles playback
       }
-      return ctx.state === 'running';
+    };
+    CLASH_FILES.forEach((f, i) => void fetchOne(f, rawClash, clashBufs, i));
+    SLASH_FILES.forEach((f, i) => void fetchOne(f, rawSlash, slashBufs, i));
+  };
+
+  const ensureContext = (): AudioContext | null => {
+    if (closed || muted) return null;
+    if (ctx) {
+      preloadSamples();
+      return ctx;
     }
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AC) return false;
+    if (!AC) return null;
     try {
       ctx = new AC();
-      ctx.addEventListener('statechange', () => onStateChange?.());
+      ctx.addEventListener('statechange', () => {
+        if (ctx?.state === 'running') retryPendingDecodes();
+        onStateChange?.();
+      });
 
       // Soft master gain -> gentle dynamics compressor -> speakers (never clips or blasts)
       master = ctx.createGain();
@@ -106,15 +140,29 @@ export function createDuelAudio(audioBase: string, onStateChange?: () => void): 
       for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
 
       // Start fetching & decoding the 6 real steel MP3s right away (~61 KB total)
-      preloadSamples(ctx);
-
-      if (ctx.state === 'suspended') {
-        void ctx.resume().then(() => onStateChange?.()).catch(() => {});
-      }
-      return ctx.state === 'running';
+      preloadSamples();
+      return ctx;
     } catch {
-      return false;
+      return null;
     }
+  };
+
+  const unlockNow = async (): Promise<boolean> => {
+    const c = ensureContext();
+    if (!c) return false;
+    if (c.state === 'suspended') {
+      try {
+        await c.resume();
+      } catch {
+        // Autoplay still blocked until a user gesture occurs
+      }
+    }
+    if (c.state === 'running') {
+      retryPendingDecodes();
+      onStateChange?.();
+      return true;
+    }
+    return false;
   };
 
   const canPlay = (): boolean => !closed && !muted && ctx !== null && master !== null && ctx.state === 'running';
@@ -192,27 +240,65 @@ export function createDuelAudio(audioBase: string, onStateChange?: () => void): 
     return null;
   };
 
-  // Start immediately when allowed (on by default)
-  if (!muted) ensure();
+  // Start context + preload the 6 MP3 files immediately when allowed (on by default)
+  if (!muted) ensureContext();
 
   // If browser autoplay policy suspends WebAudio on initial cold navigation,
-  // auto-unlock cleanly on the very first pointer or key gesture anywhere.
+  // auto-unlock cleanly on the very first pointer, touch, click, or key gesture anywhere.
+  const removeGestureListeners = () => {
+    window.removeEventListener('pointerdown', onAnyGesture, true);
+    window.removeEventListener('touchstart', onAnyGesture, true);
+    window.removeEventListener('click', onAnyGesture, true);
+    window.removeEventListener('keydown', onAnyGesture, true);
+  };
   const onAnyGesture = () => {
     if (closed || muted) return;
-    if (ensure()) {
-      window.removeEventListener('pointerdown', onAnyGesture, true);
-      window.removeEventListener('keydown', onAnyGesture, true);
-    }
+    void unlockNow().then((ok) => {
+      if (ok) removeGestureListeners();
+    });
   };
   if (!muted && !canPlay()) {
     window.addEventListener('pointerdown', onAnyGesture, true);
+    window.addEventListener('touchstart', onAnyGesture, true);
+    window.addEventListener('click', onAnyGesture, true);
     window.addEventListener('keydown', onAnyGesture, true);
   }
 
   return {
     unlock: () => {
-      if (muted || closed) return false;
-      return ensure();
+      if (muted || closed) return Promise.resolve(false);
+      return unlockNow();
+    },
+
+    probeAutoplay: (timeoutMs = 110) => {
+      if (closed || muted) return Promise.resolve(true);
+      const c = ensureContext();
+      if (!c) return Promise.resolve(true);
+      if (c.state === 'running') return Promise.resolve(true);
+
+      return new Promise<boolean>((resolve) => {
+        let settled = false;
+        const done = (ok: boolean) => {
+          if (settled) return;
+          settled = true;
+          c.removeEventListener('statechange', onState);
+          window.clearTimeout(timer);
+          if (ok) {
+            retryPendingDecodes();
+            removeGestureListeners();
+            onStateChange?.();
+          }
+          resolve(ok);
+        };
+        const onState = () => {
+          if (c.state === 'running') done(true);
+        };
+        c.addEventListener('statechange', onState);
+        const timer = window.setTimeout(() => done(c.state === 'running'), timeoutMs);
+        void c.resume().then(() => {
+          if (c.state === 'running') done(true);
+        }).catch(() => done(false));
+      });
     },
 
     isActive: () => canPlay(),
@@ -227,13 +313,24 @@ export function createDuelAudio(audioBase: string, onStateChange?: () => void): 
           master.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.02);
         }
       } else {
-        ensure();
+        void unlockNow();
         if (master && ctx) {
           master.gain.setTargetAtTime(MASTER_LEVEL, ctx.currentTime, 0.02);
         }
       }
       onStateChange?.();
       return !muted;
+    },
+
+    playUnsheathe: () => {
+      if (!canPlay()) return;
+      const buf = pickLoaded(slashBufs, 1);
+      if (buf) {
+        playBuffer(buf, 0.34, 1.24, 0);
+      } else {
+        noise(0.14, 0.14, 'bandpass', 3200, 0, 5200, 3.2, 0.008);
+      }
+      tone(1980, 0.14, 'sine', 0.032, 0.01, 2640, 0.008);
     },
 
     playDash: () => {
@@ -271,6 +368,10 @@ export function createDuelAudio(audioBase: string, onStateChange?: () => void): 
           const vol = Math.min(0.82, 0.62 + power * 0.14);
           playBuffer(primary, vol, baseRate);
         }
+      } else {
+        // Fallback metallic spark if MP3 is still streaming on a very slow connection
+        noise(0.16, 0.24, 'bandpass', isGrand ? 3600 : 2900, 0, 1800, 4.0, 0.002);
+        tone(isGrand ? 2480 : 2120, 0.26, 'sine', 0.07, 0.002, isGrand ? 2360 : 2040, 0.002);
       }
     },
 
@@ -303,8 +404,7 @@ export function createDuelAudio(audioBase: string, onStateChange?: () => void): 
     fadeOutAndClose: (ms = 220) => {
       if (closed) return;
       closed = true;
-      window.removeEventListener('pointerdown', onAnyGesture, true);
-      window.removeEventListener('keydown', onAnyGesture, true);
+      removeGestureListeners();
       if (!ctx || !master) return;
       const c = ctx;
       const sec = Math.max(0.05, ms / 1000);
