@@ -63,6 +63,15 @@ export function setSound(on: boolean): void {
   listeners.forEach((fn) => fn(on));
 }
 
+/** Unlock the shared site AudioContext inside a user gesture when sound is enabled. */
+export function unlockSound(): void {
+  if (!soundEnabled()) return;
+  const c = ensure();
+  if (c && c.state === 'suspended') {
+    void c.resume().catch(() => {});
+  }
+}
+
 export function onSoundChange(fn: (on: boolean) => void): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);
