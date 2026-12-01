@@ -1,0 +1,425 @@
+---
+/**
+ * The Quest Archive: a candlelit hall where one quest is shown at a time.
+ * Plaques on the left list every project; the chosen one hangs as a painting
+ * between two torches with a single line of summary. The full report is one
+ * click deeper (CaseDialog).
+ */
+import Icon from '../ui/Icon.astro';
+import Sprite from '../ui/Sprite.astro';
+import LocationTitle from '../ui/LocationTitle.astro';
+import CaseDialog from './CaseDialog.astro';
+import { projects } from '../../content/index.ts';
+import type { Project } from '../../content/index.ts';
+
+const all: readonly Project[] = projects;
+const roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+const numeral = (i: number) => roman[i] ?? String(i + 1);
+const short = (p: Project) => p.title.split(' — ')[0];
+const subtitle = (p: Project) => p.title.split(' — ').slice(1).join(' — ');
+---
+<section class="section section--stone archive-sec" id="projects" aria-labelledby="projects-title" data-section="projects">
+  <div class="hall-light" aria-hidden="true"></div>
+  <div class="hall-banners" aria-hidden="true"><i></i><i></i></div>
+  <div class="wrap">
+    <div class="archive" data-archive>
+      <div class="archive-menu">
+        <LocationTitle id="projects-title" plain="Projects" name="The Quest Archive">
+          Nine quests, from an award-winning web-GIS to a live commercial product.
+        </LocationTitle>
+        <div class="plaques" role="tablist" aria-label="Projects" aria-orientation="vertical">
+          {all.map((p, i) => (
+            <button
+              type="button"
+              role="tab"
+              class:list={['plaque', `plaque--${p.tier}`]}
+              id={`plaque-${p.id}`}
+              aria-selected={i === 0 ? 'true' : 'false'}
+              aria-controls={`vision-${p.id}`}
+              tabindex={i === 0 ? 0 : -1}
+              data-plaque={p.id}
+            >
+              <span class="plaque-num" aria-hidden="true">{numeral(i)}</span>
+              <span class="plaque-name">{short(p)}</span>
+              {p.badge ? (
+                <span class:list={['plaque-seal', `plaque-seal--${p.badge.toLowerCase()}`]} title={p.badge}><span class="sr-only">, {p.badge}</span></span>
+              ) : <span aria-hidden="true"></span>}
+              <span class="plaque-year">{p.year}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="visions">
+        {all.map((p, i) => (
+          <article class="vision" id={`vision-${p.id}`} role="tabpanel" aria-labelledby={`plaque-${p.id}`} tabindex="0" hidden={i !== 0}>
+            <div class="vision-wall">
+              <span class="torch torch--l"><Sprite name="torch" frames={4} period="0.56s" /></span>
+              <button type="button" class="vision-painting frame frame--gold" data-case={p.id} aria-label={`Open the full story of ${short(p)}`}>
+                <img src={p.image.src} alt={p.image.alt} width={p.image.width} height={p.image.height} loading="lazy" decoding="async" />
+              </button>
+              <span class="torch torch--r"><Sprite name="torch" frames={4} period="0.62s" /></span>
+            </div>
+            <div class="vision-text">
+              <p class="vision-meta">
+                <span>{p.year}</span>
+                <span class="vision-cat">{p.category}</span>
+              </p>
+              <h3 class="vision-title">
+                <span class="vt-name">{short(p)}</span>
+                {subtitle(p) && <><span class="sr-only"> — </span><span class="vt-sub">{subtitle(p)}</span></>}
+              </h3>
+              <p class="vision-summary">{p.summary}</p>
+              <div class="vision-actions">
+                <button type="button" class="btn btn--primary" data-case={p.id}>Read the full story <Icon name="arrow" /></button>
+                {p.links.github && <a class="trail-link" href={p.links.github} target="_blank" rel="noopener noreferrer"><Icon name="code" />GitHub<span class="sr-only"> (opens in a new tab)</span></a>}
+                {p.links.live && <a class="trail-link" href={p.links.live} target="_blank" rel="noopener noreferrer"><Icon name="external" />Live site<span class="sr-only"> (opens in a new tab)</span></a>}
+                {p.links.demo && <a class="trail-link" href={p.links.demo} target="_blank" rel="noopener noreferrer"><Icon name="external" />Live demo<span class="sr-only"> (opens in a new tab)</span></a>}
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </div>
+  <CaseDialog />
+</section>
+
+<style>
+  .archive-sec {
+    padding-block: clamp(64px, 8vw, 104px) clamp(56px, 7vw, 96px);
+  }
+  /* Warm torchlight pooling around the painting; the hall stays dark. */
+  .hall-light {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(42% 46% at 64% 56%, rgba(232, 139, 66, 0.11), transparent 72%);
+    animation: hall-flicker 3.4s steps(3) infinite;
+  }
+  @keyframes hall-flicker {
+    50% {
+      opacity: 0.82;
+    }
+  }
+  /* Banners of the order, swaying above the hall on wide screens. */
+  .hall-banners {
+    display: none;
+  }
+  @media (min-width: 1280px) {
+    .hall-banners {
+      display: block;
+    }
+    .hall-banners i {
+      position: absolute;
+      top: 0;
+      width: calc(14 * var(--px));
+      height: calc(40 * var(--px));
+      background: var(--art-banner) 0 0 / calc(28 * var(--px)) 100% no-repeat;
+      image-rendering: pixelated;
+      animation: banner-sway 3.2s steps(1) infinite;
+    }
+    .hall-banners i:first-child {
+      left: max(24px, calc(50% - var(--max) / 2 - 64px));
+    }
+    .hall-banners i:last-child {
+      right: max(24px, calc(50% - var(--max) / 2 - 64px));
+      animation-delay: -1.6s;
+    }
+  }
+  @keyframes banner-sway {
+    50% {
+      background-position-x: calc(-14 * var(--px));
+    }
+  }
+
+  /* A level-select screen: the place's name and the list of quests on the
+     left, the chosen quest on the wall to the right. */
+  .archive {
+    display: grid;
+    gap: clamp(28px, 4vw, 56px);
+  }
+  @media (min-width: 900px) {
+    .archive {
+      grid-template-columns: minmax(270px, 350px) minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+  .archive-menu {
+    display: grid;
+    gap: clamp(24px, 3vw, 36px);
+    align-content: start;
+  }
+
+  /* ── Plaques: the list of every quest ─────────────────────────────── */
+  .plaques {
+    display: grid;
+    gap: 6px;
+  }
+  .plaque {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.4em minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 4px 10px;
+    min-height: 52px;
+    padding: 8px 14px 8px 10px;
+    border: 0;
+    background: rgba(13, 14, 20, 0.72);
+    box-shadow: inset 0 0 0 1px var(--stone-4);
+    color: var(--text-muted);
+    text-align: left;
+    transition:
+      background-color 140ms ease,
+      box-shadow 140ms ease,
+      color 140ms ease;
+  }
+  .plaque:hover {
+    color: var(--parchment);
+    background: rgba(27, 28, 36, 0.9);
+  }
+  .plaque[aria-selected='true'] {
+    color: var(--parchment);
+    background: linear-gradient(90deg, rgba(232, 139, 66, 0.14), rgba(27, 28, 36, 0.92) 55%);
+    box-shadow:
+      inset 0 0 0 var(--px) var(--gold-dim),
+      0 0 22px rgba(232, 139, 66, 0.12);
+  }
+  /* A small ember marks the quest you are looking at. */
+  .plaque[aria-selected='true']::before {
+    content: '';
+    position: absolute;
+    left: calc(var(--px) * -3);
+    top: 50%;
+    width: 9px;
+    height: 9px;
+    translate: 0 -50%;
+    background: var(--ember-bright);
+    -webkit-mask: var(--px-diamond-9) center / 100% 100% no-repeat;
+    mask: var(--px-diamond-9) center / 100% 100% no-repeat;
+    filter: drop-shadow(0 0 4px var(--ember));
+  }
+  /* Pixel numerals: in blackletter "III" reads as "JJJ". */
+  .plaque-num {
+    font: 600 var(--fs-label) / 1 var(--font-pixel);
+    letter-spacing: 0.04em;
+    color: var(--gold-dim);
+    text-align: center;
+  }
+  .plaque[aria-selected='true'] .plaque-num {
+    color: var(--gold-bright);
+  }
+  .plaque-name {
+    font: 600 1.02rem/1.25 var(--font-pixel);
+  }
+  .plaque-year {
+    font-size: var(--fs-meta);
+    color: var(--text-faint);
+  }
+  /* The honour's wax seal, pressed into the plaque. */
+  .plaque-seal {
+    width: 26px;
+    height: 26px;
+    background: var(--art-seals) 0 0 / 200% 100% no-repeat;
+    image-rendering: pixelated;
+  }
+  .plaque-seal--live {
+    background-position-x: 100%;
+  }
+  /* The featured quests stand a little apart from the rest. */
+  .plaque--main + .plaque--quest,
+  .plaque--quest + .plaque--side {
+    margin-top: 10px;
+  }
+
+  /* ── The vision: one quest at a time ──────────────────────────────── */
+  .vision {
+    display: grid;
+    gap: clamp(20px, 2.6vw, 30px);
+    outline-offset: 6px;
+  }
+  .vision[hidden] {
+    display: none;
+  }
+  :global(html:not(.js)) .vision[hidden] {
+    display: grid;
+  }
+  .vision-wall {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: clamp(10px, 2vw, 26px);
+  }
+  .torch {
+    position: relative;
+    display: grid;
+    place-items: center;
+    align-self: start;
+    margin-top: 18%;
+  }
+  .torch::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: calc(70 * var(--px));
+    height: calc(70 * var(--px));
+    translate: -50% -38%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(246, 180, 98, 0.26), rgba(232, 139, 66, 0.08) 55%, transparent);
+    animation: torch-glow 1.9s steps(3) infinite alternate;
+    pointer-events: none;
+  }
+  .torch--r::before {
+    animation-delay: -0.7s;
+  }
+  @keyframes torch-glow {
+    to {
+      opacity: 0.7;
+      scale: 0.93;
+    }
+  }
+  .vision-painting {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    overflow: hidden;
+    background: var(--stone-0);
+    cursor: pointer;
+    border-width: calc(var(--px) * 6);
+    border-image-width: calc(var(--px) * 8);
+    border-image-outset: calc(var(--px) * 2);
+  }
+  .vision-painting img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    filter: saturate(0.92) brightness(0.94);
+    transition:
+      transform 500ms var(--ease-out),
+      filter 300ms ease;
+  }
+  .vision-painting:hover img,
+  .vision-painting:focus-visible img {
+    transform: scale(1.03);
+    filter: none;
+  }
+
+  .vision-text {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+    max-width: 640px;
+    padding-inline: clamp(0px, 4vw, 56px);
+  }
+  .vision-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    font: 600 var(--fs-label) / 1.3 var(--font-pixel);
+    letter-spacing: 0.03em;
+    color: var(--text-faint);
+  }
+  .vision-cat {
+    color: var(--gold);
+  }
+  .vision-cat::before {
+    content: '·';
+    margin-right: 12px;
+    color: var(--text-faint);
+  }
+  .vision-title {
+    display: grid;
+    gap: 8px;
+    font-weight: 400;
+  }
+  .vt-name {
+    font: 400 clamp(2.5rem, 1.8rem + 2vw, 3.5rem) / 0.95 var(--font-display);
+    color: var(--parchment);
+    text-shadow: 0 var(--px) 0 var(--abyss);
+  }
+  .vt-sub {
+    font: 600 1.2rem/1.3 var(--font-pixel);
+    color: var(--parchment-dim);
+    text-wrap: balance;
+  }
+  .vision-summary {
+    max-width: 52ch;
+    font-size: 1.125rem;
+    color: var(--text-muted);
+  }
+  .vision-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 22px;
+    margin-top: 8px;
+  }
+
+  /* Phones and tablets: the plaques become a strip you can swipe, right
+     above the painting they control, so nothing has to be scrolled back to. */
+  @media (max-width: 899px) {
+    .plaques {
+      display: flex;
+      gap: 8px;
+      margin-inline: calc(var(--gutter) * -1);
+      padding: 10px var(--gutter) 12px;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      scroll-padding-inline: var(--gutter);
+      scrollbar-width: none;
+      -webkit-mask: linear-gradient(90deg, transparent, #000 var(--gutter), #000 calc(100% - var(--gutter)), transparent);
+      mask: linear-gradient(90deg, transparent, #000 var(--gutter), #000 calc(100% - var(--gutter)), transparent);
+    }
+    .plaques::-webkit-scrollbar {
+      display: none;
+    }
+    .plaque {
+      flex: none;
+      grid-template-columns: auto auto auto;
+      min-height: 48px;
+      padding: 8px 14px 8px 10px;
+      scroll-snap-align: start;
+    }
+    .plaque-year {
+      display: none;
+    }
+    .plaque-num {
+      min-width: 1.8em;
+    }
+    .plaque--main + .plaque--quest,
+    .plaque--quest + .plaque--side {
+      margin-top: 0;
+      margin-left: 10px;
+    }
+    .plaque[aria-selected='true']::before {
+      left: 50%;
+      top: auto;
+      bottom: calc(var(--px) * -4);
+      translate: -50% 0;
+    }
+    /* Narrow plaques so the next one always peeks in at the faded edge;
+       the honour still shows in the quest's own line below. */
+    .plaque-seal,
+    .plaque > span[aria-hidden='true']:empty {
+      display: none;
+    }
+    .plaque {
+      grid-template-columns: auto auto;
+    }
+    .vision-text {
+      padding-inline: 0;
+    }
+  }
+  @media (max-width: 599px) {
+    .torch {
+      display: none;
+    }
+    .vision-wall {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
