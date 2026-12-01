@@ -10,17 +10,17 @@ import { art } from '../../generated/art.ts';
       <span>{profile.name}<small>{profile.title}</small></span>
     </a>
 
-    <nav class="nav" aria-label="Sections">
-      <ul role="list">
+    <nav class="route" aria-label="Sections">
+      <ol role="list">
         {navSections.map((s) => (
           <li>
             <a href={`#${s.id}`} data-nav={s.id} title={s.lore}>
-              <Icon name="arrow" />
+              <i class="wp" aria-hidden="true"></i>
               {s.label}
             </a>
           </li>
         ))}
-      </ul>
+      </ol>
     </nav>
 
     <div class="header-actions">
@@ -32,8 +32,8 @@ import { art } from '../../generated/art.ts';
         <Icon name="sword" />
         <span>Adventure</span>
       </button>
-      <button type="button" class="btn btn--ghost btn--icon menu-btn" data-menu-toggle aria-expanded="false" aria-controls="mobile-nav" aria-label="Open menu">
-        <svg class="px-icon icon-open" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v2H2zM2 7h12v2H2zM2 11h12v2H2z" /></svg>
+      <button type="button" class="btn btn--ghost btn--icon menu-btn" data-menu-toggle aria-expanded="false" aria-controls="mobile-nav" aria-label="Open the map">
+        <Icon name="map" class="icon-open" />
         <Icon name="close" class="icon-close" />
       </button>
     </div>
@@ -41,14 +41,15 @@ import { art } from '../../generated/art.ts';
 </header>
 
 <nav class="mobile-nav" id="mobile-nav" aria-label="Sections" hidden>
-  <ul role="list">
+  <ol role="list">
     {navSections.map((s) => (
       <li>
         <a href={`#${s.id}`} data-nav={s.id}>
-          {s.label}
+          <i class="wp" aria-hidden="true"></i>
+          <b>{s.label}</b>
           <small>{s.lore}</small>
         </a>
       </li>
     ))}
-  </ul>
+  </ol>
 </nav>
