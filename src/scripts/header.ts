@@ -43,7 +43,7 @@ export function initHeader(): void {
     if (!menu || !menuBtn) return;
     menu.hidden = !open;
     menuBtn.setAttribute('aria-expanded', String(open));
-    menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    menuBtn.setAttribute('aria-label', open ? 'Close the map' : 'Open the map');
     header?.classList.toggle('is-solid', open || window.scrollY > 24);
   };
   menuBtn?.addEventListener('click', () => setMenu(menu?.hidden === true));
