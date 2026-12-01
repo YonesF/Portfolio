@@ -21,43 +21,95 @@ void main() {
 `;
 
 const BACK_FRAG = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 varying vec2 vUv;
 uniform sampler2D uPlate;
+uniform sampler2D uPlateLinear;
 uniform sampler2D uFlowMask;
 uniform vec2 uSceneSize;
 uniform float uTime;
 uniform float uCloudPhase;
+uniform float uCloudDrift;
 uniform float uWindDir;
 
 float hash1(float n) {
   return fract(sin(n * 12.9898) * 43758.5453);
 }
 
+// Tileable 2D value noise (period 64) for seamless, infinite-scrolling cloud wisps.
+float hash2(vec2 p) {
+  vec2 q = mod(p, 64.0);
+  return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453123);
+}
+
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  float a = hash2(i);
+  float b = hash2(i + vec2(1.0, 0.0));
+  float c = hash2(i + vec2(0.0, 1.0));
+  float d = hash2(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+float fbm(vec2 p) {
+  float v = 0.0;
+  float amp = 0.52;
+  for (int i = 0; i < 4; i++) {
+    v += amp * vnoise(p);
+    p *= 2.0;
+    amp *= 0.5;
+  }
+  return v;
+}
+
 void main() {
   vec4 base = texture2D(uPlate, vUv);
   vec3 flow = texture2D(uFlowMask, vUv).rgb;
   vec3 col = base.rgb;
+  vec2 px = vUv * uSceneSize;
 
-  // 1. Distant open sky clouds: very slow, serene drift strictly clear of cathedral spires & moon.
+  // 1. Distant open sky clouds: silky gl.LINEAR sub-pixel advection + continuous seamless wisps.
   float cm = flow.r;
-  if (cm > 0.02) {
+  if (cm > 0.01) {
+    float skyMask = smoothstep(0.04, 0.52, cm);
     float p1 = fract(uCloudPhase);
     float p2 = fract(uCloudPhase + 0.5);
-    float blend = abs(2.0 * p1 - 1.0);
-    // Smooth cosine crossfade eliminates dissolve popping between phases.
-    float smoothBlend = blend * blend * (3.0 - 2.0 * blend);
-    float span = 19.0 * cm * uWindDir;
+    // C-infinity cosine bell hits exact 0 weight & 0 slope whenever either phase wraps.
+    float w1 = 0.5 - 0.5 * cos(p1 * 6.2831853);
+    float w2 = 1.0 - w1;
+    float span = 28.0 * uWindDir;
 
     vec2 uv1 = clamp(vUv - vec2((p1 - 0.5) * span / uSceneSize.x, 0.0), 0.0, 1.0);
     vec2 uv2 = clamp(vUv - vec2((p2 - 0.5) * span / uSceneSize.x, 0.0), 0.0, 1.0);
 
-    float m1 = texture2D(uFlowMask, uv1).r;
-    float m2 = texture2D(uFlowMask, uv2).r;
-    vec3 c1 = m1 > 0.06 ? texture2D(uPlate, uv1).rgb : base.rgb;
-    vec3 c2 = m2 > 0.06 ? texture2D(uPlate, uv2).rgb : base.rgb;
-    vec3 drifted = mix(c1, c2, smoothBlend);
-    col = mix(col, drifted, smoothstep(0.02, 0.35, cm) * 0.85);
+    // Smooth feathered mask guard avoids hard pops or spire/moon edge bleeding.
+    float m1 = smoothstep(0.14, 0.62, texture2D(uFlowMask, uv1).r);
+    float m2 = smoothstep(0.14, 0.62, texture2D(uFlowMask, uv2).r);
+    vec3 baseLin = texture2D(uPlateLinear, vUv).rgb;
+    vec3 c1 = mix(baseLin, texture2D(uPlateLinear, uv1).rgb, m1);
+    vec3 c2 = mix(baseLin, texture2D(uPlateLinear, uv2).rgb, m2);
+    vec3 drifted = c1 * w1 + c2 * w2;
+
+    // Continuous, infinite-scrolling moonlit cloud wisps (exact period-64 tile multiples = zero wrap jump).
+    vec2 skyPos = vec2(px.x / 160.0, px.y / 64.0);
+    float n1 = fbm(skyPos - vec2(uCloudDrift * 0.0625 * uWindDir, 0.0));
+    float n2 = fbm(skyPos * 1.5 - vec2(uCloudDrift * 0.125 * uWindDir, -0.35));
+    float wisp = smoothstep(0.45, 0.84, n1 * 0.62 + n2 * 0.38);
+
+    // Subtly brighter silver-blue near the moon (863, 99), deeper midnight slate across the sky.
+    float moonDist = length(px - vec2(863.0, 99.0));
+    float moonLit = exp(-moonDist / 290.0);
+    vec3 wispTint = mix(vec3(0.24, 0.34, 0.52), vec3(0.68, 0.80, 0.96), moonLit);
+    float wispAlpha = wisp * (0.10 + 0.13 * moonLit) * smoothstep(0.18, 0.72, cm);
+    drifted = mix(drifted, max(drifted, wispTint), wispAlpha);
+
+    col = mix(col, drifted, skyMask * 0.92);
   }
 
   // 2. Original 5 distant waterfalls: calm 8 FPS discrete downward flow with soft moonlit shimmer.
@@ -91,8 +143,67 @@ void main() {
     col = mix(col, min(waterCol, vec3(1.0)), smoothstep(0.03, 0.32, wm));
   }
 
-  // 3. Per-window / per-lantern castle candlelight & torch flicker (independent per cluster).
-  vec2 px = vUv * uSceneSize;
+  // 3. Knight subtle living idle (slow watchful head turn to the right + left arm/gauntlet sway + calm breath).
+  //    Strictly masks out the back sword hilt, bridge lantern, torso seam, and planted boots.
+  if (px.x >= 895.0 && px.x <= 964.0 && px.y >= 304.0 && px.y <= 416.0) {
+    float breath = sin(uTime * 0.78) * 0.65 + sin(uTime * 0.39 + 1.1) * 0.35;
+    // Slow, watchful gaze cycle biased toward slowly turning his head to the right (toward the moon)
+    float glanceWave = sin(uTime * 0.48 + 0.5) * 0.72 + sin(uTime * 0.24 + 2.4) * 0.28;
+    float lookRight = clamp(glanceWave * 0.78 + 0.34, -0.45, 1.05);
+
+    // 3a. Horned helmet & head pivoted at neck collar (934, 336)
+    float swordSep = 917.5 + (px.y - 317.0) * 0.38;
+    float wHead =
+      smoothstep(339.0, 331.0, px.y) *
+      smoothstep(305.0, 315.0, px.y) *
+      smoothstep(swordSep - 1.0, swordSep + 3.2, px.x) *
+      smoothstep(962.0, 950.0, px.x);
+
+    // 3b. Left arm, elbow, gauntlet & hanging hip blade pivoted at shoulder (920, 344)
+    float wArmArea =
+      smoothstep(335.5, 346.0, px.y) *
+      smoothstep(413.0, 400.0, px.y) *
+      smoothstep(897.0, 904.5, px.x) *
+      smoothstep(932.0, 922.0, px.x);
+    // Rotation ramps smoothly from 0 at the shoulder socket to 1 down the forearm/hand
+    float wArmSwing = wArmArea * smoothstep(340.0, 366.0, px.y);
+
+    float kAmt = max(wHead, wArmArea);
+    if (kAmt > 0.001) {
+      vec2 kOff = vec2(0.0);
+
+      if (wHead > 0.001) {
+        float headAngle = lookRight * 0.072 + sin(uTime * 0.58 + 1.8) * 0.028;
+        float crownTurn = max(0.0, 336.0 - px.y) * 0.045 * lookRight;
+        float headTurnX = lookRight * 2.45 + crownTurn;
+        float headLiftY = -0.9 * breath + lookRight * 0.35;
+
+        vec2 hp = px - vec2(934.0, 336.0);
+        float c = cos(headAngle);
+        float s = sin(headAngle);
+        // Forward rotated position minus original position gives pixel displacement
+        vec2 rotDelta = vec2(hp.x * c - hp.y * s, hp.x * s + hp.y * c) - hp;
+        kOff += (rotDelta + vec2(headTurnX, headLiftY)) * wHead;
+      }
+
+      if (wArmArea > 0.001) {
+        float armWave = sin(uTime * 0.62 + 2.1) * 0.66 + sin(uTime * 0.32 + 0.5) * 0.34;
+        float armAngle = armWave * 0.074 + lookRight * 0.018;
+        vec2 ap = px - vec2(920.0, 344.0);
+        float c = cos(armAngle);
+        float s = sin(armAngle);
+        vec2 armRotDelta = vec2(ap.x * c - ap.y * s, ap.x * s + ap.y * c) - ap;
+        // Subtle breathing shoulder lift + weighted slow pendulum arm sway
+        kOff += armRotDelta * wArmSwing + vec2(0.0, -0.85 * breath) * wArmArea;
+      }
+
+      vec2 kUv = clamp(vUv - kOff / uSceneSize, 0.0, 1.0);
+      vec3 kCol = texture2D(uPlateLinear, kUv).rgb;
+      col = mix(col, kCol, smoothstep(0.0, 0.22, kAmt));
+    }
+  }
+
+  // 4. Per-window / per-lantern castle candlelight & torch flicker (independent per cluster).
   vec2 moonD = px - vec2(863.0, 99.0);
   if (px.x >= 350.0 && px.x <= 875.0 && px.y >= 105.0 && px.y <= 425.0 && dot(moonD, moonD) > 7056.0) {
     float warmDiff = col.r - col.b;
@@ -144,7 +255,11 @@ void main() {
 `;
 
 const REGION_FRAG = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 varying vec2 vUv;
 uniform sampler2D uTex;
 uniform sampler2D uMask;
@@ -157,6 +272,7 @@ uniform float uWavePhase;
 uniform float uWaveLen;
 uniform float uFlutter;
 uniform float uClothWave;
+uniform float uTime;
 
 void main() {
   // Subtle upwind mask lookup keeps moving blade/leaf tips intact without loosening roots.
@@ -165,12 +281,13 @@ void main() {
   float w1 = texture2D(uMask, clamp(vUv - vec2(estDx, 0.0), 0.0, 1.0)).r;
   float w = max(w0, w1);
 
-  if (w < 0.01) {
+  if (w < 0.01 && uClothWave < 0.5) {
     gl_FragColor = texture2D(uTex, vUv);
     return;
   }
 
   float pxX = vUv.x * uTexSize.x;
+  float pxY = vUv.y * uTexSize.y;
   float dx = 0.0;
   float dy = 0.0;
 
@@ -184,6 +301,23 @@ void main() {
 
     dx = w * uBend.x * (uWindForce * 0.68 + billow * 0.38 * energy + uDrift * 0.14);
     dy = w * uBend.y * (billow * 0.52 * energy - uGust * 0.28);
+
+    // Subtle right-shoulder & draped-right-arm idle shift synced with the knight's breathing & look-right turn.
+    float breath = sin(uTime * 0.78) * 0.65 + sin(uTime * 0.39 + 1.1) * 0.35;
+    float glanceWave = sin(uTime * 0.48 + 0.5) * 0.72 + sin(uTime * 0.24 + 2.4) * 0.28;
+    float lookRight = clamp(glanceWave * 0.78 + 0.34, -0.45, 1.05);
+    float rArmSway = sin(uTime * 0.56 + 4.4) * 0.65 + sin(uTime * 0.29 + 1.7) * 0.35;
+    float shoulderMask =
+      smoothstep(58.0, 18.0, pxY) *
+      smoothstep(62.0, 26.0, pxX);
+    float rightArmMask =
+      smoothstep(10.0, 24.0, pxY) *
+      smoothstep(60.0, 34.0, pxY) *
+      smoothstep(16.0, 28.0, pxX) *
+      smoothstep(58.0, 40.0, pxX);
+
+    dx = clamp(dx, -uBend.x, uBend.x) + rightArmMask * (rArmSway * 1.65 + lookRight * 0.75);
+    dy = clamp(dy, -uBend.y - 1.0, uBend.y + 1.0) + shoulderMask * (-0.85 * breath) + rightArmMask * (rArmSway * 0.85 + lookRight * 0.45);
   } else {
     // Coherent, wide-wavelength sway for crimson grass and overhanging tree foliage.
     // Preserves cluster silhouettes and avoids rubbery per-pixel distortion.
@@ -197,13 +331,13 @@ void main() {
     // Subtle natural gravity arc / gentle bough heave without vertical stretching.
     float heave = organicWave * (0.34 + 0.32 * uGust);
     dy = w * (abs(dx) * 0.10 + uBend.y * heave);
-  }
 
-  // Clamp strictly within artistic displacement bounds and snap to native art pixels.
-  dx = clamp(dx, -uBend.x, uBend.x);
-  dy = clamp(dy, -uBend.y - 1.0, uBend.y + 1.0);
-  dx = floor(dx + 0.5);
-  dy = floor(dy + 0.5);
+    // Clamp strictly within artistic displacement bounds and snap to native art pixels.
+    dx = clamp(dx, -uBend.x, uBend.x);
+    dy = clamp(dy, -uBend.y - 1.0, uBend.y + 1.0);
+    dx = floor(dx + 0.5);
+    dy = floor(dy + 0.5);
+  }
 
   vec2 srcUv = vUv - vec2(dx / uTexSize.x, dy / uTexSize.y);
   if (srcUv.x < 0.0 || srcUv.x > 1.0 || srcUv.y < 0.0 || srcUv.y > 1.0) {
@@ -336,12 +470,14 @@ export async function createLivingSceneRenderer(
   ]);
 
   const plateTex = uploadTex(gl, cleanImg, gl.NEAREST);
+  const plateLinearTex = uploadTex(gl, cleanImg, gl.LINEAR);
   const flowTex = uploadTex(gl, flowImg, gl.LINEAR);
-  if (!plateTex || !flowTex) return null;
+  if (!plateTex || !plateLinearTex || !flowTex) return null;
 
   const regions: BoundRegion[] = [];
   for (const r of regionImgs) {
-    const tex = uploadTex(gl, r.img, gl.NEAREST);
+    // Use gl.LINEAR for the cloak so slow shoulder breathing & draped arm shifts glide smoothly.
+    const tex = uploadTex(gl, r.img, r.spec.clothWave ? gl.LINEAR : gl.NEAREST);
     const maskTex = uploadTex(gl, r.mask, gl.LINEAR);
     if (!tex || !maskTex) continue;
     const phys = ROLE_PHYSICS[r.spec.role];
@@ -365,10 +501,12 @@ export async function createLivingSceneRenderer(
   const backLoc = {
     aPos: gl.getAttribLocation(backProg, 'aPos'),
     uPlate: gl.getUniformLocation(backProg, 'uPlate'),
+    uPlateLinear: gl.getUniformLocation(backProg, 'uPlateLinear'),
     uFlowMask: gl.getUniformLocation(backProg, 'uFlowMask'),
     uSceneSize: gl.getUniformLocation(backProg, 'uSceneSize'),
     uTime: gl.getUniformLocation(backProg, 'uTime'),
     uCloudPhase: gl.getUniformLocation(backProg, 'uCloudPhase'),
+    uCloudDrift: gl.getUniformLocation(backProg, 'uCloudDrift'),
     uWindDir: gl.getUniformLocation(backProg, 'uWindDir'),
   };
 
@@ -387,20 +525,24 @@ export async function createLivingSceneRenderer(
     uWaveLen: gl.getUniformLocation(regProg, 'uWaveLen'),
     uFlutter: gl.getUniformLocation(regProg, 'uFlutter'),
     uClothWave: gl.getUniformLocation(regProg, 'uClothWave'),
+    uTime: gl.getUniformLocation(regProg, 'uTime'),
   };
 
   let cloudPhase = 0.17;
+  let cloudDrift = 0;
 
   return {
     render(t: number, dt: number): void {
       gl.viewport(0, 0, sceneW, sceneH);
       gl.bindBuffer(gl.ARRAY_BUFFER, quad);
 
-      // Gentle distant cloud drift (~0.67–0.80 px/sec — visibly drifting yet calm night sky).
+      // Silky sub-pixel cloud drift (~2.8 art px/sec) with exact tile-period wrap for zero precision loss.
       const skyWind = sampleWind(0.5, t, wind, 0, 0.72, 19.3);
-      cloudPhase += dt * (0.032 + 0.016 * Math.abs(skyWind.force));
+      const speedScale = 1.0 + 0.22 * Math.abs(skyWind.force);
+      cloudPhase = (cloudPhase + dt * 0.095 * speedScale) % 1.0;
+      cloudDrift = (cloudDrift + dt * 0.55 * speedScale) % 1024.0;
 
-      // ── Pass 1: Living backplate (very slow open clouds + calm 8 FPS waterfalls) ──
+      // ── Pass 1: Living backplate (silky bilinear clouds + calm 8 FPS waterfalls) ──
       gl.disable(gl.BLEND);
       gl.useProgram(backProg);
       gl.enableVertexAttribArray(backLoc.aPos);
@@ -410,12 +552,16 @@ export async function createLivingSceneRenderer(
       gl.bindTexture(gl.TEXTURE_2D, plateTex);
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, flowTex);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, plateLinearTex);
 
       gl.uniform1i(backLoc.uPlate, 0);
       gl.uniform1i(backLoc.uFlowMask, 1);
+      gl.uniform1i(backLoc.uPlateLinear, 2);
       gl.uniform2f(backLoc.uSceneSize, sceneW, sceneH);
       gl.uniform1f(backLoc.uTime, t);
       gl.uniform1f(backLoc.uCloudPhase, cloudPhase);
+      gl.uniform1f(backLoc.uCloudDrift, cloudDrift);
       gl.uniform1f(backLoc.uWindDir, wind.direction);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
@@ -456,11 +602,13 @@ export async function createLivingSceneRenderer(
         gl.uniform1f(regLoc.uWaveLen, s.waveLen);
         gl.uniform1f(regLoc.uFlutter, s.flutter);
         gl.uniform1f(regLoc.uClothWave, s.clothWave ? 1 : 0);
+        gl.uniform1f(regLoc.uTime, t);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
     },
     destroy(): void {
       gl.deleteTexture(plateTex);
+      gl.deleteTexture(plateLinearTex);
       gl.deleteTexture(flowTex);
       for (const r of regions) {
         gl.deleteTexture(r.tex);
