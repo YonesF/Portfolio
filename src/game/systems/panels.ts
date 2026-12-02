@@ -212,17 +212,22 @@ export function renderHelp(touch: boolean): string {
     ? [
         ['◀ ▶', 'Walk'],
         ['Jump', 'Jump'],
-        ['Act', 'Talk, read, open, enter'],
+        ['Strike', 'Swing your blade'],
+        ['Dash', 'Dash, also in mid-air — attacks pass through you while dashing'],
+        ['Act', 'Talk, read, open, enter, rest'],
       ]
     : [
         ['A / D or ← / →', 'Walk'],
-        ['Space', 'Jump (W / ↑ also jumps when nothing is nearby)'],
-        ['E, Enter or ↑', 'Talk, read, open, enter'],
+        ['Space, Z or K', 'Jump (W / ↑ also jumps when nothing is nearby)'],
+        ['J or X', 'Strike with your blade'],
+        ['L, C or Shift', 'Dash, also in mid-air — attacks pass through you while dashing'],
+        ['E, Enter or ↑', 'Talk, read, open, enter, rest'],
         ['M', 'Map and fast travel'],
         ['H', 'This help'],
         ['Esc', 'Close a panel, or return to the portfolio'],
       ];
   return `${head('How to play', 'Controls', 'g-panel-h')}
   <dl class="g-keys">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-  <p class="g-faint">Everything here is also in the regular portfolio — the game is just another way to read it.</p>`;
+  <p class="g-faint">Everything here is also in the regular portfolio — the game is just another way to read it.</p>
+  <p class="g-faint">The Hollow Crypt beneath the mausoleum is an optional challenge with enemies, traps and relics. Nothing about Yones is hidden there, and you can leave at any time.</p>`;
 }
