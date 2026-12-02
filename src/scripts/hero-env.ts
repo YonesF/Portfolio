@@ -310,7 +310,8 @@ export async function initHeroEnvironment(): Promise<void> {
 
   // ── Pause / resume lifecycle & 60 FPS loop with adaptive degradation ──────
   let visible = true;
-  let adventureOpen = false;
+  // Adventure Mode may already be open (a #adventure link opens it before this module loads).
+  let adventureOpen = document.documentElement.classList.contains('is-adventure');
   let rafId = 0;
   let lastTs = 0;
   let elapsed = 0;
