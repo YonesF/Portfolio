@@ -10,6 +10,8 @@ export class Loop {
   private acc = 0;
   private running = false;
   readonly step = 1 / 60;
+  /** Rolling CPU timings in ms (moving averages) plus the worst frame, for performance checks. */
+  readonly perf = { frame: 16.7, update: 0, render: 0, worst: 0 };
   private update: (dt: number) => void;
   private render: (alpha: number) => void;
 
@@ -26,16 +28,25 @@ export class Loop {
     const tick = (now: number) => {
       if (!this.running) return;
       // Clamp long frames (tab switches, breakpoints) to avoid a spiral.
-      this.acc += Math.min(0.1, (now - this.last) / 1000);
+      const interval = now - this.last;
+      this.acc += Math.min(0.1, interval / 1000);
       this.last = now;
+      const t0 = performance.now();
       let steps = 0;
       while (this.acc >= this.step && steps < 5) {
         this.update(this.step);
         this.acc -= this.step;
         steps++;
       }
+      const t1 = performance.now();
       // Interpolate between physics steps so 120/144 Hz screens stay smooth.
       this.render(this.acc / this.step);
+      const t2 = performance.now();
+      const p = this.perf;
+      p.frame += (interval - p.frame) * 0.05;
+      p.update += (t1 - t0 - p.update) * 0.05;
+      p.render += (t2 - t1 - p.render) * 0.05;
+      p.worst = Math.max(p.worst, t2 - t0);
       this.raf = requestAnimationFrame(tick);
     };
     this.raf = requestAnimationFrame(tick);
@@ -52,7 +63,7 @@ export class Loop {
 }
 
 // ── Input ─────────────────────────────────────────────────────────────────
-export type Action = 'left' | 'right' | 'up' | 'down' | 'jump' | 'interact' | 'map' | 'help' | 'back';
+export type Action = 'left' | 'right' | 'up' | 'down' | 'jump' | 'interact' | 'attack' | 'dash' | 'map' | 'help' | 'back';
 
 const KEYS: Record<string, Action> = {
   ArrowLeft: 'left',
@@ -68,8 +79,12 @@ const KEYS: Record<string, Action> = {
   KeyK: 'jump',
   KeyE: 'interact',
   Enter: 'interact',
-  KeyX: 'interact',
-  KeyJ: 'interact',
+  KeyJ: 'attack',
+  KeyX: 'attack',
+  KeyL: 'dash',
+  KeyC: 'dash',
+  ShiftLeft: 'dash',
+  ShiftRight: 'dash',
   KeyM: 'map',
   KeyH: 'help',
   Escape: 'back',
@@ -88,6 +103,8 @@ export class Input {
       (e) => {
         const a = KEYS[e.code] ?? (e.key === 'Escape' ? 'back' : undefined);
         if (!a) return;
+        // The site's loading curtain owns the keyboard until it is gone (Esc skips it).
+        if (document.getElementById('duel-loader')) return;
         const target = e.target instanceof Element ? e.target : null;
         const typing = target?.closest('input, textarea, [contenteditable="true"]');
         if (typing && a !== 'back') return;
@@ -206,11 +223,15 @@ export class Renderer {
     return this.frames[key] ?? [0, 0, 0, 0];
   }
 
-  /** Draws a frame with its top-left at (x, y), rounded to whole pixels. */
-  draw(key: string, x: number, y: number, flip = false, alpha = 1): void {
+  /**
+   * Draws a frame with its top-left at (x, y), rounded to whole pixels.
+   * `tint` paints the frame's silhouette in one flat colour (hit flashes, afterimages).
+   */
+  draw(key: string, x: number, y: number, flip = false, alpha = 1, tint?: string): void {
     const f = this.frames[key];
     if (!f) return;
     const ctx = this.ctx;
+    const src = tint ? this.tinted(tint) : this.atlas;
     const dx = Math.round(x);
     const dy = Math.round(y);
     if (alpha !== 1) ctx.globalAlpha = alpha;
@@ -218,17 +239,41 @@ export class Renderer {
       ctx.save();
       ctx.translate(dx + f[2], dy);
       ctx.scale(-1, 1);
-      ctx.drawImage(this.atlas, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]);
+      ctx.drawImage(src, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]);
       ctx.restore();
-    } else ctx.drawImage(this.atlas, f[0], f[1], f[2], f[3], dx, dy, f[2], f[3]);
+    } else ctx.drawImage(src, f[0], f[1], f[2], f[3], dx, dy, f[2], f[3]);
     if (alpha !== 1) ctx.globalAlpha = 1;
   }
 
   /** Draws a frame anchored at its bottom-centre (feet). */
-  drawFeet(key: string, x: number, y: number, flip = false, alpha = 1): void {
+  drawFeet(key: string, x: number, y: number, flip = false, alpha = 1, tint?: string): void {
     const f = this.frames[key];
     if (!f) return;
-    this.draw(key, x - f[2] / 2, y - f[3], flip, alpha);
+    this.draw(key, x - f[2] / 2, y - f[3], flip, alpha, tint);
+  }
+
+  private tints = new Map<string, HTMLCanvasElement>();
+
+  /** The whole atlas recoloured to one colour, built once per colour on first use. */
+  private tinted(color: string): HTMLCanvasElement {
+    let c = this.tints.get(color);
+    if (!c) {
+      c = document.createElement('canvas');
+      c.width = this.atlas.naturalWidth || this.atlas.width;
+      c.height = this.atlas.naturalHeight || this.atlas.height;
+      const g = c.getContext('2d')!;
+      g.drawImage(this.atlas, 0, 0);
+      g.globalCompositeOperation = 'source-in';
+      g.fillStyle = color;
+      g.fillRect(0, 0, c.width, c.height);
+      this.tints.set(color, c);
+    }
+    return c;
+  }
+
+  /** Warms the tint caches up front so the first hit of a fight does not stall. */
+  prepareTints(colors: string[]): void {
+    for (const c of colors) this.tinted(c);
   }
 
   glow(key: string, cx: number, cy: number, alpha: number): void {
@@ -253,7 +298,8 @@ export interface Particle {
   max: number;
   color: string;
   size: number;
-  kind: 0 | 1 | 2; // 0 ember (rises), 1 dust (falls), 2 firefly (wanders, blinks)
+  /** 0 ember (rises), 1 dust (falls), 2 firefly (wanders, blinks), 3 spark (drags to a stop), 4 debris (heavy, falls) */
+  kind: 0 | 1 | 2 | 3 | 4;
 }
 
 export class Particles {
@@ -297,6 +343,12 @@ export class Particles {
         p.vx += Math.sin(t * 3 + p.y * 0.1) * 6 * dt;
       } else if (p.kind === 1) {
         p.vy += 220 * dt;
+      } else if (p.kind === 3) {
+        const drag = Math.max(0, 1 - 7 * dt);
+        p.vx *= drag;
+        p.vy *= drag;
+      } else if (p.kind === 4) {
+        p.vy += 560 * dt;
       } else {
         p.vx += (Math.sin(t * 1.3 + p.x) * 8 - p.vx) * dt;
         p.vy += (Math.cos(t * 1.1 + p.y) * 6 - p.vy) * dt;
@@ -310,7 +362,7 @@ export class Particles {
     for (let i = 0; i < this.alive; i++) {
       const p = this.pool[i];
       const k = p.life / p.max;
-      let a = p.kind === 2 ? (Math.sin(t * 4 + p.x * 0.7) * 0.5 + 0.5) * Math.min(1, k * 3) : Math.min(1, k * 2);
+      let a = p.kind === 2 ? (Math.sin(t * 4 + p.x * 0.7) * 0.5 + 0.5) * Math.min(1, k * 3) : p.kind === 3 ? k : Math.min(1, k * 2);
       if (a <= 0.02) continue;
       if (p.kind === 0) a *= 0.95;
       ctx.globalAlpha = a;
