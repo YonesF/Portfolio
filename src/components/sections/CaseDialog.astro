@@ -32,11 +32,37 @@ const isDev = import.meta.env.DEV;
             </button>
           )}
         </div>
-        {p.gallery && (
-          <div class="case-gallery">
-            {p.gallery.map((g) => <img src={g.src} alt={g.alt} width={g.width} height={g.height} loading="lazy" decoding="async" />)}
-          </div>
-        )}
+        {p.gallery && (() => {
+          const uiShots = p.gallery.filter((g) => g.kind !== 'photo');
+          const photos = p.gallery.filter((g) => g.kind === 'photo');
+          return (
+            <>
+              {uiShots.length > 0 && (
+                <div class="case-gallery">
+                  {uiShots.map((g) => (
+                    <figure class="case-fig">
+                      <img src={g.src} alt={g.alt} width={g.width} height={g.height} loading="lazy" decoding="async" />
+                      {g.caption && <figcaption>{g.caption}</figcaption>}
+                    </figure>
+                  ))}
+                </div>
+              )}
+              {photos.length > 0 && (
+                <section class="case-moments">
+                  <h3>{p.badge === 'Winner' ? 'Expo & team moments' : 'Team & behind the scenes'}</h3>
+                  <div class:list={['case-photos', { 'case-photos--single': photos.length === 1, 'case-photos--three': photos.length === 3 }]}>
+                    {photos.map((g) => (
+                      <figure class:list={['case-photo', { 'case-photo--portrait': g.height > g.width }]} style={`--ratio:${(g.width / g.height).toFixed(4)}`}>
+                        <img src={g.src} alt={g.alt} width={g.width} height={g.height} loading="lazy" decoding="async" />
+                        {g.caption && <figcaption>{g.caption}</figcaption>}
+                      </figure>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </>
+          );
+        })()}
         <div class="case-grid">
           <div class="case-main">
             <p class="case-desc">{p.description}</p>
@@ -156,10 +182,67 @@ const isDev = import.meta.env.DEV;
     left: 16px;
     bottom: 16px;
   }
-  .case-gallery img {
+  .case-gallery {
+    display: grid;
+    gap: 16px;
+  }
+  .case-fig,
+  .case-photo {
+    display: grid;
+    background: var(--stone-1);
+    box-shadow: 0 0 0 var(--px) var(--stone-5);
+    overflow: hidden;
+  }
+  .case-fig img,
+  .case-photo img {
     width: 100%;
     height: auto;
-    box-shadow: 0 0 0 var(--px) var(--stone-5);
+    display: block;
+  }
+  .case-fig figcaption,
+  .case-photo figcaption {
+    padding: 8px 12px 9px;
+    background: var(--stone-0);
+    border-top: 1px solid var(--stone-4);
+    font: 400 0.875rem/1.3 var(--font-pixel);
+    color: var(--parchment-dim);
+  }
+  .case-moments {
+    display: grid;
+    gap: 12px;
+  }
+  .case-moments h3 {
+    margin-bottom: 0;
+  }
+  .case-photos {
+    display: grid;
+    gap: 16px;
+  }
+  @media (min-width: 600px) {
+    .case-photos {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      gap: 14px;
+    }
+    .case-photo {
+      flex: var(--ratio, 1.33) 1 0%;
+      min-width: 0;
+      grid-template-rows: 1fr auto;
+    }
+    .case-photo img {
+      height: 100%;
+      object-fit: cover;
+    }
+    .case-photos--single .case-photo {
+      flex: 0 1 680px;
+    }
+    .case-photos--single .case-photo--portrait {
+      flex: 0 1 420px;
+    }
+    .case-photos--three .case-photo:first-child {
+      flex: 1 0 100%;
+    }
   }
   .case-grid {
     display: grid;
