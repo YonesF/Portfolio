@@ -1,12 +1,12 @@
 /**
  * The Hollow Crypt: an optional descent beneath the mausoleum. Nothing about
  * Yones is hidden down here; it is a short, handcrafted dungeon with the
- * rhythm rest → exploration → challenge → reward → discovery → rest → boss.
+ * rhythm rest → exploration → challenge → reward → rest → discovery → rest → boss.
  *
  *   A  Sanctuary of the First Flame   shrine, lore, the way back up
  *   B  Bone Corridor                  restless skeletons, urns
  *   C  Trial of Steps                 spike pit, crumbling slabs, a pendulum, a dash gap
- *   D  Broken Cloister                open to the moon, cursed crows, a hollow wall
+ *   D  Broken Cloister                a shrine, open to the moon, cursed crows, a hollow wall
  *   E  Last Sanctuary                 shrine and an ember flask before the gate
  *   F  Guardian's Chamber             the Forgotten Guardian
  *   G  Reliquary                      the reward and the stair up
@@ -157,7 +157,9 @@ export function crypt(): AreaDef {
     torch(64, 7),
     decor(73, 'prop.bones'),
 
-    // D · Broken Cloister
+    // D · Broken Cloister: a shrine where the trial ends, so a fall among the crows
+    // does not send you back through the corridor and the trial again.
+    { kind: 'shrine', ...at(76), sprite: 'prop.shrine', id: 'cloister', name: 'Shrine of the Fallen Vault', verb: 'Rest' },
     urn(78, 'urns-b'),
     decor(79, 'prop.grave', 12, true),
     glow(80, 'prop.runestone', 14),
@@ -243,7 +245,7 @@ export function crypt(): AreaDef {
     outdoor: false,
     theme: 'crypt',
     entities,
-    spawns: { entry: px(5), shrine1: px(12), shrine2: px(111), exit: px(155) },
+    spawns: { entry: px(5), shrine1: px(12), cloister: px(76), shrine2: px(111), exit: px(155) },
     dark: 0.66,
     groups: { bones: 3, 'urns-a': 3, crows: 2, cloister: 1, 'urns-b': 2 },
     sky: [77, 101],
