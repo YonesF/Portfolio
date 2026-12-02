@@ -263,7 +263,8 @@ export function sfx(name: Sfx): void {
 export function wantAmbient(on: boolean): void {
   ambientWanted = on;
   if (on && soundEnabled()) startAmbient();
-  else stopAmbient(true);
+  // Wanted while muted: stay wanted, so unmuting brings the wind back.
+  else stopAmbient(!on);
 }
 
 function startAmbient(): void {
