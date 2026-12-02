@@ -11,7 +11,8 @@ html {
   background: var(--abyss);
   color-scheme: dark;
 }
-html.is-locked {
+html.is-locked,
+html.is-adventure {
   overflow: hidden;
 }
 body {
