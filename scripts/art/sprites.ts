@@ -163,6 +163,139 @@ export function heroFrames(): Record<string, Pixmap[]> {
   };
 }
 
+// ── The wanderer in combat ────────────────────────────────────────────────
+// Same head, scarf, cloak and boots as the walk cycle; the lantern arm is
+// swapped for a sword arm while swinging (the lantern swings behind).
+
+/** Body rows 13..18 with the lantern hung back and the sword arm in a pose. */
+const BODY_WINDUP = [
+  '.......ocCCCCCKo2o..',
+  '.......ocCCCCCKKo...',
+  '....oGoocCCCCCKKo...',
+  '....oeooccCCCCKKo...',
+  '....oyo.ccCCCCKko...',
+  '....ooooccCCCCKKo...',
+];
+const BODY_STRIKE = [
+  '.......ocCCCCCKoo...',
+  '.......ocCCCCCK2222o',
+  '....oGoocCCCCCKKoGo.',
+  '....oeooccCCCCKKo...',
+  '....oyo.ccCCCCKko...',
+  '....ooooccCCCCKKo...',
+];
+const BODY_RECOVER = [
+  '.......ocCCCCCKoo...',
+  '.......ocCCCCCK22o..',
+  '....oGoocCCCCCKK2o..',
+  '....oeooccCCCCKKoGo.',
+  '....oyo.ccCCCCKko5o.',
+  '....ooooccCCCCKKo6o.',
+];
+const BOOTS_KNEEL = ['.....ooo222ooo......', '....o1111111111o....'];
+
+function composeCombat(body: string[], opts: { bob?: number; lean?: number; scarf?: number; hem?: number; boots?: string; head?: number; blade?: 'up' | 'down' }): Pixmap {
+  const img = new Pixmap(HERO_W, HERO_H);
+  const bob = opts.bob ?? 0;
+  const lean = opts.lean ?? 0;
+  img.ascii(BOOTS[opts.boots ?? 'stand'], HERO_PAL, 0, 22);
+  img.ascii(HEM[opts.hem ?? 0], HERO_PAL, 0, 19 + bob);
+  img.ascii(body, HERO_PAL, lean, 13 + bob);
+  img.ascii(SCARF[opts.scarf ?? 2], HERO_PAL, lean, 9 + bob);
+  img.ascii(HEAD, HERO_PAL, lean + (opts.head ?? 0), bob);
+  if (opts.blade === 'up') {
+    // Raised blade: a bright edge on a darker spine, tipped with a glint.
+    for (let y = 3; y < 13; y++) {
+      img.put(16 + lean, y + bob, P.steel5);
+      img.put(17 + lean, y + bob, P.steel3);
+    }
+    img.put(16 + lean, 2 + bob, P.steel6);
+    img.hline(15 + lean, 18 + lean, 13 + bob, P.gold3);
+  }
+  return img;
+}
+
+/** Rotates a pixmap 90° clockwise (lossless for pixel art). */
+function rotateCW(src: Pixmap): Pixmap {
+  const out = new Pixmap(src.h, src.w);
+  for (let y = 0; y < src.h; y++) for (let x = 0; x < src.w; x++) out.put(src.h - 1 - y, x, src.get(x, y));
+  return out;
+}
+
+export function heroCombatFrames(): Record<string, Pixmap[]> {
+  const attack = [
+    composeCombat(BODY_WINDUP, { bob: 1, lean: -1, scarf: 0, hem: 0, blade: 'up' }),
+    composeCombat(BODY_STRIKE, { bob: 0, lean: 1, scarf: 2, hem: 2, boots: 'd', head: 0 }),
+    composeCombat(BODY_RECOVER, { bob: 1, lean: 1, scarf: 1, hem: 1, boots: 'd' }),
+  ];
+  const dash = [
+    composeCombat(BODY_STRIKE.map((r) => r.replace('2222o', '22o..').replace('oGo.', 'o...')), { bob: 1, lean: 2, scarf: 2, hem: 2, boots: 'jump', head: 1 }),
+    composeCombat(BODY_STRIKE.map((r) => r.replace('2222o', '22o..').replace('oGo.', 'o...')), { bob: 2, lean: 2, scarf: 2, hem: 1, boots: 'jump', head: 1 }),
+  ];
+  // Recoil: head snaps back, cloak flares.
+  const hurt = [composeHero({ bob: 1, scarf: 0, hem: 2, boots: 'a', lantern: -1 })];
+  {
+    const h = hurt[0];
+    const copy = new Pixmap(HERO_W, HERO_H);
+    copy.blit(h, 0, 0);
+    for (let y = 0; y < 13; y++) for (let x = 0; x < HERO_W; x++) h.put(x, y, 0);
+    for (let y = 0; y < 13; y++) for (let x = 0; x < HERO_W; x++) {
+      const c = copy.get(x, y);
+      if (c & 255) h.put(x - 1, y + 1, c);
+    }
+  }
+  // Death: kneel, slump, then lie still (the body rotated onto its side).
+  const kneel = composeCombat(BODY, { bob: 4, scarf: 0, hem: 0, boots: 'stand' });
+  for (let x = 0; x < HERO_W; x++) for (let y = 22; y < 24; y++) kneel.put(x, y, 0);
+  kneel.ascii(BOOTS_KNEEL, HERO_PAL, 0, 22);
+  const slump = composeCombat(BODY, { bob: 6, scarf: 0, hem: 0, head: 1 });
+  for (let x = 0; x < HERO_W; x++) for (let y = 22; y < 24; y++) slump.put(x, y, 0);
+  slump.ascii(BOOTS_KNEEL, HERO_PAL, 0, 22);
+  const lying = new Pixmap(HERO_H, HERO_H);
+  const rotated = rotateCW(composeHero({ bob: 0, scarf: 0, hem: 0, boots: 'stand', lantern: 0 }));
+  // Rotated frame is 24x20; the body lies along the bottom of a 24x24 cell.
+  lying.blit(rotated, 0, HERO_H - rotated.h);
+  const death = [kneel, slump, lying];
+  return { attack, dash, hurt, death };
+}
+
+/** Sword slash: a bright crescent swept in front of the wanderer (3 frames). */
+export function slashFrames(): Pixmap[] {
+  const W = 34;
+  const H = 30;
+  const cx = 2;
+  const cy = 15;
+  const spans: Array<[number, number, number]> = [
+    // [start angle, end angle, fade] in radians from straight ahead
+    [-1.35, -0.2, 0],
+    [-1.25, 1.2, 0],
+    [0.1, 1.3, 1],
+  ];
+  return spans.map(([a0, a1, fade], f) => {
+    const img = new Pixmap(W, H);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const dx = x - cx;
+        const dy = y - cy;
+        const r = Math.hypot(dx, dy);
+        const a = Math.atan2(dy, dx);
+        if (a < a0 || a > a1) continue;
+        // Thick in the middle of the sweep, tapering to a point at both ends.
+        const t = (a - a0) / (a1 - a0);
+        const thick = Math.sin(Math.PI * t) * (f === 1 ? 7 : 5);
+        const outer = 29;
+        const inner = outer - thick;
+        if (r > outer || r < inner) continue;
+        const k = (r - inner) / Math.max(1, thick);
+        let c: Color = k > 0.72 ? P.par4 : k > 0.42 ? P.gold4 : P.gold3;
+        if (fade && bayer(x, y) < 0.55 + t * 0.4) continue;
+        if (!fade && f === 0 && k < 0.3) c = P.gold2;
+        img.put(x, y, c);
+      }
+    return img;
+  });
+}
+
 function sitHero(phase: number): Pixmap {
   const img = new Pixmap(HERO_W, HERO_H);
   const SIT = [
