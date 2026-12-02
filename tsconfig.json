@@ -1,6 +1,6 @@
 {
   "extends": "astro/tsconfigs/strict",
-  "include": [".astro/types.d.ts", "src/**/*", "scripts/**/*", "art-src/**/*"],
+  "include": [".astro/types.d.ts", "src/**/*", "scripts/**/*", "art-src/**/*", "tests/**/*"],
   "exclude": ["dist", "node_modules"],
   "compilerOptions": {
     "noUnusedLocals": true,
