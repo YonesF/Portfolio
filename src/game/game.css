@@ -196,7 +196,7 @@
   transform: translate(-50%, 0);
 }
 .has-touch .g-hint {
-  bottom: 168px;
+  bottom: 196px;
 }
 
 /* Dialogue */
@@ -615,4 +615,152 @@
   box-shadow:
     inset 0 0 0 3px var(--ember-bright),
     0 0 18px rgba(232, 139, 66, 0.6);
+}
+
+/* Combat HUD: hearts, souls and relics under the area name */
+.g-spr {
+  display: inline-block;
+  flex: none;
+  background-image: var(--g-atlas);
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.g-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 4px;
+}
+.g-stats[hidden] {
+  display: none;
+}
+.g-hearts {
+  display: flex;
+  gap: 3px;
+}
+.g-heart {
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.6));
+}
+.g-heart.is-ward {
+  filter: drop-shadow(0 0 4px rgba(227, 200, 145, 0.8));
+}
+.g-hearts.is-hurt {
+  animation: g-flinch 360ms steps(6) both;
+}
+@keyframes g-flinch {
+  0%,
+  100% {
+    transform: none;
+  }
+  20%,
+  60% {
+    transform: translateX(-3px);
+  }
+  40%,
+  80% {
+    transform: translateX(3px);
+  }
+}
+.g-souls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 1rem/1 var(--font-pixel);
+  color: #b39cd0;
+  text-shadow: 0 2px 0 #08090d;
+}
+.g-souls[hidden] {
+  display: none;
+}
+.g-relics {
+  display: inline-flex;
+  gap: 4px;
+}
+.g-relic {
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.6));
+}
+
+/* Boss bar */
+.g-boss {
+  position: absolute;
+  left: 50%;
+  bottom: max(64px, calc(env(safe-area-inset-bottom) + 52px));
+  width: min(560px, 82%);
+  transform: translateX(-50%);
+  pointer-events: none;
+  text-align: center;
+}
+.g-boss[hidden] {
+  display: none;
+}
+.g-boss-name {
+  margin: 0 0 6px;
+  font: 400 1.5rem/1 var(--font-display);
+  color: var(--parchment);
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 0 #08090d;
+}
+.g-boss-bar {
+  position: relative;
+  height: 10px;
+  background: rgba(8, 9, 13, 0.9);
+  box-shadow:
+    inset 0 0 0 1px #45191c,
+    0 0 0 2px #08090d;
+}
+.g-boss-bar i {
+  position: absolute;
+  inset: 2px auto 2px 2px;
+  max-width: calc(100% - 4px);
+}
+.g-boss-chip {
+  background: #e3c891;
+  transition: width 700ms steps(14) 220ms;
+}
+.g-boss-fill {
+  background: linear-gradient(#c45a47, #873838 60%, #622427);
+}
+.has-touch .g-boss {
+  bottom: auto;
+  top: 72px;
+}
+
+/* Touch: two rows of actions on the right */
+.g-pad--actions {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  align-items: end;
+  justify-items: end;
+  gap: 10px 12px;
+}
+.g-pad--actions .g-tbtn {
+  width: 64px;
+  height: 64px;
+}
+.g-pad--actions .g-tbtn--jump {
+  width: 76px;
+  height: 76px;
+}
+.g-tbtn--strike {
+  color: var(--parchment);
+  background: rgba(98, 36, 39, 0.92);
+  box-shadow:
+    inset 0 0 0 3px #a6443c,
+    inset 0 -6px 0 rgba(0, 0, 0, 0.35);
+}
+.g-tbtn--dash {
+  background: rgba(53, 42, 71, 0.9);
+  box-shadow:
+    inset 0 0 0 3px #665080,
+    inset 0 -6px 0 rgba(0, 0, 0, 0.35);
+}
+@media (prefers-reduced-motion: reduce) {
+  .g-hearts.is-hurt {
+    animation: none;
+  }
+  .g-boss-chip {
+    transition: none;
+  }
 }
