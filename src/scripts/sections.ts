@@ -72,6 +72,87 @@ export function initQuestArchive(): void {
     e.preventDefault();
     select(tabs[(next + tabs.length) % tabs.length], true);
   });
+
+  // Per-project gallery switcher inside the Quest Archive gold frame.
+  root.querySelectorAll<HTMLElement>('[data-vision-gallery]').forEach((stage) => {
+    const painting = stage.querySelector<HTMLElement>('.vision-painting');
+    const img = stage.querySelector<HTMLImageElement>('[data-vision-img]');
+    const backdrop = stage.querySelector<HTMLElement>('[data-vision-backdrop]');
+    const countEl = stage.querySelector<HTMLElement>('[data-vision-count]');
+    const capEl = stage.querySelector<HTMLElement>('[data-vision-cap-text]');
+    const thumbs = [...stage.querySelectorAll<HTMLButtonElement>('[data-vision-slide]')];
+    if (!painting || !img || thumbs.length < 2) return;
+
+    let current = 0;
+    const show = (index: number, silent = false) => {
+      const next = (index + thumbs.length) % thumbs.length;
+      if (next === current && !silent) return;
+      current = next;
+      const btn = thumbs[current];
+      const src = btn.dataset.src ?? '';
+      const alt = btn.dataset.alt ?? '';
+      const caption = btn.dataset.caption ?? '';
+      const fit = btn.dataset.fit === 'contain';
+      const pos = btn.dataset.pos ?? '50% 50%';
+
+      img.src = src;
+      img.alt = alt;
+      img.style.objectPosition = fit ? '50% 50%' : pos;
+      painting.classList.toggle('is-contain', fit);
+      if (backdrop) backdrop.style.backgroundImage = fit ? `url("${src}")` : '';
+      if (countEl) countEl.textContent = `${current + 1} / ${thumbs.length}`;
+      if (capEl) capEl.textContent = caption;
+      thumbs.forEach((b, k) => b.setAttribute('aria-pressed', String(k === current)));
+      if (!silent) sfx('blip');
+    };
+
+    stage.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement;
+      const thumb = target.closest<HTMLButtonElement>('[data-vision-slide]');
+      if (thumb) {
+        show(Number(thumb.dataset.visionSlide ?? 0));
+        return;
+      }
+      if (target.closest('[data-vision-prev]')) {
+        show(current - 1);
+        return;
+      }
+      if (target.closest('[data-vision-next]')) {
+        show(current + 1);
+      }
+    });
+  });
+}
+
+// ── Chronicle study: interactive arcane lectern ────────────────────────────
+export function initChronicle(): void {
+  const study = document.querySelector<HTMLElement>('[data-study]');
+  if (!study) return;
+
+  const lectern = study.querySelector<HTMLButtonElement>('[data-lectern]');
+  const note = study.querySelector<HTMLElement>('[data-lectern-note]');
+  const LORE = [
+    'Inspired by The Terminator, The Matrix & Iron Man',
+    'Raised on PS2, PS3, PS4, Xbox 360 & PC',
+    'Daily ritual: building something new every single day',
+    '2× Expo winner · AI, 3D Web-GIS & Full-Stack',
+  ];
+  let loreIndex = -1;
+  let lecternTimer = 0;
+  lectern?.addEventListener('click', () => {
+    loreIndex = (loreIndex + 1) % LORE.length;
+    if (note) {
+      note.textContent = LORE[loreIndex];
+      note.classList.add('is-lit');
+    }
+    lectern.classList.add('is-lit');
+    sfx('blip');
+    window.clearTimeout(lecternTimer);
+    lecternTimer = window.setTimeout(() => {
+      lectern.classList.remove('is-lit');
+      note?.classList.remove('is-lit');
+    }, 900);
+  });
 }
 
 // ── Arsenal disciplines: reading three of them earns the Scholar ────────────
