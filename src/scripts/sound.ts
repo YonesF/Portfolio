@@ -17,7 +17,28 @@ export type Sfx =
   | 'land'
   | 'door'
   | 'talk'
-  | 'chest';
+  | 'chest'
+  // Adventure Mode combat
+  | 'swing'
+  | 'hit'
+  | 'hurt'
+  | 'dash'
+  | 'die'
+  | 'soul'
+  | 'heal'
+  | 'shrine'
+  | 'crumble'
+  | 'spikes'
+  | 'rattle'
+  | 'bones'
+  | 'caw'
+  | 'thud'
+  | 'slam'
+  | 'roar'
+  | 'relic'
+  | 'gate'
+  | 'break'
+  | 'blade';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -155,6 +176,85 @@ export function sfx(name: Sfx): void {
     case 'chest':
       noise(0.25, 0.1, 'bandpass', 600, 0, 200);
       [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.18, 'triangle', 0.05, 0.18 + i * 0.07));
+      break;
+    // ── Adventure Mode combat ──
+    case 'swing':
+      // A blade cutting air: a fast high-to-low swish.
+      noise(0.12, 0.09, 'bandpass', 3200, 0, 900);
+      break;
+    case 'hit':
+      noise(0.09, 0.16, 'lowpass', 1600, 0, 300);
+      tone(150, 0.1, 'square', 0.05, 0, 70);
+      noise(0.03, 0.08, 'highpass', 3000, 0.01);
+      break;
+    case 'hurt':
+      tone(220, 0.22, 'sawtooth', 0.06, 0, 90);
+      noise(0.16, 0.12, 'lowpass', 900, 0, 200);
+      break;
+    case 'dash':
+      noise(0.18, 0.08, 'bandpass', 1200, 0, 4000);
+      break;
+    case 'die':
+      [392, 330, 262, 196].forEach((f, i) => tone(f, 0.4, 'triangle', 0.05, i * 0.16));
+      noise(0.8, 0.06, 'lowpass', 600, 0.1, 120);
+      break;
+    case 'soul':
+      tone(880 + Math.random() * 220, 0.09, 'sine', 0.035, 0, 1320);
+      break;
+    case 'heal':
+      [523, 659, 784].forEach((f) => tone(f, 0.5, 'sine', 0.035));
+      tone(1046, 0.4, 'triangle', 0.02, 0.12);
+      break;
+    case 'shrine':
+      noise(0.5, 0.12, 'lowpass', 1600, 0, 400);
+      [262, 330, 392, 523].forEach((f, i) => tone(f, 0.7, 'sine', 0.035, 0.1 + i * 0.12));
+      break;
+    case 'crumble':
+      noise(0.45, 0.13, 'lowpass', 500, 0, 90);
+      for (let i = 0; i < 4; i++) noise(0.04, 0.06, 'bandpass', 900, 0.05 + Math.random() * 0.3);
+      break;
+    case 'spikes':
+      noise(0.07, 0.1, 'highpass', 2400);
+      tone(620, 0.08, 'square', 0.02, 0, 300);
+      break;
+    case 'rattle':
+      for (let i = 0; i < 6; i++) noise(0.025, 0.07, 'bandpass', 1800 + Math.random() * 1200, i * 0.045);
+      break;
+    case 'bones':
+      for (let i = 0; i < 9; i++) noise(0.03, 0.08, 'bandpass', 1200 + Math.random() * 1600, i * 0.035);
+      noise(0.2, 0.08, 'lowpass', 500, 0.05);
+      break;
+    case 'caw':
+      tone(760, 0.12, 'sawtooth', 0.03, 0, 420);
+      tone(700, 0.14, 'sawtooth', 0.025, 0.15, 380);
+      break;
+    case 'thud':
+      tone(70, 0.18, 'sine', 0.12, 0, 40);
+      noise(0.1, 0.06, 'lowpass', 300);
+      break;
+    case 'slam':
+      tone(90, 0.5, 'sine', 0.2, 0, 32);
+      noise(0.5, 0.2, 'lowpass', 700, 0, 60);
+      break;
+    case 'roar':
+      tone(82, 0.7, 'sawtooth', 0.045, 0, 61);
+      tone(123, 0.6, 'sawtooth', 0.025, 0.05, 92);
+      noise(0.6, 0.05, 'bandpass', 400, 0, 200);
+      break;
+    case 'relic':
+      [659, 784, 988, 1318, 1568].forEach((f, i) => tone(f, 0.35, 'triangle', 0.045, i * 0.08));
+      [1318, 1568].forEach((f, i) => tone(f, 0.6, 'sine', 0.03, 0.45 + i * 0.1));
+      break;
+    case 'gate':
+      noise(0.9, 0.12, 'bandpass', 300, 0, 120);
+      for (let i = 0; i < 8; i++) noise(0.03, 0.05, 'highpass', 2000, i * 0.1);
+      break;
+    case 'break':
+      noise(0.2, 0.14, 'highpass', 1400, 0, 600);
+      for (let i = 0; i < 5; i++) noise(0.03, 0.07, 'bandpass', 2200 + Math.random() * 1500, 0.02 + i * 0.03);
+      break;
+    case 'blade':
+      noise(0.3, 0.05, 'bandpass', 1500, 0, 500);
       break;
   }
 }
