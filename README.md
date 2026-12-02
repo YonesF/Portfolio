@@ -17,6 +17,7 @@ npm run dev        # http://localhost:4321/Portfolio/ — regenerates the pixel 
 npm run build      # production build into dist/client
 npm run preview    # serve the production build locally
 npm run check      # type-check .astro and .ts files
+npm test           # Adventure Mode regression tests (Node's built-in test runner)
 npm run art        # regenerate pixel art only
 npm run hero-art   # turn the source art in art-src/hero into the hero scene
 ```
@@ -132,7 +133,10 @@ The hero has a **Play tavern music** toggle. *The Lantern & the Crow* is an orig
 | Walk | A / D or ← / → | ◀ ▶ |
 | Jump | Space (W / ↑ when nothing is nearby) | Jump |
 | Talk, read, open, enter | E, Enter or ↑ | Act |
-| Map and fast travel | M | Map button |
+| Strike | J or X | Strike |
+| Dash (also mid-air; attacks pass through you) | L, C or Shift | Dash |
+| Map and fast travel | M (again to close) | Map button |
+| Controls | H | ? button |
 | Close panel / leave | Esc | ✕ |
 
 | Location | Portfolio content |
