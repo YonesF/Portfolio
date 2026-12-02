@@ -9,6 +9,7 @@ import { journeySorted } from '../../content/journey.ts';
 import { skillTree } from '../../content/skills.ts';
 import { FACADE_DOOR_X, FRAMES } from '../../generated/atlas.ts';
 import type { AreaDef, AreaId, EntityDef } from './types.ts';
+import { crypt } from './crypt.ts';
 
 export const T = 16;
 const ROWS = 15;
@@ -63,12 +64,16 @@ function kingdom(): AreaDef {
 
   const gap = Math.min(7, Math.floor((168 - 105) / Math.max(1, journeySorted.length - 1)));
   const milestoneCols = journeySorted.map((_, i) => 105 + i * gap);
+  const mausoleumX = px(21);
   const entities: EntityDef[] = [
     // Awakening Grounds
     { kind: 'chest', ...at(2), id: 'secret', panel: { kind: 'loot', id: 'secret' }, verb: 'Open' },
+    { kind: 'decor', ...at(3), sprite: 'prop.bones' },
+    { kind: 'decor', ...at(7), sprite: 'prop.fern' },
     { kind: 'decor', ...at(8), sprite: 'prop.tomb' },
     { kind: 'crow', x: px(8), y: gy(8) - 13, sprite: 'prop.crow', name: 'Crow', lines: ['Caw. Some walls are not what they seem… caw!'], verb: 'Listen' },
     { kind: 'decor', ...at(13), sprite: 'prop.cross' },
+    { kind: 'decor', ...at(14), sprite: 'prop.fern' },
     {
       kind: 'npc',
       ...at(16),
@@ -80,15 +85,23 @@ function kingdom(): AreaDef {
         'Ah — a traveller wakes. Welcome to Feilheim, the realm of Yones Feili: junior developer of maps, data and AI.',
         'Each house in town keeps a part of his story: the Hall of Memories, the Ancient Library, the Guild Hall and the Blacksmith.',
         'Walk with A and D or the arrow keys, jump with Space, and press E or ↑ to talk, read and open. M shows the map. Esc returns you to the portfolio.',
+        'Strike with J or X and dash with L, C or Shift — the straw post by the mausoleum will not mind.',
+        'Beneath that mausoleum lies the Hollow Crypt. The dead there are restless; go down only if you want a fight. Nothing of his story is hidden below.',
       ],
     },
-    { kind: 'decor', ...at(20), sprite: 'prop.tomb' },
-    { kind: 'decor', ...at(23), sprite: 'prop.deadtree', back: true },
-    { kind: 'sign', ...at(27), sprite: 'prop.signpost', name: 'Signpost', verb: 'Read', lines: ['East → the town of Feilheim, the Forgotten Road and, at its end, the Bonfire.'] },
+    { kind: 'decor', ...at(18), sprite: 'prop.grave' },
+    { kind: 'decor', x: mausoleumX, y: gy(21), sprite: 'prop.mausoleum', back: true },
+    { kind: 'door', x: mausoleumX, y: gy(21), to: { area: 'crypt', spawn: 'entry' }, verb: 'Descend into the Hollow Crypt (optional)' },
+    { kind: 'foe', foe: 'dummy', ...at(24) },
+    { kind: 'decor', ...at(26), sprite: 'prop.deadtree', back: true },
+    { kind: 'sign', ...at(27), sprite: 'prop.signpost', name: 'Signpost', verb: 'Read', lines: ['East → the town of Feilheim, the Forgotten Road and, at its end, the Bonfire.', 'Down → the Hollow Crypt, for those who seek a fight. Nothing there is required.'] },
     { kind: 'lamp', ...at(30) },
+    { kind: 'decor', ...at(33), sprite: 'prop.swordstone' },
     { kind: 'decor', ...at(34), sprite: 'prop.rock' },
     { kind: 'chest', x: px(37) + 8, y: 8 * T, id: 'hill', panel: { kind: 'loot', id: 'cv' }, verb: 'Open' },
+    { kind: 'decor', ...at(39), sprite: 'prop.mushroom' },
     { kind: 'decor', ...at(42), sprite: 'prop.bush' },
+    { kind: 'decor', ...at(44), sprite: 'prop.fern' },
     // Gate and town
     { kind: 'decor', x: px(48), y: gy(48), sprite: 'prop.gate', back: true },
     { kind: 'trigger', x: px(48), y: gy(48), title: 'Feilheim', subtitle: 'The town of memories' },
@@ -125,14 +138,22 @@ function kingdom(): AreaDef {
       verb: 'Read',
     })),
     { kind: 'decor', ...at(108), sprite: 'prop.deadtree', back: true },
+    { kind: 'decor', ...at(113), sprite: 'prop.statue', back: true },
     { kind: 'lamp', ...at(116) },
     { kind: 'decor', ...at(122), sprite: 'prop.rock' },
+    { kind: 'decor', ...at(126), sprite: 'prop.grave', back: true },
     { kind: 'decor', ...at(129), sprite: 'prop.deadtree', back: true },
+    { kind: 'decor', ...at(133), sprite: 'prop.runestone' },
     { kind: 'lamp', ...at(137) },
+    { kind: 'decor', ...at(141), sprite: 'prop.bones' },
     { kind: 'decor', ...at(144), sprite: 'prop.rock' },
+    { kind: 'decor', ...at(147), sprite: 'prop.fern' },
     { kind: 'decor', ...at(150), sprite: 'prop.deadtree', back: true },
+    { kind: 'decor', ...at(155), sprite: 'prop.grave', back: true },
     { kind: 'lamp', ...at(158) },
+    { kind: 'decor', ...at(162), sprite: 'prop.mushroom' },
     { kind: 'decor', ...at(165), sprite: 'prop.deadtree', back: true },
+    { kind: 'decor', ...at(168), sprite: 'prop.fern' },
     { kind: 'trigger', x: px(171), y: gy(171), title: 'The Bonfire', subtitle: 'Contact' },
     { kind: 'decor', ...at(176), sprite: 'prop.bush' },
     { kind: 'bonfire', ...at(184), panel: { kind: 'contact' }, verb: 'Rest' },
@@ -148,9 +169,11 @@ function kingdom(): AreaDef {
     rows: ROWS,
     tiles: g.map((r) => r.join('')),
     outdoor: true,
+    theme: 'kingdom',
     entities,
     spawns: {
       start: px(11),
+      crypt: mausoleumX,
       hall: entities.find((e) => e.kind === 'door' && e.to?.area === 'hall')!.x,
       library: entities.find((e) => e.kind === 'door' && e.to?.area === 'library')!.x,
       guild: entities.find((e) => e.kind === 'door' && e.to?.area === 'guild')!.x,
@@ -160,6 +183,7 @@ function kingdom(): AreaDef {
     },
     landmarks: [
       { label: 'Awakening', x: px(11) },
+      { label: 'Crypt', x: mausoleumX },
       { label: 'Hall', x: px(56) },
       { label: 'Library', x: px(66) },
       { label: 'Guild', x: px(75) },
@@ -187,6 +211,7 @@ function room(id: AreaId, name: string, subtitle: string, cols: number, entities
     rows: ROWS,
     tiles: g.map((r) => r.join('')),
     outdoor: false,
+    theme: 'interior',
     entities: [back, ...entities(gy)],
     spawns: { entry: px(3) },
   };
@@ -249,5 +274,5 @@ function guild(): AreaDef {
 }
 
 export function buildWorld(): Record<AreaId, AreaDef> {
-  return { kingdom: kingdom(), hall: hall(), library: library(), guild: guild() };
+  return { kingdom: kingdom(), hall: hall(), library: library(), guild: guild(), crypt: crypt() };
 }
