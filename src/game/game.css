@@ -130,6 +130,12 @@
     font-size: 1.25rem;
   }
 }
+@media (max-width: 480px) {
+  /* Phones: the place name says enough; the kicker would wrap onto two lines. */
+  .g-area-kicker {
+    display: none;
+  }
+}
 
 /* Area title card */
 .g-title {
@@ -189,7 +195,10 @@
     opacity 140ms ease,
     transform 140ms ease;
   pointer-events: none;
-  white-space: nowrap;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  text-align: center;
+  text-wrap: balance;
 }
 .g-hint.is-on {
   opacity: 1;
@@ -203,7 +212,8 @@
 .g-dialogue {
   position: absolute;
   left: 50%;
-  bottom: max(20px, env(safe-area-inset-bottom));
+  /* Under the HUD rather than over the ground line, where the speaker and the wanderer stand. */
+  top: clamp(96px, 14vh, 150px);
   transform: translateX(-50%);
   width: min(720px, calc(100% - 24px));
   padding: 4px 10px 10px;
@@ -213,6 +223,7 @@
   display: none;
 }
 .has-touch .g-dialogue {
+  top: auto;
   bottom: 160px;
 }
 .g-speaker {
@@ -616,6 +627,16 @@
     inset 0 0 0 3px var(--ember-bright),
     0 0 18px rgba(232, 139, 66, 0.6);
 }
+/* Landscape phones: the pads sit over the play area, so the scene (and what is coming) shows through. */
+@media (orientation: landscape) {
+  .has-touch .g-tbtn {
+    opacity: 0.7;
+  }
+  .has-touch .g-tbtn.is-down,
+  .has-touch .g-tbtn--act.is-ready {
+    opacity: 1;
+  }
+}
 
 /* Combat HUD: hearts, souls and relics under the area name */
 .g-spr {
@@ -639,6 +660,9 @@
 .g-hearts {
   display: flex;
   gap: 3px;
+}
+.g-hearts[hidden] {
+  display: none;
 }
 .g-heart {
   filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.6));
