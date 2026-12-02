@@ -185,6 +185,8 @@ export class GameUI {
   }
 
   say(speaker: string, lines: string[], done: () => void): void {
+    // A fading title card would sit right behind the box; let the words have the stage.
+    this.title.classList.remove('is-on');
     this.dialogue.hidden = false;
     this.speaker.textContent = speaker;
     this.dialogueState = { lines, index: 0, shown: 0, timer: 0, done };
