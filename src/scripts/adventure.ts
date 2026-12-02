@@ -19,8 +19,10 @@ async function open(trigger?: HTMLElement): Promise<void> {
   opener = trigger ?? (document.activeElement as HTMLElement | null);
   shell.hidden = false;
   if (spinner) spinner.hidden = false;
+  // Its own class, so the loading curtain releasing its lock cannot unlock the page under the game,
+  // and modules that start listening later (the hero scene, music) can read the state.
+  document.documentElement.classList.add('is-adventure');
   document.dispatchEvent(new CustomEvent('yf:adventure', { detail: true }));
-  document.documentElement.classList.add('is-locked');
   sfx('open');
   try {
     const { startAdventure } = await import('../game/index.ts');
@@ -47,8 +49,8 @@ function close(): void {
   const shell = document.getElementById('adventure');
   if (shell) shell.hidden = true;
   shell?.querySelector('[data-adv-stage]')?.replaceChildren();
+  document.documentElement.classList.remove('is-adventure');
   document.dispatchEvent(new CustomEvent('yf:adventure', { detail: false }));
-  document.documentElement.classList.remove('is-locked');
   if (location.hash === '#adventure') history.replaceState(null, '', location.pathname + location.search);
   sfx('close');
   opener?.focus({ preventScroll: true });
