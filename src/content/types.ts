@@ -85,6 +85,14 @@ export interface ProjectImage {
   alt: string;
   width: number;
   height: number;
+  /** Short caption shown in the Quest Archive gallery strip and Case Study modal. */
+  caption?: string;
+  /** Use 'contain' for portrait photos inside 16:9 frames so faces are never cropped. */
+  fit?: 'cover' | 'contain';
+  /** Optional CSS object-position (e.g. '50% 32%') for 4:3 group photos in 16:9 frames. */
+  position?: string;
+  /** 'photo' groups team/event photos into a side-by-side justified row in the Case Study. */
+  kind?: 'ui' | 'photo';
 }
 
 export interface Project {
