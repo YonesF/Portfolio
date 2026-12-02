@@ -18,51 +18,100 @@ const honours = newestFirst.filter((j) => j.kind === 'achievement' || j.kind ===
 const [lw, lh] = spriteSize.landmark;
 const landmarkCount = art.landmarks.w / lw;
 const KIND = { work: 'Work', education: 'Education', achievement: 'Award', certification: 'Certification' } as const;
+const motes = Array.from({ length: 5 }, (_, i) => ({
+  x: 16 + ((i * 37) % 68),
+  y: 12 + ((i * 29) % 66),
+  d: ((i * 1.1) % 4).toFixed(2),
+  t: (4.5 + ((i * 0.9) % 3)).toFixed(2),
+}));
 ---
-<section class="section section--abyss chronicle" id="about" aria-labelledby="about-title" data-section="about">
+<section class="section section--abyss chronicle" id="about" aria-labelledby="about-title" data-section="about" data-ambient>
   <div class="alcove-light" aria-hidden="true"></div>
-  <div class="shelves" aria-hidden="true">
-    <Sprite name="prop.bookshelf" class="shelf shelf--l" />
-    <Sprite name="prop.bookshelf" class="shelf shelf--r" />
+  <div class="library-walls" aria-hidden="true">
+    <div class="alcove alcove--l">
+      <div class="alcove-beam"></div>
+      <div class="alcove-upper">
+        <span class="alcove-window"><Sprite name="prop.window" scale="4px" /></span>
+        <span class="alcove-torch"><Sprite name="torch" frames={4} period="0.58s" scale="3px" /></span>
+      </div>
+      <span class="alcove-wisp alcove-wisp--l"><Sprite name="prop.wisp" frames={3} period="0.9s" scale="3px" /></span>
+      <div class="alcove-lower">
+        <span class="alcove-shelf"><Sprite name="prop.bookshelf" scale="var(--shelf-s)" /></span>
+        <span class="alcove-prop alcove-flask"><Sprite name="prop.flask" frames={2} period="1.2s" scale="3px" /></span>
+      </div>
+      <div class="alcove-motes">
+        {motes.map((m) => <i style={`--x:${m.x}%;--y:${m.y}%;--d:${m.d}s;--t:${m.t}s`}></i>)}
+      </div>
+    </div>
+    <div class="alcove alcove--r">
+      <div class="alcove-beam"></div>
+      <div class="alcove-upper">
+        <span class="alcove-torch"><Sprite name="torch" frames={4} period="0.64s" scale="3px" /></span>
+        <span class="alcove-window"><Sprite name="prop.window" scale="4px" /></span>
+      </div>
+      <span class="alcove-wisp alcove-wisp--r"><Sprite name="prop.wisp" frames={3} period="1.05s" scale="3px" /></span>
+      <div class="alcove-lower">
+        <span class="alcove-shelf"><Sprite name="prop.bookshelf" scale="var(--shelf-s)" /></span>
+        <span class="alcove-prop alcove-scroll"><Sprite name="prop.scroll" scale="3px" /></span>
+      </div>
+      <div class="alcove-motes">
+        {motes.map((m) => <i style={`--x:${100 - m.x}%;--y:${m.y}%;--d:${m.d}s;--t:${m.t}s`}></i>)}
+      </div>
+    </div>
   </div>
   <div class="wrap">
     <LocationTitle id="about-title" plain="About" name="The Wanderer’s Chronicle" align="center" />
 
     <div class="page">
-      <div class="study">
-        <figure class="portrait">
-          <div class="portrait-frame frame frame--gold">
-            <img src={profile.portrait.src} alt={profile.portrait.alt} width={profile.portrait.width} height={profile.portrait.height} loading="lazy" decoding="async" />
+      <div class="study frame" data-study>
+        <div class="sheet-head">
+          <div class="sheet-id">
+            <span class="sheet-tag">Character Sheet</span>
+            <p class="sheet-whisper" data-lectern-note>{profile.focus.join(' · ')} — {profile.location}</p>
           </div>
-          <figcaption class="nameplate">
-            {profile.age && <span class="np-level">Lv. {profile.age}</span>}
-            <span>{profile.title}</span>
-          </figcaption>
-          <span class="study-candles" aria-hidden="true"><Sprite name="prop.candles" frames={2} period="0.9s" /></span>
-        </figure>
-
-        <div class="bio">
-          {profile.bio.map((p) => <p>{p}</p>)}
+          <button
+            type="button"
+            class="sheet-lectern"
+            data-lectern
+            aria-label="Inspect the chronicle lectern for a random lore note"
+            title="Inspect the arcane tome"
+          >
+            <Sprite name="prop.lectern" frames={2} period="1.5s" scale="2px" />
+            <span>Inspect</span>
+          </button>
         </div>
 
-        <div class="now">
-          <h3 class="now-title">Right now</h3>
-          <ul class="now-list" role="list">
-            {profile.objectives.map((o) => <li>{o}</li>)}
-          </ul>
-          <p class="now-home"><Icon name="pin" />{profile.location}<span aria-hidden="true">·</span>{profile.languages.join(' · ')}</p>
-        </div>
+        <div class="sheet-grid">
+          <aside class="sheet-aside">
+            <figure class="portrait">
+              <div class="portrait-frame frame frame--gold">
+                <img src={profile.portrait.src} alt={profile.portrait.alt} width={profile.portrait.width} height={profile.portrait.height} loading="lazy" decoding="async" />
+              </div>
+              <figcaption class="nameplate">
+                {profile.age && <span class="np-level">Lv. {profile.age}</span>}
+                <span>{profile.title}</span>
+              </figcaption>
+            </figure>
+          </aside>
 
-        {profile.personality ? (
-          <ul class="tags" role="list">{profile.personality.map((t) => <li class="tag">{t}</li>)}</ul>
-        ) : isDev && <p class="placeholder">✎ Add personality traits in src/content/profile.ts (hidden on the live site until filled in).</p>}
-        {profile.philosophy ? (
-          <blockquote class="philosophy"><p>{profile.philosophy}</p></blockquote>
-        ) : isDev && <p class="placeholder">✎ Add your development philosophy in src/content/profile.ts (hidden on the live site until filled in).</p>}
+          <div class="sheet-body">
+            <div class="bio">
+              {profile.bio.map((p) => <p>{p}</p>)}
+            </div>
 
-        <div class="study-actions">
-          {profile.cv && <a class="btn btn--sm" href={profile.cv} download><Icon name="scroll" /> Download CV</a>}
-          <a class="trail-link" href="#contact">Get in touch <Icon name="arrow" /></a>
+            {profile.personality ? (
+              <ul class="tags" role="list">{profile.personality.map((t) => <li class="tag">{t}</li>)}</ul>
+            ) : isDev && <p class="placeholder">✎ Add personality traits in src/content/profile.ts (hidden on the live site until filled in).</p>}
+            {profile.philosophy ? (
+              <blockquote class="philosophy"><p>{profile.philosophy}</p></blockquote>
+            ) : isDev && <p class="placeholder">✎ Add your development philosophy in src/content/profile.ts (hidden on the live site until filled in).</p>}
+
+            {profile.cv && (
+              <div class="study-actions">
+                <a class="btn btn--sm" href={profile.cv} download><Icon name="scroll" /> Download CV</a>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -134,70 +183,321 @@ const KIND = { work: 'Work', education: 'Education', achievement: 'Award', certi
 
 <style>
   .chronicle {
+    --shelf-s: 4px;
     padding-block: clamp(64px, 8vw, 104px) clamp(56px, 7vw, 96px);
     background:
-      radial-gradient(40% 40% at 50% 26%, rgba(122, 150, 200, 0.06), transparent 70%),
+      radial-gradient(46% 36% at 50% 24%, rgba(138, 113, 168, 0.11), transparent 70%),
       linear-gradient(var(--abyss), #0d0e14 16%, #0d0e14 84%, var(--abyss));
   }
-  /* Candlelight on the page. */
+  @media (min-width: 1400px) {
+    .chronicle {
+      --shelf-s: 5px;
+    }
+  }
+  /* Warm study candlelight balanced with cool arcane library glow. */
   .alcove-light {
     position: absolute;
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background: radial-gradient(28% 26% at 42% 34%, rgba(232, 139, 66, 0.07), transparent 70%);
+    background:
+      radial-gradient(30% 28% at 38% 32%, rgba(232, 139, 66, 0.08), transparent 72%),
+      radial-gradient(28% 26% at 64% 26%, rgba(138, 113, 168, 0.08), transparent 72%);
   }
-  /* Bookshelves either side of the page on wide screens. */
-  .shelves {
+
+  /* ── Living Arcane Library Alcoves (flanking wide screens) ────────── */
+  .library-walls {
     display: none;
   }
-  @media (min-width: 1280px) {
-    .shelves {
+  @media (min-width: 1200px) {
+    .library-walls {
       display: block;
-    }
-    .shelves :global(.shelf) {
       position: absolute;
-      top: clamp(260px, 22vw, 340px);
-      opacity: 0.55;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
     }
-    .shelves :global(.shelf--l) {
-      left: max(24px, calc(50% - var(--max) / 2 + 24px));
+    .alcove {
+      position: absolute;
+      top: 150px;
+      width: 196px;
+      display: grid;
+      justify-items: center;
+      gap: 24px;
     }
-    .shelves :global(.shelf--r) {
-      right: max(24px, calc(50% - var(--max) / 2 + 24px));
+    .alcove--l {
+      left: max(12px, calc(50% - 26rem - 224px));
+    }
+    .alcove--r {
+      right: max(12px, calc(50% - 26rem - 224px));
+    }
+    /* Soft moonlit arcane shaft streaming gently from each gothic lancet window */
+    .alcove-beam {
+      position: absolute;
+      top: 10px;
+      width: 170px;
+      height: 370px;
+      background: radial-gradient(62% 72% at 50% 24%, rgba(164, 130, 214, 0.2), rgba(122, 150, 200, 0.07) 52%, transparent 78%);
+      pointer-events: none;
+    }
+    .alcove--l .alcove-beam {
+      transform: skewX(12deg);
+    }
+    .alcove--r .alcove-beam {
+      transform: skewX(-12deg);
+    }
+    .alcove-upper {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      gap: 22px;
+      z-index: 1;
+    }
+    .alcove-window {
+      opacity: 0.78;
+      filter: drop-shadow(0 0 18px rgba(138, 113, 168, 0.34));
+    }
+    .alcove-torch {
+      position: relative;
+      margin-bottom: 14px;
+    }
+    .alcove-torch::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 4px;
+      width: 132px;
+      height: 132px;
+      translate: -50% -42%;
+      border-radius: 50%;
+      background: radial-gradient(closest-side, rgba(246, 180, 98, 0.24), rgba(232, 139, 66, 0.06) 58%, transparent);
+      animation: lib-torch 2.1s steps(3) infinite alternate;
+    }
+    .alcove--r .alcove-torch::before {
+      animation-delay: -0.9s;
+    }
+    .alcove-lower {
+      position: relative;
+      display: grid;
+      place-items: end center;
+      z-index: 1;
+    }
+    /* Carved floor shadow grounding each bookshelf firmly in the room */
+    .alcove-lower::after {
+      content: '';
+      position: absolute;
+      left: -14px;
+      right: -14px;
+      bottom: -8px;
+      height: 12px;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.85), transparent 72%);
+      z-index: -1;
+    }
+    .alcove-shelf {
+      opacity: 0.86;
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.65));
+    }
+    .alcove-prop {
+      position: absolute;
+      bottom: 2px;
+      z-index: 2;
+    }
+    .alcove-flask {
+      right: -10px;
+      filter: drop-shadow(0 0 8px rgba(138, 113, 168, 0.55));
+    }
+    .alcove-scroll {
+      left: -8px;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7));
+    }
+    /* Floating animated arcane violet wisps above the bookshelves */
+    .alcove-wisp {
+      position: absolute;
+      top: 138px;
+      z-index: 2;
+      filter: drop-shadow(0 0 12px rgba(174, 138, 228, 0.72));
+      animation: wisp-float 3.8s steps(6) infinite alternate;
+    }
+    .alcove-wisp--l {
+      right: 12px;
+    }
+    .alcove-wisp--r {
+      left: 12px;
+      animation-delay: -1.7s;
+    }
+    .alcove-motes {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .alcove-motes i {
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      width: 3px;
+      height: 3px;
+      background: #caaef0;
+      box-shadow: 0 0 5px rgba(174, 138, 228, 0.6);
+      opacity: 0;
+      animation: lib-mote var(--t) steps(6) var(--d) infinite;
+    }
+    .alcove-motes i:nth-child(even) {
+      width: 2px;
+      height: 2px;
+      background: var(--gold-bright);
+      box-shadow: 0 0 4px rgba(227, 200, 145, 0.5);
+    }
+  }
+  @keyframes lib-torch {
+    to {
+      opacity: 0.72;
+      scale: 0.92;
+    }
+  }
+  @keyframes wisp-float {
+    0% {
+      transform: translate(0, 0);
+    }
+    50% {
+      transform: translate(4px, -10px);
+    }
+    100% {
+      transform: translate(-3px, -16px);
+    }
+  }
+  @keyframes lib-mote {
+    0% {
+      transform: translate(0, 10px);
+      opacity: 0;
+    }
+    25% {
+      opacity: 0.75;
+    }
+    75% {
+      opacity: 0.45;
+    }
+    100% {
+      transform: translate(4px, -28px);
+      opacity: 0;
     }
   }
 
-  /* One reading column: the page of the chronicle. */
+  /* One centred reading column: Character Sheet + The road so far. */
   .page {
-    max-width: 46rem;
-    margin: clamp(36px, 5vw, 56px) auto 0;
+    position: relative;
+    z-index: 1;
+    max-width: 52rem;
+    margin: clamp(32px, 4.5vw, 52px) auto 0;
   }
 
-  /* ── Who: an inset portrait with the bio flowing around it ────────── */
+  /* ── Carved RPG Character Sheet ──────────────────────────────────── */
   .study {
-    display: flow-root;
+    position: relative;
+    display: grid;
+    gap: clamp(20px, 2.8vw, 28px);
+    padding: clamp(18px, 3vw, 32px);
+    background:
+      radial-gradient(56% 52% at 14% 26%, rgba(232, 139, 66, 0.08), transparent 68%),
+      radial-gradient(52% 48% at 90% 10%, rgba(138, 113, 168, 0.1), transparent 68%),
+      linear-gradient(180deg, #13151e 0%, #0d0e15 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(197, 164, 109, 0.12),
+      0 18px 42px rgba(0, 0, 0, 0.48);
+  }
+  .sheet-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--stone-4);
+  }
+  .sheet-id {
+    display: grid;
+    gap: 4px;
+  }
+  .sheet-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font: 600 var(--fs-label) / 1 var(--font-pixel);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .sheet-tag::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    background: #caaef0;
+    -webkit-mask: var(--px-diamond) center / 100% 100% no-repeat;
+    mask: var(--px-diamond) center / 100% 100% no-repeat;
+  }
+  .sheet-whisper {
+    font: 400 0.92rem/1.3 var(--font-pixel);
+    color: var(--text-faint);
+    transition: color 220ms ease;
+  }
+  .sheet-whisper.is-lit {
+    color: #d0b4f8;
+  }
+  .sheet-lectern {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 11px;
+    border: 0;
+    background: rgba(13, 14, 21, 0.85);
+    box-shadow: inset 0 0 0 1px var(--stone-5);
+    font: 400 0.85rem/1 var(--font-pixel);
+    letter-spacing: 0.04em;
+    color: var(--parchment-dim);
+    transition:
+      box-shadow 150ms ease,
+      color 150ms ease,
+      filter 180ms ease;
+  }
+  .sheet-lectern:hover {
+    box-shadow: inset 0 0 0 1px var(--mystic-bright);
+    color: #d0b4f8;
+    filter: drop-shadow(0 0 10px rgba(164, 130, 214, 0.35));
+  }
+  .sheet-lectern:active {
+    transform: translateY(1px);
+  }
+  .sheet-lectern.is-lit {
+    box-shadow: inset 0 0 0 1px #d0b4f8;
+    filter: drop-shadow(0 0 14px rgba(174, 138, 228, 0.55));
+  }
+
+  .sheet-grid {
+    display: grid;
+    gap: clamp(22px, 3vw, 34px);
+    align-items: start;
+  }
+  @media (min-width: 760px) {
+    .sheet-grid {
+      grid-template-columns: 220px minmax(0, 1fr);
+    }
+  }
+  .sheet-aside {
+    display: grid;
+    gap: 16px;
+    justify-items: center;
   }
   .portrait {
     position: relative;
     display: grid;
     gap: 12px;
     justify-items: center;
-    width: min(240px, 70%);
-    margin: 0 auto 28px;
+    width: min(220px, 78%);
+    margin: 0 auto;
   }
-  @media (min-width: 720px) {
+  @media (min-width: 760px) {
     .portrait {
-      float: left;
-      width: 13.5rem;
-      margin: 6px 36px 20px 0;
+      width: 100%;
     }
-  }
-  .study-candles {
-    position: absolute;
-    right: calc(var(--px) * -10);
-    bottom: calc(var(--px) * 13);
-    filter: drop-shadow(0 0 10px rgba(246, 180, 98, 0.55));
   }
   .portrait-frame {
     position: relative;
@@ -206,7 +506,7 @@ const KIND = { work: 'Work', education: 'Education', achievement: 'Award', certi
     overflow: hidden;
     border-width: calc(var(--px) * 5);
     border-image-width: calc(var(--px) * 8);
-    border-image-outset: calc(var(--px) * 3);
+    border-image-outset: calc(var(--px) * 2);
   }
   .portrait-frame::after {
     content: '';
@@ -221,7 +521,7 @@ const KIND = { work: 'Work', education: 'Education', achievement: 'Award', certi
     height: 100%;
     object-fit: cover;
     object-position: 50% 30%;
-    filter: saturate(0.85) contrast(1.04);
+    filter: saturate(0.88) contrast(1.04);
   }
   .nameplate {
     display: inline-flex;
@@ -236,65 +536,35 @@ const KIND = { work: 'Work', education: 'Education', achievement: 'Award', certi
     background: var(--gold);
     font-weight: 600;
   }
+
+  .sheet-body {
+    display: grid;
+    gap: 20px;
+    align-content: start;
+  }
   .bio {
     display: grid;
     gap: 14px;
-    font-size: 1.1875rem;
-    line-height: 1.65;
+    font-size: 1.125rem;
+    line-height: 1.66;
+    color: #dcd5c6;
+  }
+  .bio p:first-child {
+    color: var(--parchment);
   }
   @media (max-width: 599px) {
     .bio {
-      font-size: 1.0625rem;
+      font-size: 1.05rem;
     }
   }
-  .now {
-    display: grid;
-    gap: 10px;
-    margin-top: 28px;
-  }
-  .now-title,
   .road-title {
-    font: 600 1rem/1.2 var(--font-pixel);
-    letter-spacing: 0.03em;
+    font: 600 0.95rem/1.2 var(--font-pixel);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     color: var(--gold);
   }
-  .now-list {
-    display: grid;
-    gap: 6px;
-    padding: 0;
-  }
-  .now-list li {
-    position: relative;
-    padding-left: 22px;
-    color: var(--text-muted);
-  }
-  .now-list li::before {
-    content: '';
-    position: absolute;
-    left: 2px;
-    top: 0.62em;
-    width: 7px;
-    height: 7px;
-    background: var(--ember);
-    -webkit-mask: var(--px-diamond) center / 100% 100% no-repeat;
-    mask: var(--px-diamond) center / 100% 100% no-repeat;
-  }
-  .now-home {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 10px;
-    margin-top: 4px;
-    color: var(--text-faint);
-    font-size: var(--fs-meta);
-  }
-  .now-home :global(.px-icon) {
-    width: 16px;
-    height: 16px;
-    color: var(--gold-dim);
-  }
   .philosophy {
-    margin: 20px 0 0;
+    margin: 0;
     padding: 4px 0 4px 18px;
     border-left: calc(var(--px) * 2) solid var(--blood);
     font-style: italic;
@@ -302,14 +572,14 @@ const KIND = { work: 'Work', education: 'Education', achievement: 'Award', certi
   }
   .study :global(.placeholder),
   .study :global(.tags) {
-    margin-top: 20px;
+    margin-top: 0;
   }
   .study-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 10px 22px;
-    margin-top: 24px;
+    margin-top: 4px;
   }
 
   /* ── Where: the road and the honours along it ─────────────────────── */
