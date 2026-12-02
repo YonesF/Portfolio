@@ -62,6 +62,14 @@ export class Lighting {
     this.g.drawImage(d, Math.round(x - r), Math.round(y - r));
   }
 
+  /** Thins the darkness along a 1px line: the lit lip of something you can stand on. */
+  edge(x: number, y: number, w: number, strength: number): void {
+    const g = this.g;
+    g.globalAlpha = strength;
+    g.fillStyle = '#000';
+    g.fillRect(Math.round(x), Math.round(y), Math.round(w), 1);
+  }
+
   /** A soft vertical shaft (moonlight through a broken ceiling). */
   shaft(x0: number, x1: number, strength: number): void {
     const g = this.g;
