@@ -455,118 +455,85 @@ const bats = [
     gap: 14px;
     margin-top: 10px;
   }
+  /* Hero button palette pulled directly from the moonlit cathedral & crimson foliage */
+  .hero-actions :global(.btn--primary) {
+    --btn-bg: #dfd6c3;
+    --btn-top: #f2ecde;
+    --btn-hi: #fffcf5;
+    --btn-lip: #8e867a;
+    --btn-outline: #1c202e;
+    --btn-fg: #0d1018;
+    --btn-text-shadow: 0 2px 0 rgba(255, 252, 245, 0.5);
+  }
+  .hero-actions :global(.btn--primary:hover) {
+    --btn-bg: #efe8d8;
+    --btn-top: #faf6ec;
+    --btn-hi: #ffffff;
+    --btn-lip: #a59d90;
+    --btn-outline: #293045;
+    filter: drop-shadow(0 0 18px rgba(231, 223, 206, 0.35));
+  }
+  .hero-actions :global(.btn--ember) {
+    --btn-bg: #45151a;
+    --btn-top: #641e25;
+    --btn-hi: #c4474e;
+    --btn-lip: #22090c;
+    --btn-outline: #983037;
+    --btn-fg: #f5e9dc;
+    --btn-text-shadow: 0 2px 0 rgba(16, 4, 6, 0.85);
+  }
+  .hero-actions :global(.btn--ember:hover) {
+    --btn-bg: #5d1b22;
+    --btn-top: #7e262e;
+    --btn-hi: #e25d62;
+    --btn-lip: #2d0c10;
+    --btn-outline: #c7434a;
+    --btn-fg: #fff7ee;
+    filter: drop-shadow(0 0 20px rgba(196, 65, 72, 0.42));
+  }
 
-  /* Tavern music toggle — matching stepped 3D pixel tablet in its existing dark-stone/gold colors */
+  /* Quiet frameless ambient music control — lets the two main CTAs own the stage */
   .music-toggle {
-    --u: 2px;
-    --mt-bg: rgba(16, 17, 22, 0.85);
-    --mt-top: rgba(46, 47, 60, 0.85);
-    --mt-hi: var(--stone-6);
-    --mt-lip: rgba(8, 9, 13, 0.95);
-    --mt-outline: var(--stone-5);
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    min-height: 42px;
-    margin: 0;
-    padding: 6px 16px calc(6px + var(--u) * 2) 12px;
+    gap: 9px;
+    min-height: 36px;
+    margin-top: 6px;
+    padding: 6px 14px;
     border: 0;
-    background-color: var(--mt-bg);
-    background-repeat: no-repeat;
-    background-image:
-      linear-gradient(var(--mt-outline), var(--mt-outline)),
-      linear-gradient(var(--mt-outline), var(--mt-outline)),
-      linear-gradient(var(--mt-outline), var(--mt-outline)),
-      linear-gradient(var(--mt-outline), var(--mt-outline)),
-      linear-gradient(var(--mt-outline), var(--mt-outline)),
-      linear-gradient(var(--mt-outline), var(--mt-outline)),
-      linear-gradient(var(--mt-outline), var(--mt-outline)),
-      linear-gradient(var(--mt-outline), var(--mt-outline)),
-      linear-gradient(var(--mt-hi), var(--mt-hi)),
-      linear-gradient(var(--mt-hi), var(--mt-hi)),
-      linear-gradient(var(--mt-hi), var(--mt-hi)),
-      linear-gradient(var(--mt-hi), var(--mt-hi)),
-      linear-gradient(var(--mt-lip), var(--mt-lip)),
-      linear-gradient(var(--mt-top), var(--mt-top));
-    background-position:
-      left var(--u) top var(--u),
-      right var(--u) top var(--u),
-      left var(--u) bottom var(--u),
-      right var(--u) bottom var(--u),
-      left 0 top 0,
-      left 0 bottom 0,
-      left 0 top 0,
-      right 0 top 0,
-      left calc(var(--u) * 2) top calc(var(--u) * 3),
-      left calc(var(--u) * 2) top calc(var(--u) * 8),
-      right calc(var(--u) * 4) bottom calc(var(--u) * 2),
-      left calc(var(--u) * 2) bottom calc(var(--u) * 3),
-      left var(--u) bottom var(--u),
-      left calc(var(--u) * 2) top var(--u);
-    background-size:
-      var(--u) var(--u),
-      var(--u) var(--u),
-      var(--u) var(--u),
-      var(--u) var(--u),
-      100% var(--u),
-      100% var(--u),
-      var(--u) 100%,
-      var(--u) 100%,
-      var(--u) calc(var(--u) * 4),
-      var(--u) var(--u),
-      calc(var(--u) * 2) var(--u),
-      calc(100% - var(--u) * 4) var(--u),
-      calc(100% - var(--u) * 2) calc(var(--u) * 2),
-      calc(100% - var(--u) * 4) var(--u);
-    clip-path: polygon(
-      calc(var(--u) * 2) 0,
-      calc(100% - var(--u) * 2) 0,
-      calc(100% - var(--u) * 2) var(--u),
-      calc(100% - var(--u)) var(--u),
-      calc(100% - var(--u)) calc(var(--u) * 2),
-      100% calc(var(--u) * 2),
-      100% calc(100% - var(--u) * 2),
-      calc(100% - var(--u)) calc(100% - var(--u) * 2),
-      calc(100% - var(--u)) calc(100% - var(--u)),
-      calc(100% - var(--u) * 2) calc(100% - var(--u)),
-      calc(100% - var(--u) * 2) 100%,
-      calc(var(--u) * 2) 100%,
-      calc(var(--u) * 2) calc(100% - var(--u)),
-      var(--u) calc(100% - var(--u)),
-      var(--u) calc(100% - var(--u) * 2),
-      0 calc(100% - var(--u) * 2),
-      0 calc(var(--u) * 2),
-      var(--u) calc(var(--u) * 2),
-      var(--u) var(--u),
-      calc(var(--u) * 2) var(--u)
-    );
+    background: transparent;
     color: var(--parchment-dim);
     font: 400 0.9rem/1 var(--font-pixel);
-    letter-spacing: 0.04em;
+    letter-spacing: 0.05em;
+    text-shadow:
+      0 1px 2px rgb(8 11 16 / 0.95),
+      0 0 12px rgb(8 11 16 / 0.8);
     transition:
-      transform 80ms ease,
       color 150ms ease,
-      background-color 150ms ease;
+      background-color 150ms ease,
+      box-shadow 150ms ease;
   }
   .music-toggle:hover {
-    --mt-outline: var(--gold-dim);
-    --mt-hi: var(--ash);
+    background: rgba(10, 12, 20, 0.56);
+    box-shadow: inset 0 0 0 1px rgba(197, 164, 109, 0.28);
     color: var(--parchment);
   }
   .music-toggle:active {
-    transform: translateY(var(--u));
+    transform: translateY(1px);
   }
   .music-toggle[aria-pressed='true'] {
-    --mt-bg: rgba(42, 28, 16, 0.88);
-    --mt-top: rgba(90, 62, 34, 0.85);
-    --mt-hi: var(--gold);
-    --mt-lip: rgba(20, 12, 7, 0.95);
-    --mt-outline: var(--gold-deep);
+    color: var(--gold);
+  }
+  .music-toggle[aria-pressed='true']:hover {
     color: var(--gold-bright);
   }
   .music-toggle :global(.music-icon) {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
+    color: var(--gold-dim);
+    transition: color 150ms ease;
+  }
+  .music-toggle:hover :global(.music-icon) {
     color: var(--gold);
   }
   .music-toggle[aria-pressed='true'] :global(.music-icon) {
@@ -576,16 +543,16 @@ const bats = [
     display: none;
     align-items: flex-end;
     gap: 2px;
-    width: 18px;
-    height: 16px;
+    width: 16px;
+    height: 14px;
   }
   .music-toggle[aria-pressed='true'] .eq {
     display: inline-flex;
   }
   .eq i {
-    width: 3px;
+    width: 2px;
     height: 4px;
-    background: var(--ember-bright);
+    background: var(--gold-bright);
   }
   :global(.hero.is-music) .eq i {
     animation: eq 0.86s steps(4) infinite;
