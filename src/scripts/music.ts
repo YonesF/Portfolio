@@ -16,6 +16,7 @@ let band: Promise<TavernBand> | null = null;
 let playing = false;
 let share = 1;
 let heroVisible = false;
+// Set again on init: a #adventure link opens Adventure Mode before music starts listening.
 let adventureOpen = false;
 let gestured = Boolean((navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive);
 
@@ -38,6 +39,7 @@ export function initMusic(): void {
   const hero = document.querySelector<HTMLElement>('.hero');
   const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-music-toggle]')];
   if (!hero) return;
+  adventureOpen = document.documentElement.classList.contains('is-adventure');
 
   const paint = () => {
     const on = soundEnabled() && musicWanted();
