@@ -19,6 +19,11 @@ const WARN = '#c45a47';
 
 export type FoeKind = 'skeleton' | 'crow' | 'guardian' | 'dummy';
 
+/** Seconds into a skeleton's rise when its bones (frame two of three) can be struck. */
+const RISE_HITTABLE = 0.35;
+/** The longest charge: long enough to cross the whole chamber, so it always ends against a wall. */
+const CHARGE_MAX = 2.6;
+
 export abstract class Foe {
   abstract readonly kind: FoeKind;
   /** Feet position: x is the centre, y the bottom. */
@@ -106,13 +111,15 @@ export class Skeleton extends Foe {
   }
 
   hurtbox(): Box | null {
-    if (this.dead || this.state === 'dormant' || this.state === 'rise') return null;
+    // Once the bones start knitting together (the second frame of the rise) they can be struck.
+    if (this.dead || this.state === 'dormant' || (this.state === 'rise' && this.t < RISE_HITTABLE)) return null;
     return { x: this.b.x - 1, y: this.b.y + 2, w: this.b.w + 2, h: this.b.h - 2 };
   }
 
   attackBox(): Box | null {
     if (this.state !== 'strike' || this.t > 0.16) return null;
-    return { x: this.facing > 0 ? this.x + 2 : this.x - 26, y: this.y - 20, w: 24, h: 16 };
+    // The thrust's drawn tip is 12px from the spine; the box ends just past it.
+    return { x: this.facing > 0 ? this.x + 1 : this.x - 15, y: this.y - 20, w: 14, h: 16 };
   }
 
   update(dt: number, w: World): void {
@@ -160,7 +167,7 @@ export class Skeleton extends Foe {
         }
         break;
       case 'strike':
-        if (this.t < 0.12) b.vx = this.facing * 115;
+        if (this.t < 0.12) b.vx = this.facing * 140;
         if (this.t > 0.24) this.set('recover');
         break;
       case 'recover':
@@ -207,8 +214,9 @@ export class Skeleton extends Foe {
     }
     w.burst(this.x - dir * 2, this.y - 14, 4, BONE, 70, 4, 0.6);
     // Once its blade is raised it is committed and will not flinch, and it only
-    // staggers now and then, so mashing gets answered with a lunge.
-    if (this.state !== 'strike' && this.state !== 'windup' && this.poise <= 0) {
+    // staggers now and then, so mashing gets answered with a lunge. Struck while
+    // still pulling itself together, it keeps rising.
+    if (this.state !== 'strike' && this.state !== 'windup' && this.state !== 'rise' && this.poise <= 0) {
       this.set('hurt');
       this.b.vx = dir * 110;
       this.facing = -dir;
@@ -419,6 +427,8 @@ export class Guardian extends Foe {
   /** Called once when the death animation settles. */
   onDefeat: (() => void) | null = null;
   private settled = false;
+  /** The visitor prefers reduced motion: no shudder on the wind-ups. */
+  private still = false;
 
   constructor(x: number, y: number, defeated = false) {
     super(x, y, 24, defeated ? 'defeated' : 'dormant');
@@ -455,9 +465,11 @@ export class Guardian extends Foe {
 
   attackBox(): Box | null {
     const f = this.facing;
-    if (this.state === 'slam' && this.t < 0.14) return { x: f > 0 ? this.x + 2 : this.x - 48, y: this.y - 36, w: 46, h: 36 };
+    // Each box ends where the drawn sword does (its tip is 31-32px from the spine),
+    // plus a few pixels for the slam's burst of dust where the blade bites.
+    if (this.state === 'slam' && this.t < 0.14) return { x: f > 0 ? this.x + 2 : this.x - 35, y: this.y - 36, w: 33, h: 36 };
     if (this.state === 'charge') return { x: f > 0 ? this.x - 10 : this.x - 34, y: this.y - 42, w: 44, h: 34 };
-    if (this.state === 'sweep' && this.t < 0.16) return { x: f > 0 ? this.x + 2 : this.x - 40, y: this.y - 30, w: 38, h: 24 };
+    if (this.state === 'sweep' && this.t < 0.16) return { x: f > 0 ? this.x + 2 : this.x - 34, y: this.y - 30, w: 32, h: 24 };
     return null;
   }
 
@@ -482,6 +494,7 @@ export class Guardian extends Foe {
   update(dt: number, w: World): void {
     this.t += dt;
     if (this.flash > 0) this.flash -= dt;
+    this.still = w.reduced;
     const b = this.b;
     const tempo = this.phase2 ? 0.78 : 1;
     const p = w.player;
@@ -513,7 +526,7 @@ export class Guardian extends Foe {
       case 'slamWind':
         if (this.t > 0.75 * tempo) {
           this.set('slam');
-          const tipX = this.x + this.facing * 36;
+          const tipX = this.x + this.facing * 32;
           w.shake(0.55);
           w.sfx('slam');
           w.burst(tipX, this.y - 2, 14, DUST, 90, 1, 0.8);
@@ -538,9 +551,10 @@ export class Guardian extends Foe {
         if (Math.random() < dt * 20) w.burst(this.x + this.facing * 30, this.y - 30, 1, EMBER, 20, 3, 0.4);
         break;
       case 'charge':
+        // It runs until the wall stops it, so slipping past always earns the stagger.
         vx = this.facing * (this.phase2 ? 235 : 215);
         if (Math.random() < dt * 30) w.burst(this.x - this.facing * 8, this.y - 2, 1, DUST, 30, 1, 0.5);
-        if (this.t > 1.3) this.set('chargeRecover');
+        if (this.t > CHARGE_MAX) this.set('chargeRecover');
         break;
       case 'chargeRecover':
         if (this.t > 0.5) this.set('idle');
@@ -662,8 +676,8 @@ export class Guardian extends Foe {
       default:
         key = `guard.idle.${Math.floor(time * 1.5) % 2}`;
     }
-    // A wind-up shudders so it reads even in a busy moment.
-    const shudder = (this.state === 'slamWind' || this.state === 'chargeWind') && this.t > 0.35 ? Math.round(Math.sin(time * 60)) : 0;
+    // A wind-up shudders so it reads even in a busy moment (its glow and roar carry it under reduced motion).
+    const shudder = !this.still && (this.state === 'slamWind' || this.state === 'chargeWind') && this.t > 0.35 ? Math.round(Math.sin(time * 60)) : 0;
     this.x += shudder;
     this.sprite(r, key, camX, camY);
     this.x -= shudder;
