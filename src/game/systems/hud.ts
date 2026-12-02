@@ -27,6 +27,8 @@ function sprite(key: string, scale: number, cls = ''): HTMLElement {
 
 export interface HudState {
   visible: boolean;
+  /** Hearts only matter where something can hurt you (the crypt). */
+  hearts: boolean;
   hp: number;
   maxHp: number;
   /** Extra hearts granted by a blessing (shown pale gold, lost first). */
@@ -81,11 +83,12 @@ export class Hud {
   }
 
   update(s: HudState): void {
-    const key = `${s.visible}|${s.hp}|${s.maxHp}|${s.ward}|${s.souls}|${s.relics.join(',')}`;
+    const key = `${s.visible}|${s.hearts}|${s.hp}|${s.maxHp}|${s.ward}|${s.souls}|${s.relics.join(',')}`;
     if (key === this.key) return;
     this.key = key;
     this.stats.hidden = !s.visible;
     if (!s.visible) return;
+    this.hearts.hidden = !s.hearts;
     const total = s.maxHp + s.ward;
     while (this.hearts.children.length < total) this.hearts.append(sprite('prop.hud-heart.0', 3, 'g-heart'));
     while (this.hearts.children.length > total) this.hearts.lastElementChild?.remove();
