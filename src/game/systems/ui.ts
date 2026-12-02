@@ -58,8 +58,10 @@ export class GameUI {
           <button type="button" class="g-tbtn" data-t="left" aria-label="Walk left">◀</button>
           <button type="button" class="g-tbtn" data-t="right" aria-label="Walk right">▶</button>
         </div>
-        <div class="g-pad">
+        <div class="g-pad g-pad--actions">
           <button type="button" class="g-tbtn g-tbtn--act" data-t="interact" aria-label="Interact">Act</button>
+          <button type="button" class="g-tbtn g-tbtn--dash" data-t="dash" aria-label="Dash">Dash</button>
+          <button type="button" class="g-tbtn g-tbtn--strike" data-t="attack" aria-label="Strike">Strike</button>
           <button type="button" class="g-tbtn g-tbtn--jump" data-t="jump" aria-label="Jump">Jump</button>
         </div>
       </div>`;
