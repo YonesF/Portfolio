@@ -604,16 +604,50 @@ button {
   inset: 0 0 auto;
   z-index: var(--z-header);
   height: var(--header-h);
+  will-change: transform, opacity;
   transition:
     background-color 240ms ease,
-    box-shadow 240ms ease,
-    transform 240ms ease;
+    box-shadow 240ms ease;
+}
+.site-header.is-nav-hidden {
+  pointer-events: none;
 }
 .site-header.is-solid {
-  background: var(--abyss);
+  background: linear-gradient(180deg, #12131c 0%, #0b0c12 100%);
   box-shadow:
-    0 1px 0 var(--line),
-    0 calc(var(--px) * 2) 0 rgba(0, 0, 0, 0.35);
+    inset 0 2px 0 rgba(255, 255, 255, 0.04),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.7),
+    0 1px 0 var(--stone-3),
+    0 4px 0 rgba(0, 0, 0, 0.52);
+}
+/* Chapter color accents shared between navbar links, HUD slider, and bursts */
+[data-nav='projects'],
+[data-chapter='projects'] {
+  --nav-c: #f4da9e;
+  --nav-mid: var(--gold);
+  --nav-deep: var(--gold-deep);
+  --nav-glow: rgba(235, 206, 140, 0.5);
+}
+[data-nav='about'],
+[data-chapter='about'] {
+  --nav-c: #d0b4f8;
+  --nav-mid: var(--mystic-bright);
+  --nav-deep: var(--mystic-deep);
+  --nav-glow: rgba(174, 138, 228, 0.54);
+}
+[data-nav='skills'],
+[data-chapter='skills'] {
+  --nav-c: #f58276;
+  --nav-mid: var(--blood-bright);
+  --nav-deep: var(--blood-deep);
+  --nav-glow: rgba(235, 102, 88, 0.54);
+}
+[data-nav='contact'],
+[data-chapter='contact'] {
+  --nav-c: var(--ember-bright);
+  --nav-mid: var(--ember);
+  --nav-deep: var(--ember-deep);
+  --nav-glow: rgba(238, 146, 68, 0.56);
 }
 .site-header .wrap {
   height: 100%;
@@ -624,19 +658,99 @@ button {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   text-decoration: none;
   margin-right: auto;
-  font: 600 1.05rem/1 var(--font-pixel);
+  font: 600 1.0625rem/1 var(--font-pixel);
   letter-spacing: 0.04em;
   color: var(--parchment);
   min-height: 44px;
+  transition: color 140ms ease;
 }
-.brand img {
-  width: 34px;
-  height: 34px;
+/* Pixel-notched RPG portrait frame matching the HUD plaque & button bevels */
+.brand-portrait {
+  --u: 2px;
+  --pf-outline: var(--gold-deep);
+  --pf-hi: var(--stone-5);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 4px;
   flex-shrink: 0;
+  background-color: var(--stone-0);
+  background-repeat: no-repeat;
+  background-image:
+    linear-gradient(var(--pf-outline), var(--pf-outline)),
+    linear-gradient(var(--pf-outline), var(--pf-outline)),
+    linear-gradient(var(--pf-outline), var(--pf-outline)),
+    linear-gradient(var(--pf-outline), var(--pf-outline)),
+    linear-gradient(var(--pf-outline), var(--pf-outline)),
+    linear-gradient(var(--pf-outline), var(--pf-outline)),
+    linear-gradient(var(--pf-outline), var(--pf-outline)),
+    linear-gradient(var(--pf-outline), var(--pf-outline)),
+    linear-gradient(var(--pf-hi), var(--pf-hi));
+  background-position:
+    left var(--u) top var(--u),
+    right var(--u) top var(--u),
+    left var(--u) bottom var(--u),
+    right var(--u) bottom var(--u),
+    left 0 top 0,
+    left 0 bottom 0,
+    left 0 top 0,
+    right 0 top 0,
+    left calc(var(--u) * 2) top var(--u);
+  background-size:
+    var(--u) var(--u),
+    var(--u) var(--u),
+    var(--u) var(--u),
+    var(--u) var(--u),
+    100% var(--u),
+    100% var(--u),
+    var(--u) 100%,
+    var(--u) 100%,
+    calc(100% - var(--u) * 4) var(--u);
+  clip-path: polygon(
+    calc(var(--u) * 2) 0,
+    calc(100% - var(--u) * 2) 0,
+    calc(100% - var(--u) * 2) var(--u),
+    calc(100% - var(--u)) var(--u),
+    calc(100% - var(--u)) calc(var(--u) * 2),
+    100% calc(var(--u) * 2),
+    100% calc(100% - var(--u) * 2),
+    calc(100% - var(--u)) calc(100% - var(--u) * 2),
+    calc(100% - var(--u)) calc(100% - var(--u)),
+    calc(100% - var(--u) * 2) calc(100% - var(--u)),
+    calc(100% - var(--u) * 2) 100%,
+    calc(var(--u) * 2) 100%,
+    calc(var(--u) * 2) calc(100% - var(--u)),
+    var(--u) calc(100% - var(--u)),
+    var(--u) calc(100% - var(--u) * 2),
+    0 calc(100% - var(--u) * 2),
+    0 calc(var(--u) * 2),
+    var(--u) calc(var(--u) * 2),
+    var(--u) var(--u),
+    calc(var(--u) * 2) var(--u)
+  );
+  transition: filter 160ms ease;
+}
+.brand-portrait img {
+  width: 100%;
+  height: 100%;
   object-fit: contain;
+  image-rendering: pixelated;
+}
+.brand:hover {
+  color: var(--gold-bright);
+}
+.brand:hover .brand-portrait {
+  --pf-outline: var(--gold);
+  --pf-hi: var(--gold-bright);
+  filter: drop-shadow(0 0 8px rgba(197, 164, 109, 0.28));
+}
+.brand:hover span small {
+  color: var(--gold);
 }
 @media (max-width: 420px) {
   .brand span small {
@@ -649,16 +763,21 @@ button {
     gap: 8px;
   }
   .header-actions {
-    gap: 0;
+    gap: 4px;
+  }
+  .header-actions .btn--icon {
+    width: 38px;
+    min-height: 38px;
   }
   .brand {
     gap: 8px;
     font-size: 0.9375rem;
     white-space: nowrap;
   }
-  .brand img {
-    width: 28px;
-    height: 28px;
+  .brand-portrait {
+    width: 32px;
+    height: 32px;
+    padding: 3px;
   }
 }
 .brand span small {
@@ -667,14 +786,224 @@ button {
   font: 400 var(--fs-label) / 1 var(--font-pixel);
   letter-spacing: var(--ls-label);
   text-transform: uppercase;
-  color: var(--gold);
+  color: var(--gold-dim);
+  transition: color 140ms ease;
 }
-/* The route: four waypoints joined by a dotted road, like a map of the
-   journey. The plain words are the links; the lit diamond is where you are. */
+/* The route: an RPG HUD chapter selector with a sliding 3D pixel plaque,
+   bouncing retro menu chevrons, marching map trail, and pixel burst juice. */
 .route {
   display: none;
 }
+.route-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 6px;
+}
+/* Carved recessed stone HUD tray visible once scrolled past the hero */
+.route-track::before {
+  content: '';
+  position: absolute;
+  inset: 2px 0;
+  z-index: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: rgba(5, 6, 10, 0.78);
+  box-shadow:
+    inset 0 2px 0 rgba(0, 0, 0, 0.8),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    0 0 0 2px var(--stone-2);
+  clip-path: polygon(
+    4px 0,
+    calc(100% - 4px) 0,
+    calc(100% - 4px) 2px,
+    calc(100% - 2px) 2px,
+    calc(100% - 2px) 4px,
+    100% 4px,
+    100% calc(100% - 4px),
+    calc(100% - 2px) calc(100% - 4px),
+    calc(100% - 2px) calc(100% - 2px),
+    calc(100% - 4px) calc(100% - 2px),
+    calc(100% - 4px) 100%,
+    4px 100%,
+    4px calc(100% - 2px),
+    2px calc(100% - 2px),
+    2px calc(100% - 4px),
+    0 calc(100% - 4px),
+    0 4px,
+    2px 4px,
+    2px 2px,
+    4px 2px
+  );
+  transition: opacity 220ms ease;
+}
+.site-header.is-solid .route-track::before {
+  opacity: 1;
+}
+/* Sliding 3D beveled pixel-art RPG plaque that locks onto the active chapter */
+.route-slider {
+  --u: 2px;
+  --sx: 0px;
+  --sw: 0px;
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  width: var(--sw);
+  transform: translateX(var(--sx));
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  background-color: color-mix(in srgb, var(--nav-deep, var(--gold-deep)) 76%, var(--abyss));
+  background-repeat: no-repeat;
+  background-image:
+    /* 1–4. Stair-step notched corner outline pixels */
+    linear-gradient(var(--nav-c, var(--gold-bright)), var(--nav-c, var(--gold-bright))),
+    linear-gradient(var(--nav-c, var(--gold-bright)), var(--nav-c, var(--gold-bright))),
+    linear-gradient(var(--nav-c, var(--gold-bright)), var(--nav-c, var(--gold-bright))),
+    linear-gradient(var(--nav-c, var(--gold-bright)), var(--nav-c, var(--gold-bright))),
+    /* 5–8. Outer crisp pixel borders */
+    linear-gradient(var(--nav-mid, var(--gold)), var(--nav-mid, var(--gold))),
+    linear-gradient(var(--nav-mid, var(--gold)), var(--nav-mid, var(--gold))),
+    linear-gradient(var(--nav-mid, var(--gold)), var(--nav-mid, var(--gold))),
+    linear-gradient(var(--nav-mid, var(--gold)), var(--nav-mid, var(--gold))),
+    /* 9. Top inner specular catchlight bar */
+    linear-gradient(color-mix(in srgb, var(--nav-c, var(--gold-bright)) 50%, transparent), color-mix(in srgb, var(--nav-c, var(--gold-bright)) 50%, transparent)),
+    /* 10. Bright horizontal energy line above bottom lip */
+    linear-gradient(var(--nav-c, var(--gold-bright)), var(--nav-c, var(--gold-bright))),
+    /* 11. 3D bottom shadow bevel lip */
+    linear-gradient(color-mix(in srgb, var(--nav-deep, var(--gold-deep)) 90%, #000), color-mix(in srgb, var(--nav-deep, var(--gold-deep)) 90%, #000));
+  background-position:
+    left var(--u) top var(--u),
+    right var(--u) top var(--u),
+    left var(--u) bottom var(--u),
+    right var(--u) bottom var(--u),
+    left 0 top 0,
+    left 0 bottom 0,
+    left 0 top 0,
+    right 0 top 0,
+    left calc(var(--u) * 2) top var(--u),
+    left calc(var(--u) * 2) bottom calc(var(--u) * 2),
+    left var(--u) bottom var(--u);
+  background-size:
+    var(--u) var(--u),
+    var(--u) var(--u),
+    var(--u) var(--u),
+    var(--u) var(--u),
+    100% var(--u),
+    100% var(--u),
+    var(--u) 100%,
+    var(--u) 100%,
+    calc(100% - var(--u) * 4) var(--u),
+    calc(100% - var(--u) * 4) var(--u),
+    calc(100% - var(--u) * 2) var(--u);
+  clip-path: polygon(
+    calc(var(--u) * 2) 0,
+    calc(100% - var(--u) * 2) 0,
+    calc(100% - var(--u) * 2) var(--u),
+    calc(100% - var(--u)) var(--u),
+    calc(100% - var(--u)) calc(var(--u) * 2),
+    100% calc(var(--u) * 2),
+    100% calc(100% - var(--u) * 2),
+    calc(100% - var(--u)) calc(100% - var(--u) * 2),
+    calc(100% - var(--u)) calc(100% - var(--u)),
+    calc(100% - var(--u) * 2) calc(100% - var(--u)),
+    calc(100% - var(--u) * 2) 100%,
+    calc(var(--u) * 2) 100%,
+    calc(var(--u) * 2) calc(100% - var(--u)),
+    var(--u) calc(100% - var(--u)),
+    var(--u) calc(100% - var(--u) * 2),
+    0 calc(100% - var(--u) * 2),
+    0 calc(var(--u) * 2),
+    var(--u) calc(var(--u) * 2),
+    var(--u) var(--u),
+    calc(var(--u) * 2) var(--u)
+  );
+  filter: drop-shadow(0 0 10px var(--nav-glow, rgba(227, 200, 145, 0.4)));
+  transition:
+    transform 240ms steps(6),
+    width 240ms steps(6),
+    opacity 140ms steps(2),
+    background-color 180ms steps(3);
+}
+.route-slider.is-on {
+  opacity: 1;
+}
+/* Diagonal 16-bit equip shine sweep across the plaque on chapter change */
+.route-slider::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 24%,
+    color-mix(in srgb, var(--parchment) 75%, var(--nav-c, var(--gold-bright))) 48%,
+    transparent 70%
+  );
+  background-size: 260% 100%;
+}
+.route-slider.is-flash::before {
+  animation: route-equip-flash 320ms steps(5) both;
+}
+@keyframes route-equip-flash {
+  0% {
+    opacity: 0.95;
+    background-position-x: 115%;
+  }
+  70% {
+    opacity: 0.7;
+    background-position-x: -10%;
+  }
+  100% {
+    opacity: 0;
+    background-position-x: -45%;
+  }
+}
+/* Crisp pixel RPG cursor arrows (▸ ◂) bouncing on the active plaque */
+.route-caret {
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 12px;
+  margin-top: -7px;
+  background: var(--nav-c, var(--gold-bright));
+  filter: drop-shadow(0 0 4px var(--nav-glow, transparent));
+}
+.route-caret--l {
+  left: 5px;
+  -webkit-mask: var(--px-chevron-r) center / 100% 100% no-repeat;
+  mask: var(--px-chevron-r) center / 100% 100% no-repeat;
+  animation: caret-l-bob 0.7s steps(2) infinite;
+}
+.route-caret--r {
+  right: 5px;
+  -webkit-mask: var(--px-chevron-l) center / 100% 100% no-repeat;
+  mask: var(--px-chevron-l) center / 100% 100% no-repeat;
+  animation: caret-r-bob 0.7s steps(2) infinite;
+}
+@keyframes caret-l-bob {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(2px);
+  }
+}
+@keyframes caret-r-bob {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-2px);
+  }
+}
 .route ol {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
 }
@@ -684,48 +1013,203 @@ button {
 }
 .route li + li::before {
   content: '';
-  width: clamp(16px, 2.2vw, 36px);
-  height: 2px;
-  margin-inline: 4px;
-  background: repeating-linear-gradient(90deg, var(--stone-6) 0 2px, transparent 2px 6px);
+  width: clamp(14px, 2.2vw, 36px);
+  height: 3px;
+  margin-inline: 5px;
+  background: repeating-linear-gradient(90deg, var(--stone-5) 0 3px, transparent 3px 8px);
+  background-size: 8px 3px;
+  transition: filter 160ms ease;
+}
+/* Passed map path behind the current chapter stays warmly lit */
+.route li[data-state='passed'] + li::before {
+  background: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--nav-mid, var(--gold)) 62%, var(--stone-5)) 0 3px,
+    transparent 3px 8px
+  );
+  background-size: 8px 3px;
+}
+/* Active map path marching forward into the current chapter */
+.route li[data-state='active']::before {
+  background: repeating-linear-gradient(90deg, var(--nav-c, var(--gold-bright)) 0 3px, transparent 3px 8px);
+  background-size: 8px 3px;
+  filter: drop-shadow(0 0 5px var(--nav-glow, transparent));
+  animation: route-trail-march 0.56s steps(4) infinite;
+}
+@keyframes route-trail-march {
+  to {
+    background-position-x: 8px;
+  }
 }
 .route a {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  justify-content: center;
   min-height: 44px;
-  padding: 0 6px;
-  font: 400 0.95rem/1 var(--font-pixel);
+  padding: 0 clamp(18px, 1.6vw, 24px);
+  font: 400 clamp(1.1875rem, 0.95rem + 0.3vw, 1.375rem) / 1 var(--font-pixel);
+  letter-spacing: 0.03em;
   color: var(--text-muted);
   text-decoration: none;
-  transition: color 150ms ease;
+  white-space: nowrap;
+  transition:
+    color 140ms ease,
+    transform 80ms steps(2);
 }
-.route .wp {
-  flex: none;
-  width: 9px;
-  height: 9px;
-  background: var(--stone-6);
-  -webkit-mask: var(--px-diamond-9) center / 100% 100% no-repeat;
-  mask: var(--px-diamond-9) center / 100% 100% no-repeat;
-  transition: background-color 150ms ease;
+.route-label {
+  position: relative;
+  z-index: 2;
+  display: inline-block;
+  transform: translateY(-1px);
 }
-.route a:hover {
-  color: var(--parchment);
+/* Hover RPG cursor preview (▸) on inactive chapters */
+.route a::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 7px;
+  height: 12px;
+  margin-top: -7px;
+  opacity: 0;
+  pointer-events: none;
+  background: var(--nav-c);
+  -webkit-mask: var(--px-chevron-r) center / 100% 100% no-repeat;
+  mask: var(--px-chevron-r) center / 100% 100% no-repeat;
+  transform: translateX(-3px);
+  transition:
+    opacity 100ms steps(2),
+    transform 120ms steps(2);
 }
-.route a:hover .wp {
-  background: var(--gold);
+.route a:not([aria-current='true']):hover {
+  color: var(--nav-c);
+  text-shadow:
+    0 2px 0 var(--abyss),
+    0 0 10px var(--nav-glow);
+}
+.route a:not([aria-current='true']):hover::before {
+  opacity: 0.9;
+  transform: translateX(0);
+}
+.route a:not([aria-current='true']):hover .route-label {
+  transform: translateY(-3px);
+}
+.route a:active .route-label {
+  transform: translateY(1px);
 }
 .route a[aria-current='true'] {
   color: var(--parchment);
+  text-shadow:
+    0 2px 0 var(--abyss),
+    0 0 12px var(--nav-glow);
 }
-.route a[aria-current='true'] .wp {
-  background: var(--ember-bright);
-  filter: drop-shadow(0 0 4px var(--ember));
-  animation: wp-glow 1.6s steps(2) infinite;
+.route a[aria-current='true'] .route-label {
+  animation: route-hop 240ms steps(3) both;
 }
-@keyframes wp-glow {
-  50% {
-    filter: drop-shadow(0 0 1px var(--ember));
+/* Rising ambient pixel sparks from the active chapter plaque */
+.route-px {
+  position: absolute;
+  inset: -6px 8px 6px;
+  pointer-events: none;
+  overflow: visible;
+  opacity: 0;
+}
+.route a[aria-current='true'] .route-px {
+  opacity: 1;
+}
+.route-px i {
+  position: absolute;
+  bottom: 4px;
+  width: 3px;
+  height: 3px;
+  background: var(--nav-c);
+  box-shadow: 0 0 5px var(--nav-glow);
+  opacity: 0;
+}
+.route a[aria-current='true'] .route-px i {
+  animation: route-spark 1.4s steps(6) infinite;
+}
+.route-px i:nth-child(1) {
+  left: 14%;
+  animation-delay: 0s;
+}
+.route-px i:nth-child(2) {
+  left: 39%;
+  background: var(--parchment);
+  animation-delay: 0.35s;
+  animation-duration: 1.6s;
+}
+.route-px i:nth-child(3) {
+  left: 65%;
+  animation-delay: 0.75s;
+  animation-duration: 1.3s;
+}
+.route-px i:nth-child(4) {
+  left: 86%;
+  background: var(--nav-mid);
+  animation-delay: 1.05s;
+  animation-duration: 1.5s;
+}
+/* Crisp pixel particle burst emitted when entering or clicking a chapter */
+.route-burst-px {
+  position: absolute;
+  z-index: 4;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  pointer-events: none;
+  background: var(--nav-c, var(--gold-bright));
+  box-shadow: 0 0 6px var(--nav-glow, rgba(227, 200, 145, 0.5));
+  animation: route-burst 480ms steps(6) forwards;
+}
+.route-burst-px[data-tone='light'] {
+  width: 3px;
+  height: 3px;
+  background: var(--parchment);
+}
+.route-burst-px[data-tone='mid'] {
+  background: var(--nav-mid, var(--gold));
+}
+@keyframes route-burst {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  55% {
+    transform: translate(calc(var(--bx) * 0.72), calc(var(--by) * 0.78)) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--bx), var(--by)) scale(0.5);
+    opacity: 0;
+  }
+}
+@keyframes route-hop {
+  0% {
+    transform: translateY(-1px);
+  }
+  45% {
+    transform: translateY(-4px);
+  }
+  100% {
+    transform: translateY(-1px);
+  }
+}
+@keyframes route-spark {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate(3px, -24px);
+    opacity: 0;
   }
 }
 /* Over the hero the bar is transparent and the labels cross moonlit clouds.
@@ -741,7 +1225,55 @@ button {
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+}
+.header-actions .btn--icon {
+  width: 42px;
+  min-height: 42px;
+}
+/* Carved dark-stone 3D pixel icon buttons (Sound, Mobile Map) matching the HUD craft */
+.btn--hud {
+  --u: 2px;
+  --btn-bg: #14151e;
+  --btn-top: #1f202c;
+  --btn-hi: var(--stone-5);
+  --btn-lip: #08090e;
+  --btn-outline: var(--stone-4);
+  --btn-fg: var(--text-muted);
+  --btn-text-shadow: 0 2px 0 rgba(8, 9, 13, 0.75);
+}
+.btn--hud:hover {
+  --btn-bg: var(--stone-2);
+  --btn-top: var(--stone-3);
+  --btn-hi: var(--stone-6);
+  --btn-lip: var(--abyss);
+  --btn-outline: var(--gold-dim);
+  --btn-fg: var(--parchment);
+}
+/* Calm dark-stone Adventure button at rest; ignites full ember on hover */
+.header-actions .btn--adventure {
+  --btn-bg: #16151e;
+  --btn-top: #23212f;
+  --btn-hi: #5c463b;
+  --btn-lip: #09090e;
+  --btn-outline: #6c472f;
+  --btn-fg: var(--parchment);
+}
+.header-actions .btn--adventure .px-icon {
+  color: var(--ember);
+  transition: color 140ms ease;
+}
+.header-actions .btn--adventure:hover {
+  --btn-bg: #361c11;
+  --btn-top: #4d2817;
+  --btn-hi: var(--ember);
+  --btn-lip: #190c06;
+  --btn-outline: var(--ember);
+  --btn-fg: var(--ember-bright);
+  filter: drop-shadow(0 0 14px rgba(232, 139, 66, 0.32));
+}
+.header-actions .btn--adventure:hover .px-icon {
+  color: var(--ember-bright);
 }
 .header-actions .btn--adventure span {
   display: none;
@@ -786,7 +1318,10 @@ button {
   mask: var(--px-diamond-9) center / 100% 100% no-repeat;
 }
 .mobile-nav a[aria-current='true'] .wp {
-  background: var(--ember-bright);
+  background: var(--nav-c, var(--ember-bright));
+}
+.mobile-nav a[aria-current='true'] b {
+  color: var(--nav-c, var(--parchment));
 }
 .mobile-nav b {
   font: 600 1.15rem/1.2 var(--font-pixel);
@@ -797,8 +1332,22 @@ button {
   color: var(--gold-dim);
 }
 @media (min-width: 1024px) {
+  .site-header .wrap {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 16px;
+  }
+  .brand {
+    margin-right: 0;
+    justify-self: start;
+  }
   .route {
     display: block;
+    justify-self: center;
+  }
+  .header-actions {
+    justify-self: end;
   }
   .menu-btn {
     display: none;
@@ -994,6 +1543,9 @@ html.is-hidden * {
   html {
     scroll-behavior: auto;
   }
+  .route-px {
+    display: none;
+  }
   *,
   *::before,
   *::after {
@@ -1061,4 +1613,17 @@ html.is-hidden * {
 }
 [data-sound-toggle][aria-pressed='true'] {
   color: var(--ember-bright);
+}
+.btn--hud[data-sound-toggle][aria-pressed='true'] {
+  --btn-bg: #18171f;
+  --btn-top: #26232e;
+  --btn-hi: var(--gold-dim);
+  --btn-outline: var(--gold-deep);
+  --btn-fg: var(--gold);
+  color: var(--gold);
+}
+.btn--hud[data-sound-toggle][aria-pressed='true']:hover {
+  --btn-outline: var(--gold);
+  --btn-fg: var(--gold-bright);
+  color: var(--gold-bright);
 }
