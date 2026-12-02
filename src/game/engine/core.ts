@@ -138,11 +138,17 @@ export class Input {
   bindButton(el: HTMLElement, a: Action, signal: AbortSignal): void {
     const press = (e: PointerEvent) => {
       e.preventDefault();
-      el.setPointerCapture?.(e.pointerId);
       el.classList.add('is-down');
       this.down.add(a);
       this.pressed.add(a);
       this.onAction?.(a);
+      // Capture keeps the press alive if the thumb drifts off the button; it can throw
+      // when the pointer is already gone, which must never cost the press itself.
+      try {
+        el.setPointerCapture?.(e.pointerId);
+      } catch {
+        /* the press still counts */
+      }
     };
     const release = () => {
       el.classList.remove('is-down');
@@ -197,8 +203,11 @@ export class Renderer {
     this.frames = frames;
   }
 
-  /** Integer device-pixel scaling so every art pixel is the same size. */
-  resize(cssW: number, cssH: number, portrait: boolean): void {
+  /**
+   * Integer device-pixel scaling so every art pixel is the same size. `maxH` is the
+   * world's height: a taller view would only show empty space above the vault.
+   */
+  resize(cssW: number, cssH: number, portrait: boolean, maxH = Infinity): void {
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
     const devW = Math.max(1, Math.floor(cssW * dpr));
     const devH = Math.max(1, Math.floor(cssH * dpr));
@@ -207,7 +216,7 @@ export class Renderer {
     const s = Math.max(1, Math.min(Math.round(devH / targetH), Math.floor(devW / minW)));
     this.scale = s;
     this.w = Math.min(560, Math.floor(devW / s));
-    this.h = Math.min(portrait ? 300 : 270, Math.floor(devH / s));
+    this.h = Math.min(maxH, portrait ? 300 : 270, Math.floor(devH / s));
     this.canvas.width = this.w;
     this.canvas.height = this.h;
     this.canvas.style.width = `${(this.w * s) / dpr}px`;
