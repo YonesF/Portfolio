@@ -23,33 +23,98 @@ function bricks(img: Pixmap, x0: number, y0: number, w: number, h: number, face:
   for (let i = 0; i < (w * h) / 40; i++) img.set(x0 + Math.floor(r() * w), y0 + Math.floor(r() * h), mortar);
 }
 
+/**
+ * Earth: a lit crust dithered into dark soil, with roots, embedded stones and
+ * the odd bone. Features stay off the tile borders so neighbours always meet.
+ */
+function soil(v: number, layer: 'top' | 'mid' | 'deep'): Pixmap {
+  const r = rng(300 + v * 7 + (layer === 'top' ? 0 : layer === 'mid' ? 100 : 200));
+  const img = new Pixmap(TILE, TILE);
+  for (let y = 0; y < TILE; y++)
+    for (let x = 0; x < TILE; x++) {
+      let c: Color = layer === 'deep' ? P.st0 : P.st1;
+      if (layer === 'top') {
+        if (y < 3) c = P.st3;
+        else if (y < 7) c = bayer(x, y) < (7 - y) / 5 ? P.st2 : P.st1;
+      } else if (layer === 'mid' && y > 9) c = bayer(x, y) < (y - 9) / 9 ? P.st0 : P.st1;
+      img.set(x, y, c);
+    }
+  if (layer === 'top') {
+    img.hline(0, 15, 0, P.st5);
+    for (let x = 0; x < 16; x++) {
+      if (r() > 0.6) img.set(x, 1, P.st4);
+      if (r() > 0.7) img.set(x, 2, P.st2);
+      // Red moss creeping over the lip.
+      if (r() > 0.55) img.set(x, 0, r() > 0.5 ? P.red2 : P.red3);
+    }
+    // Roots reaching down into the soil.
+    for (let i = 0; i < 2; i++) {
+      let x = 2 + Math.floor(r() * 12);
+      const len = 6 + Math.floor(r() * 5);
+      for (let y = 3; y < len; y++) {
+        img.set(x, y, y < 5 ? P.wood2 : P.wood1);
+        if (r() > 0.6) x = Math.max(1, Math.min(14, x + (r() > 0.5 ? 1 : -1)));
+      }
+    }
+  }
+  // Embedded stones: lit top, body, shadow underneath.
+  const count = layer === 'top' ? 2 : layer === 'mid' ? 3 : 2;
+  for (let i = 0; i < count; i++) {
+    const w = 2 + Math.floor(r() * 3);
+    const x0 = 1 + Math.floor(r() * (13 - w));
+    const y0 = (layer === 'top' ? 8 : 1) + Math.floor(r() * (layer === 'top' ? 5 : 11));
+    const lit = layer === 'deep' ? P.st2 : P.st4;
+    const body = layer === 'deep' ? P.st1 : P.st3;
+    img.hline(x0 + 1, x0 + w - 1, y0, lit);
+    img.hline(x0, x0 + w, y0 + 1, body);
+    img.hline(x0 + 1, x0 + w - 1, y0 + 2, P.st0);
+  }
+  return img;
+}
+
+/** A bone, long buried: a rare soil tile scattered by the level renderer. */
+function buriedBone(): Pixmap {
+  const img = soil(2, 'mid');
+  img.hline(4, 9, 9, P.st4);
+  img.set(3, 8, P.par1);
+  img.set(3, 10, P.st4);
+  img.set(10, 8, P.par1);
+  img.set(10, 10, P.st4);
+  return img;
+}
+
+/** A tile with its left or right face exposed: a shadowed face and a rounded lip. */
+function exposed(src: Pixmap, side: 'l' | 'r', top: boolean): Pixmap {
+  const img = src.crop(0, 0, TILE, TILE);
+  const x = side === 'l' ? 0 : TILE - 1;
+  const inX = side === 'l' ? 1 : TILE - 2;
+  for (let y = 0; y < TILE; y++) {
+    img.put(x, y, P.st0);
+    if (y > 3 && bayer(inX, y) < 0.35) img.set(inX, y, P.st2);
+  }
+  if (top) {
+    img.put(x, 0, 0);
+    img.put(x, 1, 0);
+    img.put(inX, 0, 0);
+    img.set(inX, 1, P.st5);
+    // Red moss spilling down over the edge.
+    for (let y = 2; y < 7; y++) if (bayer(x, y) < 0.7 - y * 0.08) img.set(x, y, y < 4 ? P.red3 : P.red2);
+  }
+  return img;
+}
+
 export function tiles(): Record<string, Pixmap> {
   const out: Record<string, Pixmap> = {};
   for (let v = 0; v < 3; v++) {
-    const r = rng(300 + v);
-    const top = new Pixmap(TILE, TILE);
-    top.rect(0, 0, TILE, TILE, P.st1);
-    for (let i = 0; i < 14; i++) top.set(Math.floor(r() * 16), 4 + Math.floor(r() * 12), r() > 0.5 ? P.st2 : P.st0);
-    top.hline(0, 15, 0, P.st5);
-    top.hline(0, 15, 1, P.st3);
-    for (let x = 0; x < 16; x++) {
-      if (r() > 0.6) top.set(x, 2, P.st3);
-      if (r() > 0.75) top.set(x, 1, P.st4);
-    }
-    // Red moss creeping over the lip.
-    for (let x = 0; x < 16; x++) if (r() > 0.55) top.set(x, 0, r() > 0.5 ? P.red2 : P.red3);
-    out[`ground-top-${v}`] = top;
-
-    const fill = new Pixmap(TILE, TILE);
-    fill.rect(0, 0, TILE, TILE, P.st1);
-    for (let i = 0; i < 10; i++) {
-      const x = Math.floor(r() * 15);
-      const y = Math.floor(r() * 15);
-      fill.set(x, y, P.st2);
-      fill.set(x + 1, y, P.st0);
-    }
-    out[`ground-${v}`] = fill;
+    out[`ground-top-${v}`] = soil(v, 'top');
+    out[`ground-${v}`] = soil(v, 'mid');
+    out[`ground-deep-${v}`] = soil(v, 'deep');
   }
+  out['ground-bone'] = buriedBone();
+  out['ground-top-l'] = exposed(out['ground-top-0'], 'l', true);
+  out['ground-top-r'] = exposed(out['ground-top-1'], 'r', true);
+  out['ground-side-l'] = exposed(out['ground-0'], 'l', false);
+  out['ground-side-r'] = exposed(out['ground-1'], 'r', false);
 
   const wall = new Pixmap(TILE, TILE);
   bricks(wall, 0, 0, 16, 16, P.st2, P.st1, P.st3, 7);
