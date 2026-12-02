@@ -15,9 +15,10 @@ import { Pixmap } from './lib/pixmap.ts';
 import { encodePNG } from './lib/png.ts';
 import { P } from './art/palette.ts';
 import { paintSky, paintFar, paintMid, paintGround, paintFog, SCENE_W, SCENE_H, LEDGE, MOON } from './art/scenes.ts';
-import { heroFrames, npcFrames, bonfireFrames, chestFrames, torchFrames, promptFrames, batFrames, glow, HERO_W, HERO_H, FIRE_W, FIRE_H } from './art/sprites.ts';
+import { heroFrames, heroCombatFrames, slashFrames, npcFrames, bonfireFrames, chestFrames, torchFrames, promptFrames, batFrames, glow, HERO_W, HERO_H, FIRE_W, FIRE_H } from './art/sprites.ts';
 import { ornament, seals, stoneTexture, pin, mapDecor, guildBanner } from './art/ui-art.ts';
 import { tiles, facades, props } from './art/world.ts';
+import { skeletonFrames, crowFrames, guardianFrames, shockFrames, cryptTiles, adventureProps, relicIcons } from './art/adventure.ts';
 import { itemIcon, type RampName } from './art/items.ts';
 import { landmark, LANDMARK_NAMES, UI_ICONS, maskToPath, frameImage, faviconImage, drawText } from './art/icons.ts';
 import { arsenal } from '../src/content/arsenal.ts';
@@ -131,6 +132,19 @@ add('glow.lantern', glow(36, P.fire4));
 add('glow.torch', glow(24, P.fire3));
 add('glow.fire', glow(52, P.fire3));
 add('glow.mystic', glow(22, P.mys4));
+
+// Adventure Mode combat: the wanderer's blade, the bestiary, the crypt.
+for (const [anim, frames] of Object.entries(heroCombatFrames())) frames.forEach((f, i) => add(`hero.${anim}.${i}`, f));
+slashFrames().forEach((f, i) => add(`fx.slash.${i}`, f));
+shockFrames().forEach((f, i) => add(`fx.shock.${i}`, f));
+const bestiary = { skel: skeletonFrames(), crow: crowFrames(), guard: guardianFrames() };
+for (const [who, anims] of Object.entries(bestiary))
+  for (const [anim, frames] of Object.entries(anims)) frames.forEach((f, i) => add(`${who}.${anim}.${i}`, f));
+for (const [name, img] of Object.entries(cryptTiles())) add(`tile.${name}`, img);
+for (const [name, frames] of Object.entries(adventureProps())) frames.forEach((f, i) => add(`prop.${name}.${i}`, f));
+for (const [id, img] of Object.entries(relicIcons())) add(`relic.${id}`, img);
+add('glow.soul', glow(12, P.mys4));
+add('glow.ember', glow(18, P.fire4));
 
 const ATLAS_W = 512;
 sprites.sort((a, b) => b.img.h - a.img.h || b.img.w - a.img.w);
