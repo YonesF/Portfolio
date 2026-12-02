@@ -3,12 +3,12 @@ import { initDuelLoader } from './duel-loader.ts';
 import { initHeader, initAmbient } from './header.ts';
 import { initSoundToggles } from './sound.ts';
 import { initAchievementsUI } from './achievements.ts';
-import { initQuestArchive, initDisciplines, initQuests, initArsenal, initBonfire } from './sections.ts';
+import { initQuestArchive, initChronicle, initDisciplines, initQuests, initArsenal, initBonfire } from './sections.ts';
 import { initSecrets } from './secrets.ts';
 import { initAdventure } from './adventure.ts';
 import { initMusic } from './music.ts';
 
-const steps = [initDuelLoader, initHeader, initAmbient, initSoundToggles, initAchievementsUI, initQuestArchive, initDisciplines, initQuests, initArsenal, initBonfire, initSecrets, initAdventure, initMusic];
+const steps = [initDuelLoader, initHeader, initAmbient, initSoundToggles, initAchievementsUI, initQuestArchive, initChronicle, initDisciplines, initQuests, initArsenal, initBonfire, initSecrets, initAdventure, initMusic];
 for (const step of steps) {
   try {
     step();
