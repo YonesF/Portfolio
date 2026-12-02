@@ -1,6 +1,8 @@
 /** World data types for Adventure Mode. */
 
-export type AreaId = 'kingdom' | 'hall' | 'library' | 'guild';
+export type AreaId = 'kingdom' | 'hall' | 'library' | 'guild' | 'crypt';
+
+export type FoeKind = 'skeleton' | 'crow' | 'guardian' | 'dummy';
 
 export type PanelRequest =
   | { kind: 'about' }
@@ -30,8 +32,16 @@ export interface EntityDef {
     | 'facade'
     | 'trigger'
     | 'crow'
-    | 'wisp';
-  /** Position in pixels: x = centre, y = feet (bottom). */
+    | 'wisp'
+    // Adventure: the crypt
+    | 'shrine'
+    | 'tablet'
+    | 'urn'
+    | 'flask'
+    | 'foe'
+    | 'blade'
+    | 'chain';
+  /** Position in pixels: x = centre, y = feet (bottom). Chains and blades hang from (x, y). */
   x: number;
   y: number;
   /** Atlas frame prefix, e.g. 'npc.elder' or 'prop.banner'. */
@@ -41,7 +51,7 @@ export interface EntityDef {
   panel?: PanelRequest;
   /** Door target. */
   to?: { area: AreaId; spawn: string };
-  /** Persistent id for chests / milestones. */
+  /** Persistent id for chests / milestones / shrines. */
   id?: string;
   /** Title card text for triggers. */
   title?: string;
@@ -51,6 +61,20 @@ export interface EntityDef {
   flip?: boolean;
   /** Draw behind the tiles' entity layer (facades, windows). */
   back?: boolean;
+  /** Which foe stands here. */
+  foe?: FoeKind;
+  /** Random spawn group: only some members of a group appear on each descent. */
+  group?: string;
+  /** A chest holding one of the crypt's relics. */
+  relic?: boolean;
+  /** Light in the dark: radius and strength. */
+  glow?: readonly [number, number];
+  /** Chain length or pendulum length in pixels. */
+  len?: number;
+  /** Pendulum swing (radians either side), period (s) and phase (0..1). */
+  amp?: number;
+  period?: number;
+  offset?: number;
 }
 
 export interface AreaDef {
@@ -62,8 +86,18 @@ export interface AreaDef {
   /** One string per row; see tile legend in areas.ts. */
   tiles: string[];
   outdoor: boolean;
+  /** Which tile art and backdrop to use. */
+  theme: 'kingdom' | 'interior' | 'crypt';
   entities: EntityDef[];
   spawns: Record<string, number>;
   /** Locations for the minimap / fast travel (outdoor only). */
   landmarks?: Array<{ label: string; x: number }>;
+  /** Darkness of the lighting overlay (0 = none). */
+  dark?: number;
+  /** How many members of each random spawn group appear per descent. */
+  groups?: Record<string, number>;
+  /** Column range open to the night sky. */
+  sky?: readonly [number, number];
+  /** The boss arena: the player crossing `trigger` (px) closes the gates (columns) over `rows`. */
+  arena?: { trigger: number; gates: readonly [number, number]; rows: readonly [number, number] };
 }
