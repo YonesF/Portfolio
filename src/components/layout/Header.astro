@@ -6,25 +6,35 @@ import { art } from '../../generated/art.ts';
 <header class="site-header" id="site-header">
   <div class="wrap">
     <a class="brand" href="#top" aria-label={`${profile.name} — back to top`}>
-      <img src={art['avatar-brand'].url} alt="" width="34" height="34" decoding="async" />
+      <span class="brand-portrait">
+        <img src={art['avatar-brand'].url} alt="" width="34" height="34" decoding="async" />
+      </span>
       <span>{profile.name}<small>{profile.title}</small></span>
     </a>
 
     <nav class="route" aria-label="Sections">
-      <ol role="list">
-        {navSections.map((s) => (
-          <li>
-            <a href={`#${s.id}`} data-nav={s.id} title={s.lore}>
-              <i class="wp" aria-hidden="true"></i>
-              {s.label}
-            </a>
-          </li>
-        ))}
-      </ol>
+      <div class="route-track" data-route-track>
+        <span class="route-slider" data-route-slider aria-hidden="true">
+          <i class="route-caret route-caret--l"></i>
+          <i class="route-caret route-caret--r"></i>
+        </span>
+        <ol role="list">
+          {navSections.map((s) => (
+            <li data-chapter-item={s.id}>
+              <a href={`#${s.id}`} data-nav={s.id} title={s.lore}>
+                <span class="route-label">{s.label}</span>
+                <span class="route-px" aria-hidden="true">
+                  <i></i><i></i><i></i><i></i>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </div>
     </nav>
 
     <div class="header-actions">
-      <button type="button" class="btn btn--ghost btn--icon" data-sound-toggle aria-pressed="false" aria-label="Sound: off" title="Sound: off">
+      <button type="button" class="btn btn--hud btn--icon" data-sound-toggle aria-pressed="false" aria-label="Sound: off" title="Sound: off">
         <Icon name="sound-off" class="icon-off" />
         <Icon name="sound-on" class="icon-on" />
       </button>
@@ -32,7 +42,7 @@ import { art } from '../../generated/art.ts';
         <Icon name="sword" />
         <span>Adventure</span>
       </button>
-      <button type="button" class="btn btn--ghost btn--icon menu-btn" data-menu-toggle aria-expanded="false" aria-controls="mobile-nav" aria-label="Open the map">
+      <button type="button" class="btn btn--hud btn--icon menu-btn" data-menu-toggle aria-expanded="false" aria-controls="mobile-nav" aria-label="Open the map">
         <Icon name="map" class="icon-open" />
         <Icon name="close" class="icon-close" />
       </button>
