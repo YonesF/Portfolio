@@ -35,11 +35,12 @@ function surfaceRow(g: Grid, col: number): number {
 }
 const px = (col: number) => col * T + T / 2;
 
-function facade(name: string, leftCol: number, groundY: number, to?: { area: AreaId; spawn: string }): EntityDef[] {
+/** A house front; `label` names what waits inside in the door's prompt. */
+function facade(name: string, leftCol: number, groundY: number, to?: { area: AreaId; spawn: string }, label?: string): EntityDef[] {
   const w = FRAMES[`facade.${name}.0`]?.[2] ?? FRAMES[`facade.${name}`][2];
   const doorX = leftCol * T + (FACADE_DOOR_X[name] ?? w / 2);
   const list: EntityDef[] = [{ kind: 'facade', x: leftCol * T + w / 2, y: groundY, sprite: `facade.${name}`, back: true }];
-  if (to) list.push({ kind: 'door', x: doorX, y: groundY, to, verb: 'Enter' });
+  if (to) list.push({ kind: 'door', x: doorX, y: groundY, to, verb: 'Enter', name: label });
   return list;
 }
 
@@ -105,11 +106,11 @@ function kingdom(): AreaDef {
     // Gate and town
     { kind: 'decor', x: px(48), y: gy(48), sprite: 'prop.gate', back: true },
     { kind: 'trigger', x: px(48), y: gy(48), title: 'Feilheim', subtitle: 'The town of memories' },
-    ...facade('hall', 53, gy(53), { area: 'hall', spawn: 'entry' }),
+    ...facade('hall', 53, gy(53), { area: 'hall', spawn: 'entry' }, 'Hall of Memories (About)'),
     { kind: 'lamp', ...at(61) },
-    ...facade('library', 63, gy(63), { area: 'library', spawn: 'entry' }),
+    ...facade('library', 63, gy(63), { area: 'library', spawn: 'entry' }, 'Ancient Library (Skills)'),
     { kind: 'lamp', ...at(70) },
-    ...facade('guild', 72, gy(72), { area: 'guild', spawn: 'entry' }),
+    ...facade('guild', 72, gy(72), { area: 'guild', spawn: 'entry' }, 'Guild Hall (Projects)'),
     { kind: 'lamp', ...at(80) },
     ...facade('forge', 82, gy(82)),
     {
