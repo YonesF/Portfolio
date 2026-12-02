@@ -94,6 +94,8 @@ const ATK_CHAIN = 0.2;
 const ATK_DONE = 0.27;
 const DASH_TIME = 0.16;
 const DASH_SPEED = 265;
+/** How much of the crypt's darkness lifts along the edges you can stand on. */
+const RIM = 0.55;
 
 const RELICS: Record<string, string> = {
   emberheart: 'Your heart burns brighter — one more heart.',
@@ -164,6 +166,8 @@ export class Game {
   private sitting = false;
   private resting = 0;
   private cam = { x: 0, y: 0 };
+  /** True while the camera's target is inside the area's bounds (it is following the wanderer). */
+  private camFollows = false;
   private time = 0;
   private near: Ent | null = null;
   private fade = { a: 1, dir: -1, then: null as null | (() => void) };
@@ -172,6 +176,8 @@ export class Game {
   private readBranches = new Set<string>();
   private reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private ac = new AbortController();
+  /** Which panel is open, so M and H can close their own panel again. */
+  private panelKind: 'map' | 'help' | 'content' | null = null;
   private img: Images;
   private opts: GameOptions;
   private resizeObs: ResizeObserver;
@@ -204,6 +210,12 @@ export class Game {
   private returning = false;
   private soulSfxT = 0;
   private lights: Light[] = [];
+  /** Top edges of everything you can stand on in the crypt: x, y, width (px). */
+  private rims: Array<[number, number, number]> = [];
+  /** A one-off control tip for the hint bar (keyboard players only; touch buttons are labelled). */
+  private tip: { text: string; t: number; done: () => boolean } | null = null;
+  /** What the visitor has tried so far this session, so tips stop once they are learned. */
+  private tried = { interact: false, strike: false, dash: false, crypt: false };
 
   constructor(stage: HTMLElement, img: Images, opts: GameOptions) {
     this.img = img;
@@ -269,6 +281,8 @@ export class Game {
       () => {
         if (document.hidden) this.loop.stop();
         else if (!this.ui.panelOpen) this.loop.start();
+        // The wind falls silent in a background tab and returns with you.
+        wantAmbient(!document.hidden);
         this.input.clear();
       },
       { signal },
@@ -280,6 +294,10 @@ export class Game {
     this.resize();
     this.enter('kingdom', 'start', false);
     this.ui.showTitle('The Awakening Grounds', 'Home');
+    if (!this.ui.isTouch) {
+      const x0 = this.player.x;
+      this.tip = { text: '← → or A D — Walk · Space — Jump · E — Talk, read, enter', t: 20, done: () => this.tried.interact || Math.abs(this.player.x - x0) > 160 };
+    }
     this.loop.start();
     wantAmbient(true);
   }
@@ -305,6 +323,13 @@ export class Game {
     this.opts.onExit();
   }
 
+  /** A delayed effect that never fires once the game has been closed. */
+  private later(fn: () => void, ms: number): void {
+    window.setTimeout(() => {
+      if (!this.ac.signal.aborted) fn();
+    }, ms);
+  }
+
   private get maxHp(): number {
     return 5 + (this.save.relics.includes('emberheart') ? 1 : 0);
   }
@@ -318,10 +343,22 @@ export class Game {
     const vp = this.ui.viewport;
     const portrait = vp.clientHeight > vp.clientWidth * 1.15;
     const h = this.ui.isTouch && portrait ? vp.clientHeight * 0.66 : vp.clientHeight;
-    this.r.resize(vp.clientWidth, h, portrait);
+    // Every area is the same height (15 rows), so that is the tallest view worth drawing.
+    this.r.resize(vp.clientWidth, h, portrait, this.areas.kingdom.rows * T);
     this.vignette = null;
     this.hurtVignette = null;
+    // Re-frame at once: the loop may be paused under a panel, and a stale camera would misplace the scene.
+    if (this.area) {
+      this.cam.y = this.camY();
+      this.cam.x = this.clampCam(this.cam.x);
+      this.prev.cam = this.cam.x;
+    }
     this.render();
+  }
+
+  /** The camera's height: the ground near the bottom of the view (outdoors a strip of sky above the world's top). */
+  private camY(): number {
+    return this.area.rows * T - this.r.h - (this.area.outdoor ? 8 : 0);
   }
 
   private enter(id: AreaId, spawn: string, transition = true, respawn = false): void {
@@ -335,6 +372,11 @@ export class Game {
         this.ward = 0;
         this.hp = this.maxHp;
         this.checkpoint = { area: 'crypt', spawn };
+        if (!this.tried.crypt && !this.ui.isTouch) {
+          // The first time down, a reminder of the two fighting keys.
+          this.tried.crypt = true;
+          this.tip = { text: 'J or X — Strike · Shift, L or C — Dash through attacks', t: 16, done: () => this.tried.strike && this.tried.dash };
+        }
       } else if (id !== 'crypt') {
         this.blessing = null;
         this.ward = 0;
@@ -364,6 +406,7 @@ export class Game {
       this.sitting = false;
       this.resting = 0;
       this.cam.x = this.clampCam(p.x - this.r.w / 2);
+      this.cam.y = this.camY();
       this.prev = { x: p.x, y: p.y, cam: this.cam.x };
       this.look = this.facing * 24;
       this.ceilGrad = null;
@@ -418,6 +461,24 @@ export class Game {
         this.cells[r * cols + c] = cell;
       }
     this.map = { cols, rows: a.rows, size: T, cell: (c, r) => this.cells[r * cols + c] as Cell };
+
+    // In the crypt's dark, the top edge of every surface you can stand on catches a little light.
+    this.rims = [];
+    if (a.theme === 'crypt') {
+      const open = (ch: string | undefined) => ch === '.' || ch === '^' || ch === 't';
+      for (let r = 1; r < a.rows; r++) {
+        let start = -1;
+        for (let c = 0; c <= cols; c++) {
+          const ch = a.tiles[r][c];
+          const stand = c < cols && (ch === '#' || ch === 'B' || ch === '=') && open(a.tiles[r - 1][c]);
+          if (stand && start < 0) start = c;
+          else if (!stand && start >= 0) {
+            this.rims.push([start * T, r * T, (c - start) * T]);
+            start = -1;
+          }
+        }
+      }
+    }
 
     // Entities; random groups keep only some of their members on each visit.
     const keep = new Set<EntityDef>();
@@ -559,6 +620,7 @@ export class Game {
 
   private interact(e: Ent): void {
     this.player.vx = 0;
+    this.tried.interact = true;
     switch (e.kind) {
       case 'door':
         if (e.to) this.enter(e.to.area, e.to.spawn);
@@ -577,8 +639,8 @@ export class Game {
             return;
           }
           const where = this.area.id;
-          window.setTimeout(() => {
-            if (e.panel && this.area.id === where && !this.ui.busy) this.openContent(e.panel);
+          this.later(() => {
+            if (e.panel && this.area.id === where && !this.ui.busy && !this.dying) this.openContent(e.panel);
           }, 420);
         } else if (e.panel) this.openContent(e.panel);
         return;
@@ -642,7 +704,7 @@ export class Game {
       this.blessing = b.id;
       if (b.id === 'ward') this.ward = 1;
       this.ui.showTitle(b.name, b.text);
-      window.setTimeout(() => sfx('relic'), 350);
+      this.later(() => sfx('relic'), 350);
     } else {
       if (this.blessing === 'ward') this.ward = 1;
       if (first) this.ui.showTitle('Shrine kindled', 'Your wounds close. You will return here if you fall.');
@@ -663,9 +725,11 @@ export class Game {
     this.input.uiCapture = true;
     this.input.clear();
     this.ui.openPanel(renderPanel(req), () => this.resume(onClose));
+    this.panelKind = 'content';
   }
 
   private resume(onClose?: () => void): void {
+    this.panelKind = null;
     onClose?.();
     this.input.uiCapture = false;
     this.input.clear();
@@ -673,6 +737,11 @@ export class Game {
   }
 
   private openMap(): void {
+    // M (or the map button) again folds the map away.
+    if (this.panelKind === 'map') {
+      this.ui.closePanel();
+      return;
+    }
     if (this.ui.panelOpen) this.ui.closePanel();
     if (this.ui.busy) this.ui.endDialogue();
     const k = this.areas.kingdom;
@@ -691,13 +760,19 @@ export class Game {
     this.loop.stop();
     this.input.uiCapture = true;
     this.ui.openPanel(renderMap(marks, rooms), () => this.resume());
+    this.panelKind = 'map';
   }
 
   private openHelp(): void {
+    if (this.panelKind === 'help') {
+      this.ui.closePanel();
+      return;
+    }
     if (this.ui.panelOpen) this.ui.closePanel();
     this.loop.stop();
     this.input.uiCapture = true;
     this.ui.openPanel(renderHelp(this.ui.isTouch), () => this.resume());
+    this.panelKind = 'help';
   }
 
   private onPanelClick(e: MouseEvent): void {
@@ -718,7 +793,7 @@ export class Game {
       const id = quest.dataset.quest;
       this.ui.closePanel();
       this.openContent({ kind: 'quests', focus: id });
-      window.setTimeout(() => this.ui.root.querySelector(`[data-quest-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'start' }), 60);
+      this.later(() => this.ui.root.querySelector(`[data-quest-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'start' }), 60);
       return;
     }
     const item = t.closest<HTMLElement>('.g-slot');
@@ -751,10 +826,11 @@ export class Game {
     return { x: p.x + 1, y: p.y + 3, w: p.w - 2, h: p.h - 3 };
   }
 
+  /** The blade's reach: exactly the drawn crescent (fx.slash spans 1-31px from the spine). */
   private bladeBox(dir: number): Box {
     const p = this.player;
     const cx = p.x + p.w / 2;
-    return { x: dir > 0 ? cx + 1 : cx - 29, y: p.y - 5, w: 28, h: 27 };
+    return { x: dir > 0 ? cx + 1 : cx - 31, y: p.y - 5, w: 30, h: 27 };
   }
 
   private hurtPlayer(dmg: number, fromX: number): void {
@@ -791,6 +867,10 @@ export class Game {
   private die(): void {
     if (this.dying) return;
     this.dying = { t: 0 };
+    // A swing or dash in flight ends with you: no blade striking from beyond the grave.
+    this.atk = null;
+    this.dash = null;
+    this.dashShield = 0;
     this.player.vx = 0;
     this.feel.slowmo(0.7, 0.35);
     this.hud.hideBoss();
@@ -801,6 +881,7 @@ export class Game {
   private startAttack(): void {
     this.atk = { t: 0, dir: this.facing, hit: new Set(), struck: false };
     this.atkBuffer = 0;
+    this.tried.strike = true;
     sfx('swing');
   }
 
@@ -809,6 +890,7 @@ export class Game {
     this.dash = { t: 0, dir };
     this.facing = dir;
     this.dashBuffer = 0;
+    this.tried.dash = true;
     this.atk = null;
     if (!p.grounded) this.airDash = false;
     this.dashShield = DASH_TIME + (this.has('phantom-sigil') ? 0.12 : 0.04);
@@ -1013,7 +1095,7 @@ export class Game {
       boss.wake();
       this.ui.showTitle('The Forgotten Guardian', 'Last of the Ember Order');
     }
-    if (this.arena === 'fight') this.hud.showBoss('The Forgotten Guardian', boss.hp / boss.maxHp);
+    if (this.arena === 'fight' && !this.dying) this.hud.showBoss('The Forgotten Guardian', boss.hp / boss.maxHp);
   }
 
   /**
@@ -1049,7 +1131,7 @@ export class Game {
       this.setGate(a.gates[1], false);
     }
     if (this.boss) this.relicFrom(this.boss.x, this.boss.y - 30);
-    window.setTimeout(() => this.hud.hideBoss(), 1400);
+    this.later(() => this.hud.hideBoss(), 1400);
   }
 
   // ── Traps ────────────────────────────────────────────────────────────
@@ -1219,7 +1301,14 @@ export class Game {
         }
       }
     }
-    this.ui.setHint(this.near ? `${this.ui.isTouch ? 'Act' : 'E'} — ${this.near.verb ?? 'Interact'}${this.near.name && this.near.kind !== 'door' ? ` · ${this.near.name}` : ''}` : null);
+    let hint = this.near ? `${this.ui.isTouch ? 'Act' : 'E'} — ${this.near.verb ?? 'Interact'}${this.near.name ? ` · ${this.near.name}` : ''}` : null;
+    // A first-time control tip fills the hint bar while nothing is in reach.
+    if (this.tip) {
+      this.tip.t -= dt;
+      if (this.tip.t <= 0 || this.tip.done()) this.tip = null;
+      else if (!hint && !locked) hint = this.tip.text;
+    }
+    this.ui.setHint(hint);
 
     // Player control
     let move = 0;
@@ -1385,7 +1474,9 @@ export class Game {
     else if (this.sitting || this.resting > 0) name = 'sit';
     else name = !p.grounded ? (p.vy < 0 ? 'jump' : 'fall') : Math.abs(p.vx) > 8 ? 'walk' : 'idle';
     if (name !== this.anim.name) this.anim = { name, frame: 0, t: 0 };
-    this.anim.t += sdt;
+    // The walk cycle advances with distance covered (its cadence is tuned to the base run
+    // speed), so feet never skate while speeding up, slowing down or under Wanderer's Grace.
+    this.anim.t += name === 'walk' ? (sdt * Math.abs(p.vx)) / PHYS.run : sdt;
     if (name === 'attack') this.anim.frame = this.atk!.t < ATK_ACTIVE ? 0 : this.atk!.t < ATK_END_ACTIVE + 0.03 ? 1 : 2;
     else if (name === 'dash') this.anim.frame = Math.floor(this.dash!.t * 20) % 2;
     else if (name === 'death') this.anim.frame = this.dying!.t < 0.3 ? 0 : this.dying!.t < 0.6 ? 1 : 2;
@@ -1394,7 +1485,7 @@ export class Game {
       const rate = name === 'walk' ? 0.09 : name === 'sit' ? 0.8 : 0.42;
       const count = name === 'walk' ? 6 : name === 'idle' ? 4 : name === 'sit' ? 2 : 1;
       if (this.anim.t > rate) {
-        this.anim.t = 0;
+        this.anim.t -= rate;
         this.anim.frame = (this.anim.frame + 1) % count;
       }
     }
@@ -1405,13 +1496,15 @@ export class Game {
     // Camera with a gentle look-ahead that eases when you turn around.
     this.look += (this.facing * 24 - this.look) * Math.min(1, dt * 3);
     const target = p.x + p.w / 2 - this.r.w / 2 + this.look;
-    this.cam.x += (this.clampCam(target) - this.cam.x) * Math.min(1, dt * 7);
-    const worldH = this.area.rows * T;
-    this.cam.y = worldH - this.r.h - (this.area.outdoor ? 8 : 0);
+    const bounded = this.clampCam(target);
+    this.camFollows = bounded === target;
+    this.cam.x += (bounded - this.cam.x) * Math.min(1, dt * 7);
+    this.cam.y = this.camY();
     if (this.area.outdoor) this.ui.setMinimapPlayer((p.x + p.w / 2) / (this.area.cols * T));
 
     this.hud.update({
       visible: this.area.theme === 'crypt' || this.save.souls > 0 || this.save.relics.length > 0,
+      hearts: this.area.theme === 'crypt',
       hp: this.hp,
       maxHp: this.maxHp,
       ward: this.ward,
@@ -1438,7 +1531,7 @@ export class Game {
         max = Math.min(max, r - this.r.w);
       }
     }
-    return max <= min ? (max <= 0 && !a ? max / 2 : min) : Math.max(min, Math.min(max, x));
+    return max <= min ? (max <= 0 && !a ? Math.round(max / 2) : min) : Math.max(min, Math.min(max, x));
   }
 
   private burst(x: number, y: number, n: number, colors: readonly string[], speed: number, kind: 1 | 3 | 4 = 3, life = 0.5): void {
@@ -1626,7 +1719,11 @@ export class Game {
     const px = this.prev.x + (p.x - this.prev.x) * a;
     const py = this.prev.y + (p.y - this.prev.y) * a;
     const [sx, sy] = this.feel.offset(this.time);
-    const camX = Math.round(this.prev.cam + (this.cam.x - this.prev.cam) * a) + sx;
+    const camF = this.prev.cam + (this.cam.x - this.prev.cam) * a;
+    // While following, the camera keeps a whole-pixel offset from the wanderer's rounded
+    // position; rounded separately the two drift apart and the sprite shivers a pixel
+    // every other frame. Against a bound it simply rounds.
+    const camX = (this.camFollows ? Math.round(px) - Math.round(px - camF) : Math.round(camF)) + sx;
     const camY = Math.round(this.cam.y) + sy;
     const t = this.time;
     const crypt = this.area.theme === 'crypt';
@@ -1754,6 +1851,10 @@ export class Game {
       L.light(px + p.w / 2 + this.atk.dir * 16 - camX, py + 10 - camY, 40, 0.6);
     if (!this.cracked.broken)
       for (const d of this.dyn) if (d.ch === 'X' && d.r === 4) L.light(d.c * T + 8 - camX, d.r * T + 8 - camY, 14, 0.35);
+    // Ledges, slabs and floors keep a faint lit lip, so the way stays readable beyond your lantern.
+    for (const [x, y, len] of this.rims) if (x + len > camX && x < camX + w) L.edge(x - camX, y - camY, len, RIM);
+    for (const s of this.crumbles)
+      if (s.state < 2 && s.c * T + T > camX && s.c * T < camX + w) L.edge(s.c * T + 1 - camX, s.r * T - camY, T - 2, RIM);
     L.end(ctx);
     void h;
   }
@@ -1768,7 +1869,7 @@ export class Game {
       const q = (d.r & 1) * 2 + (d.c & 1);
       if (d.ch === 'I') this.r.draw(this.tileArtAbove(d.c, d.r) ? `tile.crypt-floor-${(d.c * 7 + d.r * 3) % 3}` : `tile.crypt-wall-2-${q}`, x, y, false, this.illusoryFound ? 0.45 : 1);
       else if (d.ch === 'X') {
-        const jitter = this.cracked.shake > 0 ? Math.round(Math.sin(this.time * 80)) : 0;
+        const jitter = this.cracked.shake > 0 && !this.reduced ? Math.round(Math.sin(this.time * 80)) : 0;
         this.r.draw(`tile.crypt-cracked-${this.cracked.hits > 0 ? 1 : 0}`, x + jitter, y);
       } else if (d.ch === 't') {
         const phase = this.spikePhase(d.c);
@@ -1881,23 +1982,12 @@ export class Game {
     const c1 = Math.min(this.area.cols - 1, Math.ceil((camX + w) / T));
     for (let r = 0; r < 12; r++)
       for (let c = c0; c <= c1; c++) this.r.draw(r < 4 ? 'tile.brick-dark' : 'tile.brick', c * T - camX, r * T - camY);
-    // Stone pillars every 8 columns: shaft, lit edge, capital and base.
+    // Stone pillars every 8 columns, carved like the crypt's: fluted shaft, capital and base.
     for (let c = c0 - (c0 % 8); c <= c1 + 1; c += 8) {
-      const x = c * T - camX + 3;
-      const y0 = 2 * T - camY;
-      const y1 = 12 * T - camY;
-      ctx.fillStyle = '#14151d';
-      ctx.fillRect(x, y0, 10, y1 - y0);
-      ctx.fillStyle = '#2e2f3c';
-      ctx.fillRect(x + 8, y0, 1, y1 - y0);
-      ctx.fillStyle = '#0d0e14';
-      ctx.fillRect(x + 1, y0, 1, y1 - y0);
-      ctx.fillStyle = '#24252f';
-      ctx.fillRect(x - 2, y0 + 8, 14, 3);
-      ctx.fillRect(x - 2, y1 - 4, 14, 4);
-      ctx.fillStyle = '#3c3d4c';
-      ctx.fillRect(x - 2, y0 + 8, 14, 1);
-      ctx.fillRect(x - 2, y1 - 4, 14, 1);
+      const x = c * T - camX;
+      for (let r = 2; r < 12; r++) this.r.draw('prop.pillar-shaft.0', x, r * T - camY);
+      this.r.draw('prop.pillar-cap.0', x - 2, 2 * T - camY);
+      this.r.draw('prop.pillar-base.0', x - 2, 12 * T - 8 - camY);
     }
     // Moonlight falling through the windows onto the floor.
     ctx.globalCompositeOperation = 'lighter';
