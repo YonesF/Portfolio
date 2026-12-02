@@ -13,8 +13,9 @@ export const profile: Profile = {
   location: 'Kristiansand, Norway',
   intro: 'Welcome to my portfolio, traveler. Step through the gates and begin your fairytale.',
   bio: [
-    "I'm a 21-year-old IT and Information Systems student at UiA with a passion for programming, GIS, and AI.",
-    'I started at Kartverket as a student intern working on Ratio, an AI-based personal finance advisor, and now continue on it as a part-time technician. Atlas, the 3D web-GIS platform for emergency preparedness I helped build, took first place in the Expo Challenge.',
+    "Hello! I'm a 21-year-old IT and Information Systems student at UiA with a passion for AI and building cool projects.",
+    'Growing up, I was always fascinated by tech and sci-fi movies like The Terminator, The Matrix, and Iron Man, and spent countless hours gaming on PS2, PS3, PS4, Xbox 360, and PC — sparking a lifelong curiosity for how technology works under the hood.',
+    "Since the AI boom, that passion has only grown stronger. I build something every day — not just to sharpen my skills, but to turn whatever idea comes to mind into something real. That's what I love most about engineering: there are no barriers to what you can imagine and create.",
   ],
   age: 21,
   current: {
