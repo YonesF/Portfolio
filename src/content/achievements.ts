@@ -12,6 +12,9 @@ export const achievements = [
   { id: 'eclipse', title: 'Blood Moon', hint: 'Something about the moon…', description: 'You turned the moon red.', secret: true },
   { id: 'illusory', title: 'Not What It Seems', hint: 'Some walls are not what they seem.', description: 'You walked through an illusory wall.', secret: true },
   { id: 'old-words', title: 'Old Words', hint: 'An ancient sequence of keys.', description: '↑ ↑ ↓ ↓ ← → ← → B A', secret: true },
+  { id: 'guardian', title: "The Guardian's Rest", hint: 'Something old waits beneath the mausoleum.', description: 'You laid the Forgotten Guardian to rest.', secret: true },
+  { id: 'ossuary', title: 'Hollow Walls', hint: 'Not every crack is only a crack.', description: 'You broke into the hidden ossuary.', secret: true },
+  { id: 'relics', title: 'Reliquary', hint: 'Gather the four relics of the crypt.', description: 'Emberheart, Phantom Sigil, Bloodstone and Wanderer’s Grace — all reclaimed.', secret: true },
 ] as const satisfies readonly Achievement[];
 
 export type AchievementId = (typeof achievements)[number]['id'];
