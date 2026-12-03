@@ -17,7 +17,8 @@ const GLINT = ['#c45a47', '#f6b462'] as const;
 /** Tint for a crow about to dive. */
 const WARN = '#c45a47';
 
-export type FoeKind = 'skeleton' | 'crow' | 'guardian' | 'dummy';
+export type { FoeKind } from '../world/types.ts';
+import type { FoeKind } from '../world/types.ts';
 
 /** Seconds into a skeleton's rise when its bones (frame two of three) can be struck. */
 const RISE_HITTABLE = 0.35;
@@ -80,7 +81,7 @@ export abstract class Foe {
 }
 
 /** Walking foes share gravity and ledge-aware movement. */
-function walk(b: Body, dt: number, w: World): void {
+export function walk(b: Body, dt: number, w: World): void {
   if (b.vx !== 0) {
     // Never step (or get knocked) off a ledge or into a wall.
     const ahead = b.x + b.w / 2 + Math.sign(b.vx) * (b.w / 2 + 2);
