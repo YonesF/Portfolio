@@ -15,6 +15,8 @@ export const achievements = [
   { id: 'guardian', title: "The Guardian's Rest", hint: 'Something old waits beneath the mausoleum.', description: 'You laid the Forgotten Guardian to rest.', secret: true },
   { id: 'ossuary', title: 'Hollow Walls', hint: 'Not every crack is only a crack.', description: 'You broke into the hidden ossuary.', secret: true },
   { id: 'relics', title: 'Reliquary', hint: 'Gather the four relics of the crypt.', description: 'Emberheart, Phantom Sigil, Bloodstone and Wanderer’s Grace — all reclaimed.', secret: true },
+  { id: 'forgotten-memory', title: 'The Kingdom Before the Fall', hint: 'Step through the golden memory in the crypt.', description: 'You relived the fall of Aurelheim and awakened in Feilheim.', secret: true },
+  { id: 'radiant-defiance', title: 'Defier of the Crown', hint: 'Push the Radiant Sovereign to reveal his full power.', description: 'You stood your ground against King Aldric until his light broke the memory.', secret: true },
 ] as const satisfies readonly Achievement[];
 
 export type AchievementId = (typeof achievements)[number]['id'];
