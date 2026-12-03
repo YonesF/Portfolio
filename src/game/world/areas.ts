@@ -274,6 +274,6 @@ function guild(): AreaDef {
   ]);
 }
 
-export function buildWorld(): Record<AreaId, AreaDef> {
+export function buildWorld(): Record<Exclude<AreaId, 'aurelheim'>, AreaDef> {
   return { kingdom: kingdom(), hall: hall(), library: library(), guild: guild(), crypt: crypt() };
 }
