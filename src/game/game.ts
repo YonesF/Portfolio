@@ -15,6 +15,19 @@ import { sfx, wantAmbient, type Sfx } from '../scripts/sound.ts';
 import { unlock } from '../scripts/achievements.ts';
 import { store } from '../scripts/storage.ts';
 import { FRAMES } from '../generated/atlas.ts';
+import type {
+  AuBark,
+  AuBarricade,
+  AuBeam,
+  AuProjectile,
+  AuRuneZone,
+  AuSlashArc,
+  AuTimedGate,
+  AurelheimAudio,
+  AurelheimBundle,
+  DefeatSequence,
+  KingAldric,
+} from './aurelheim/index.ts';
 
 interface Ent extends EntityDef {
   w: number;
@@ -80,9 +93,27 @@ interface Save {
   souls: number;
   guardian: boolean;
   ossuary: boolean;
+  aurelheimEntered?: boolean;
+  aurelheimCompleted?: boolean;
 }
 
-const INTERACTIVE = new Set(['npc', 'sign', 'door', 'chest', 'bonfire', 'milestone', 'lectern', 'board', 'pedestal', 'portrait', 'crow', 'wisp', 'shrine', 'tablet']);
+const INTERACTIVE = new Set([
+  'npc',
+  'sign',
+  'door',
+  'chest',
+  'bonfire',
+  'milestone',
+  'lectern',
+  'board',
+  'pedestal',
+  'portrait',
+  'crow',
+  'wisp',
+  'shrine',
+  'tablet',
+  'portal',
+]);
 const SKY_TOP = '#0a0b11';
 /** Decor whose extra frames are an animation rather than variants. */
 const ANIMATED = new Set(['prop.mushroom', 'prop.runestone', 'prop.candles', 'prop.tablet']);
@@ -135,13 +166,14 @@ export class Game {
   private fx: Particles;
   private feel: Feel;
   private lighting = new Lighting();
-  private areas = buildWorld();
+  private areas: Partial<Record<AreaId, AreaDef>> = buildWorld();
   private area!: AreaDef;
   private map!: TileMap;
   private cells = new Uint8Array(0);
   private ents: Ent[] = [];
   private foes: Foe[] = [];
   private boss: Guardian | null = null;
+  private aldric: KingAldric | null = null;
   private pickups: Pickup[] = [];
   private shocks: Shock[] = [];
   private crumbles: Crumble[] = [];
@@ -149,10 +181,29 @@ export class Game {
   private dyn: Array<{ c: number; r: number; ch: string }> = [];
   private spikes: Array<{ c: number; r: number; timed: boolean }> = [];
   private gates = new Map<number, { closed: boolean; k: number }>();
-  private arena: 'idle' | 'fight' | 'won' = 'idle';
+  private arena: 'idle' | 'intro' | 'fight' | 'won' = 'idle';
   private cracked = { hits: 0, broken: false, shake: 0 };
   private tileCache: HTMLCanvasElement | null = null;
   private backCache: HTMLCanvasElement | null = null;
+  // ── Realm II — Aurelheim (lazy-loaded on demand) ──
+  private au: AurelheimBundle | null = null;
+  private auLoad: Promise<AurelheimBundle> | null = null;
+  private auAudio: AurelheimAudio | null = null;
+  private portalAppearT = 1;
+  private transitioning = false;
+  private fadeColor = '#050609';
+  private auProjectiles: AuProjectile[] = [];
+  private auBeams: AuBeam[] = [];
+  private auRunes: AuRuneZone[] = [];
+  private auSlashes: AuSlashArc[] = [];
+  private auBarks: AuBark[] = [];
+  private auBarricades: AuBarricade[] = [];
+  private auTimedGate: AuTimedGate | null = null;
+  private defeatSeq: DefeatSequence | null = null;
+  private overwhelmFlash = 0;
+  private awakeningT = 0;
+  private echoText = '';
+  private echoAlpha = 0;
   private player: Body = { x: 0, y: 0, w: 10, h: 22, vx: 0, vy: 0, grounded: false };
   private facing = 1;
   /** State at the previous physics step, for render interpolation. */
@@ -241,6 +292,8 @@ export class Game {
       souls: saved.souls ?? 0,
       guardian: saved.guardian ?? false,
       ossuary: saved.ossuary ?? false,
+      aurelheimEntered: saved.aurelheimEntered ?? false,
+      aurelheimCompleted: saved.aurelheimCompleted ?? false,
     };
     this.hp = this.maxHp;
     this.loop = new Loop((dt) => this.update(dt), (alpha) => this.render(alpha));
@@ -271,6 +324,25 @@ export class Game {
       sfx: (n) => sfx(n),
       drop: (x, y, souls, chance) => this.drop(x, y, souls, chance),
       shock: (x, y, dir) => this.shocks.push({ x, y, dir, t: 0 }),
+      spawnProjectile: (p) =>
+        this.auProjectiles.push({
+          kind: p.kind,
+          x: p.x,
+          y: p.y,
+          vx: p.vx,
+          vy: p.vy,
+          t: 0,
+          maxT: p.kind === 'arrow' ? 2.4 : 3.6,
+          crimson: Boolean(p.crimson),
+          damage: p.damage ?? 1,
+          gone: false,
+        }),
+      spawnBeam: (x, y, delay, crimson) =>
+        this.auBeams.push({ x, y, t: 0, delay, activeDur: 0.34, crimson: Boolean(crimson), fired: false, done: false }),
+      spawnRune: (x, y, delay, crimson) =>
+        this.auRunes.push({ x, y, t: 0, delay, activeDur: 0.42, crimson: Boolean(crimson), fired: false, done: false }),
+      spawnSlash: (x, y, dir, crimson) => this.auSlashes.push({ x, y, dir, t: 0, crimson: Boolean(crimson) }),
+      bark: (x, y, text) => this.auBarks.push({ x, y, text, t: 0, maxT: 2.6 }),
     };
 
     this.resizeObs = new ResizeObserver(() => this.resize());
@@ -281,8 +353,8 @@ export class Game {
       () => {
         if (document.hidden) this.loop.stop();
         else if (!this.ui.panelOpen) this.loop.start();
-        // The wind falls silent in a background tab and returns with you.
-        wantAmbient(!document.hidden);
+        // The wind falls silent in a background tab and returns with you (only in Feilheim).
+        if (this.area?.theme !== 'aurelheim') wantAmbient(!document.hidden);
         this.input.clear();
       },
       { signal },
@@ -294,6 +366,7 @@ export class Game {
     this.resize();
     this.enter('kingdom', 'start', false);
     this.ui.showTitle('The Awakening Grounds', 'Home');
+    if (this.save.guardian) void this.preloadAurelheim();
     if (!this.ui.isTouch) {
       const x0 = this.player.x;
       this.tip = { text: '← → or A D — Walk · Space — Jump · E — Talk, read, enter', t: 20, done: () => this.tried.interact || Math.abs(this.player.x - x0) > 160 };
@@ -306,6 +379,9 @@ export class Game {
     this.loop.stop();
     this.ac.abort();
     this.resizeObs.disconnect();
+    this.auAudio?.dispose();
+    this.auAudio = null;
+    this.r.setSecondaryAtlas(null, null);
     wantAmbient(false);
     this.r.canvas.width = 0;
     this.r.canvas.height = 0;
@@ -344,7 +420,7 @@ export class Game {
     const portrait = vp.clientHeight > vp.clientWidth * 1.15;
     const h = this.ui.isTouch && portrait ? vp.clientHeight * 0.66 : vp.clientHeight;
     // Every area is the same height (15 rows), so that is the tallest view worth drawing.
-    this.r.resize(vp.clientWidth, h, portrait, this.areas.kingdom.rows * T);
+    this.r.resize(vp.clientWidth, h, portrait, this.areas.kingdom!.rows * T);
     this.vignette = null;
     this.hurtVignette = null;
     // Re-frame at once: the loop may be paused under a panel, and a stale camera would misplace the scene.
@@ -361,11 +437,98 @@ export class Game {
     return this.area.rows * T - this.r.h - (this.area.outdoor ? 8 : 0);
   }
 
+  /** Lazily loads the Aurelheim code & art bundle in the background. */
+  private preloadAurelheim(): Promise<AurelheimBundle> {
+    if (this.au) return Promise.resolve(this.au);
+    if (!this.auLoad) {
+      this.auLoad = import('./aurelheim/index.ts')
+        .then((m) => m.loadAurelheimBundle())
+        .then((bundle) => {
+          this.au = bundle;
+          return bundle;
+        })
+        .catch((err) => {
+          this.auLoad = null;
+          throw err;
+        });
+    }
+    return this.auLoad;
+  }
+
+  /** Releases Aurelheim runtime & audio cleanly when returning to Feilheim. */
+  private leaveAurelheim(): void {
+    this.auAudio?.setMood('silent');
+    this.r.setSecondaryAtlas(null, null);
+    this.ui.setRealmTheme('feilheim');
+    this.auProjectiles = [];
+    this.auBeams = [];
+    this.auRunes = [];
+    this.auSlashes = [];
+    this.auBarks = [];
+    this.auBarricades = [];
+    this.auTimedGate = null;
+    this.aldric = null;
+    this.defeatSeq = null;
+    this.overwhelmFlash = 0;
+    this.echoText = '';
+    this.echoAlpha = 0;
+    wantAmbient(!document.hidden);
+  }
+
+  /** Transitions through the ancient golden portal into Realm II — Aurelheim. */
+  private enterAurelheim(): void {
+    if (this.transitioning || this.fade.dir !== 0 || this.portalAppearT < 0.85) return;
+    this.transitioning = true;
+    this.fadeColor = '#F5DDA0';
+    sfx('portalEnter');
+    const loader = this.preloadAurelheim();
+    this.fade = {
+      a: 0,
+      dir: 1,
+      then: () => {
+        const activate = (bundle: AurelheimBundle) => {
+          if (this.ac.signal.aborted) return;
+          this.au = bundle;
+          this.areas.aurelheim = bundle.buildAurelheim();
+          this.r.setSecondaryAtlas(bundle.images.atlas, bundle.frames);
+          this.r.prepareTints(['#f6f1e6'], true);
+          wantAmbient(false);
+          if (!this.auAudio) this.auAudio = bundle.createAudio();
+          this.auAudio.setMood('peaceful');
+          this.save.aurelheimEntered = true;
+          this.writeSave();
+          this.ui.setRealmTheme('aurelheim');
+          this.enter('aurelheim', 'crossing', false);
+          this.ui.showTitle('AURELHEIM', 'The Kingdom Before the Fall', 'REALM II');
+          this.transitioning = false;
+          this.fade = { a: 1, dir: -1, then: null };
+        };
+        if (this.au) {
+          activate(this.au);
+        } else {
+          // Hold smoothly at golden sunlight until lazy assets finish decoding.
+          this.fade = { a: 1, dir: 0, then: null };
+          void loader
+            .then((b) => activate(b))
+            .catch(() => {
+              this.transitioning = false;
+              this.fadeColor = '#050609';
+              this.fade = { a: 1, dir: -1, then: null };
+            });
+        }
+      },
+    };
+  }
+
   private enter(id: AreaId, spawn: string, transition = true, respawn = false): void {
     const go = () => {
       const from = this.area?.id;
-      this.area = this.areas[id];
+      if (from === 'aurelheim' && id !== 'aurelheim') this.leaveAurelheim();
+      const target = this.areas[id];
+      if (!target) return;
+      this.area = target;
       this.buildArea(spawn);
+      if (id === 'crypt') void this.preloadAurelheim();
       if (id === 'crypt' && from !== 'crypt') {
         // A new descent: full health, a fresh blessing waits at the first shrine.
         this.blessing = null;
@@ -377,6 +540,13 @@ export class Game {
           this.tried.crypt = true;
           this.tip = { text: 'J or X — Strike · Shift, L or C — Dash through attacks', t: 16, done: () => this.tried.strike && this.tried.dash };
         }
+      } else if (id === 'aurelheim') {
+        this.blessing = null;
+        this.ward = 0;
+        this.hp = this.maxHp;
+        if (!respawn) this.checkpoint = { area: 'aurelheim', spawn: 'au-crossing' };
+        const initialShrine = this.ents.find((e) => e.kind === 'shrine' && e.id === (respawn ? spawn : 'au-crossing'));
+        if (initialShrine) initialShrine.lit = true;
       } else if (id !== 'crypt') {
         this.blessing = null;
         this.ward = 0;
@@ -389,6 +559,7 @@ export class Game {
         if (shrine) shrine.lit = true;
       }
       this.dying = null;
+      this.defeatSeq = null;
       this.inv = 0;
       this.hurtT = 0;
       this.shoveT = 0;
@@ -420,6 +591,7 @@ export class Game {
       this.fade = { a: 1, dir: -1, then: null };
       return;
     }
+    this.fadeColor = '#050609';
     if (!respawn) sfx('door');
     this.fade = { a: this.fade.a, dir: 1, then: go };
   }
@@ -434,18 +606,49 @@ export class Game {
     this.spikes = [];
     this.crumbles = [];
     this.cracked = { hits: 0, broken: this.save.ossuary, shake: 0 };
-    this.arena = this.save.guardian ? 'won' : 'idle';
+    this.auProjectiles = [];
+    this.auBeams = [];
+    this.auRunes = [];
+    this.auSlashes = [];
+    this.auBarks = [];
+    this.auBarricades = [];
+    this.auTimedGate = null;
+    this.aldric = null;
+    this.arena = a.id === 'crypt' && this.save.guardian ? 'won' : 'idle';
     if (a.arena) {
-      // The way in stays open until the fight starts; the way out opens when it ends.
+      // The way in stays open until the fight starts; in the crypt the way out opens when the Guardian falls.
       this.gates.set(a.arena.gates[0], { closed: false, k: 0 });
-      this.gates.set(a.arena.gates[1], { closed: !this.save.guardian, k: this.save.guardian ? 0 : 1 });
+      const lockExit = a.id === 'crypt' ? !this.save.guardian : false;
+      this.gates.set(a.arena.gates[1], { closed: lockExit, k: lockExit ? 1 : 0 });
+    }
+    if (a.theme === 'aurelheim' && this.au) {
+      this.auBarricades = this.au.barricades.map((b) => ({
+        id: b.id,
+        col: b.col,
+        rows: b.rows,
+        hits: 0,
+        broken: false,
+        shake: 0,
+      }));
+      const tg = this.au.timedGate;
+      this.auTimedGate = {
+        plateCol: tg.plateCol,
+        plateRow: tg.plateRow,
+        gateCol: tg.gateCol,
+        rows: tg.rows,
+        openTimer: 0,
+        k: 1,
+        pressed: false,
+      };
     }
     for (let r = 0; r < a.rows; r++)
       for (let c = 0; c < cols; c++) {
         const ch = a.tiles[r][c];
         let cell: number = Cell.Air;
-        if (ch === '#' || ch === 'B' || ch === 'F') cell = Cell.Solid;
-        else if (ch === '=') cell = Cell.OneWay;
+        if (ch === '#' || ch === 'B' || ch === 'F' || ch === 'P' || ch === 'M' || ch === 'R') {
+          cell = a.theme === 'aurelheim' && ch === 'F' ? Cell.Air : Cell.Solid;
+        } else if (ch === '=') cell = Cell.OneWay;
+        else if (ch === 'K' || ch === 'T') cell = Cell.Solid;
         else if (ch === 'C') {
           cell = Cell.OneWay;
           this.crumbles.push({ c, r, state: 0, t: 0 });
@@ -507,11 +710,13 @@ export class Game {
         continue;
       }
       const key = this.frameKey(d, 0);
-      const f = FRAMES[key] ?? [0, 0, 16, 16];
+      const f = this.r.size(key);
+      const fw = f[2] || 16;
+      const fh = f[3] || 16;
       this.ents.push({
         ...d,
-        w: f[2],
-        h: f[3],
+        w: fw,
+        h: fh,
         phase: Math.random() * 10,
         opened: Boolean(d.id && this.save.chests.includes(d.id)),
         read: Boolean(d.id && this.save.read.includes(d.id)),
@@ -526,9 +731,44 @@ export class Game {
       CRYPT_REGIONS.slice(1).forEach(([col, title, subtitle]) =>
         this.ents.push({ kind: 'trigger', x: col * T, y: 0, title, subtitle, w: 0, h: 0, phase: 0, opened: false, read: false, seen: !subtitle, openT: 0, done: false, lit: false }),
       );
+      // If the Guardian has already been defeated, the ancient memory portal stands ready.
+      if (this.save.guardian) this.spawnCryptPortal(false);
     }
     void spawn;
     this.buildCaches();
+  }
+
+  /** Spawns the ancient golden memory portal in Feilheim's crypt once the Guardian falls (never duplicates). */
+  private spawnCryptPortal(animate: boolean): void {
+    if (this.area?.id !== 'crypt' || !this.save.guardian) return;
+    if (this.ents.some((e) => e.kind === 'portal')) return;
+    const f = FRAMES['prop.portal.0'] ?? [0, 0, 36, 48];
+    const x = 141 * T + T / 2;
+    const y = 12 * T;
+    this.portalAppearT = animate ? 0 : 1;
+    this.ents.push({
+      kind: 'portal',
+      x,
+      y,
+      sprite: 'prop.portal',
+      verb: 'Enter the forgotten memory.',
+      w: f[2],
+      h: f[3],
+      phase: 0,
+      opened: false,
+      read: false,
+      seen: false,
+      openT: 0,
+      done: false,
+      lit: true,
+    });
+    if (animate) {
+      sfx('portal');
+      this.feel.shake(0.22);
+      for (let i = 0; i < 22; i++) {
+        this.fx.emit(x + (Math.random() - 0.5) * 24, y - 4 - Math.random() * 34, (Math.random() - 0.5) * 26, -24 - Math.random() * 38, 1.4 + Math.random() * 0.8, i % 2 ? '#F5DDA0' : '#FFFDF6', 1, 0);
+      }
+    }
   }
 
   private spawnFoe(d: EntityDef): void {
@@ -550,6 +790,27 @@ export class Game {
       }
       case 'dummy':
         this.foes.push(new Dummy(d.x, d.y));
+        break;
+      case 'rsword':
+        if (this.au) this.foes.push(new this.au.RoyalSwordsman(d.x, d.y));
+        break;
+      case 'rsent':
+        if (this.au) this.foes.push(new this.au.RoyalSentinel(d.x, d.y));
+        break;
+      case 'rarch':
+        if (this.au) this.foes.push(new this.au.DawnArcher(d.x, d.y));
+        break;
+      case 'rchamp':
+        if (this.au) this.foes.push(new this.au.GildedChampion(d.x, d.y));
+        break;
+      case 'aldric':
+        if (this.au) {
+          const king = new this.au.KingAldric(d.x, d.y);
+          king.onPhase2 = () => this.onAldricPhase2();
+          king.onFinalOverwhelm = (earned) => this.startAldricDefeat(true, earned);
+          this.aldric = king;
+          this.foes.push(king);
+        }
         break;
     }
   }
@@ -588,13 +849,15 @@ export class Game {
       case 'lamp':
         return 'prop.lamppost.0';
       case 'chest':
-        return `chest.${frame}`;
+        return e.sprite ? `${e.sprite}.${frame}` : `chest.${frame}`;
+      case 'portal':
+        return `prop.portal.${frame % 4}`;
       case 'facade':
         return e.sprite!;
       default: {
         if (!e.sprite) return '';
         const k = `${e.sprite}.${frame}`;
-        return k in FRAMES ? k : `${e.sprite}.0`;
+        return this.r.has(k) ? k : `${e.sprite}.0`;
       }
     }
   }
@@ -613,15 +876,26 @@ export class Game {
       this.input.consume(a);
       return;
     }
+    // Subsequent playthroughs allow cleanly skipping the Cinematic Defeat Sequence.
+    if (this.defeatSeq && this.defeatSeq.skippable && (a === 'interact' || a === 'jump' || a === 'back')) {
+      this.input.consume(a);
+      this.awakenInFeilheim();
+      return;
+    }
+    if (this.transitioning || this.defeatSeq) return;
     if (a === 'back') this.exit();
     else if (a === 'map') this.openMap();
     else if (a === 'help') this.openHelp();
   }
 
   private interact(e: Ent): void {
+    if (this.transitioning || this.defeatSeq) return;
     this.player.vx = 0;
     this.tried.interact = true;
     switch (e.kind) {
+      case 'portal':
+        this.enterAurelheim();
+        return;
       case 'door':
         if (e.to) this.enter(e.to.area, e.to.spawn);
         return;
@@ -638,10 +912,22 @@ export class Game {
             this.relicFrom(e.x, e.y - 12);
             return;
           }
+          if (e.lines?.length) {
+            this.drop(e.x, e.y - 10, 12, 1);
+            const where = this.area.id;
+            this.later(() => {
+              if (this.area.id === where && !this.ui.busy && !this.dying && !this.defeatSeq) {
+                this.ui.say(e.name ?? 'Forgotten Keepsake', e.lines!, () => undefined);
+              }
+            }, 380);
+            return;
+          }
           const where = this.area.id;
           this.later(() => {
             if (e.panel && this.area.id === where && !this.ui.busy && !this.dying) this.openContent(e.panel);
           }, 420);
+        } else if (e.lines?.length) {
+          this.ui.say(e.name ?? 'Forgotten Keepsake', e.lines, () => undefined);
         } else if (e.panel) this.openContent(e.panel);
         return;
       case 'bonfire':
@@ -744,19 +1030,22 @@ export class Game {
     }
     if (this.ui.panelOpen) this.ui.closePanel();
     if (this.ui.busy) this.ui.endDialogue();
-    const k = this.areas.kingdom;
-    const marks = [
+    const k = this.areas.kingdom!;
+    const marks: Array<{ label: string; spawn: string; area?: string }> = [
       { label: 'Awakening Grounds', spawn: 'start' },
       { label: 'Blacksmith · Tools', spawn: 'smith' },
       { label: 'Forgotten Road · Experience', spawn: 'road' },
       { label: 'Bonfire · Contact', spawn: 'bonfire' },
       { label: 'Mausoleum · Hollow Crypt (optional)', spawn: 'crypt' },
     ].filter((m) => m.spawn in k.spawns);
-    const rooms = [
+    const rooms: Array<{ label: string; area: string; spawn?: string }> = [
       { label: 'Hall of Memories · About', area: 'hall' },
       { label: 'Ancient Library · Skills', area: 'library' },
       { label: 'Guild Hall · Projects', area: 'guild' },
     ];
+    if (this.save.guardian) {
+      rooms.push({ label: 'Memory Portal · Aurelheim (Realm II)', area: 'crypt', spawn: 'portal' });
+    }
     this.loop.stop();
     this.input.uiCapture = true;
     this.ui.openPanel(renderMap(marks, rooms), () => this.resume());
@@ -814,7 +1103,17 @@ export class Game {
 
   // ── Combat: the player ───────────────────────────────────────────────
   private playerActive(): boolean {
-    return !this.dying && this.fade.dir <= 0 && !this.ui.busy && !this.sitting && this.resting <= 0;
+    return (
+      !this.dying &&
+      !this.defeatSeq &&
+      !this.transitioning &&
+      this.awakeningT <= 0 &&
+      this.arena !== 'intro' &&
+      this.fade.dir <= 0 &&
+      !this.ui.busy &&
+      !this.sitting &&
+      this.resting <= 0
+    );
   }
 
   private get vulnerable(): boolean {
@@ -851,7 +1150,13 @@ export class Game {
     this.hud.flinch();
     sfx('hurt');
     this.burst(p.x + p.w / 2, p.y + 8, 8, BLOOD, 90, 3, 0.5);
-    if (this.hp <= 0) this.die();
+    if (this.hp <= 0) {
+      if (this.area.id === 'aurelheim' && this.aldric && this.arena === 'fight') {
+        this.startAldricDefeat(false);
+      } else {
+        this.die();
+      }
+    }
   }
 
   private shove(fromX: number, force: number): void {
@@ -936,6 +1241,33 @@ export class Game {
         a.hit.add(this.cracked);
         this.hitWall();
         break;
+      }
+    }
+    // Aurelheim breakable royal barricades.
+    for (const bar of this.auBarricades) {
+      if (bar.broken || a.hit.has(bar)) continue;
+      const barBox: Box = {
+        x: bar.col * T,
+        y: bar.rows[0] * T,
+        w: T,
+        h: (bar.rows[1] - bar.rows[0] + 1) * T,
+      };
+      if (!overlap(box, barBox)) continue;
+      a.hit.add(bar);
+      bar.hits++;
+      bar.shake = 0.2;
+      sfx('hit');
+      this.feel.stop(0.04);
+      this.feel.shake(0.14);
+      this.burst(bar.col * T + 8, (bar.rows[0] + 1) * T, 8, ['#A1704D', '#D4AF58', '#7E5338'], 95, 4, 0.7);
+      if (bar.hits >= 2) {
+        bar.broken = true;
+        for (let r = bar.rows[0]; r <= bar.rows[1]; r++) {
+          this.cells[r * this.map.cols + bar.col] = Cell.Air;
+          this.burst(bar.col * T + 8, r * T + 8, 10, ['#A1704D', '#D4AF58', '#E8E3D1'], 125, 4, 0.9);
+        }
+        sfx('break');
+        this.feel.shake(0.32);
       }
     }
   }
@@ -1086,6 +1418,40 @@ export class Game {
       if (!g.closed && was >= 0.5 && g.k < 0.5) for (let r = a.rows[0]; r <= a.rows[1]; r++) this.cells[r * this.map.cols + col] = Cell.Air;
       if (g.closed && was < 1 && g.k >= 1) this.burst(col * T + 8, (a.rows[1] + 1) * T - 2, 6, STONE, 50, 1, 0.5);
     }
+    // ── King Aldric — The Sunlit Court (Realm II) ──
+    const king = this.aldric;
+    if (king && this.area.id === 'aurelheim') {
+      const p = this.player;
+      if (this.arena === 'idle' && p.x > a.trigger && this.playerActive()) {
+        this.arena = 'intro';
+        this.setGate(a.gates[0], true);
+        this.setGate(a.gates[1], true);
+        p.vx = 0;
+        this.facing = 1;
+        this.ui.say(
+          'King Aldric',
+          [
+            'You return with a sword in your hand, yet still you call yourself a savior.',
+            'You mistake obedience for corruption.',
+            'Look upon my kingdom. Do you see suffering? Do you see darkness?',
+            'The people do not need freedom. They need faith.',
+            'And faith requires sacrifice.',
+          ],
+          () => {
+            if (this.area.id !== 'aurelheim' || this.defeatSeq) return;
+            this.arena = 'fight';
+            this.ui.showTitle('KING ALDRIC', 'The Radiant Sovereign');
+            this.auAudio?.setMood('boss1');
+            king.beginBattle();
+          },
+        );
+      }
+      if (this.arena === 'fight' && !this.defeatSeq && !this.dying) {
+        this.hud.showBoss('King Aldric · The Radiant Sovereign', king.hp / king.maxHp, king.phase >= 2 ? 'aldric2' : 'aldric1');
+      }
+      return;
+    }
+
     const boss = this.boss;
     if (!boss) return;
     const p = this.player;
@@ -1096,6 +1462,264 @@ export class Game {
       this.ui.showTitle('The Forgotten Guardian', 'Last of the Ember Order');
     }
     if (this.arena === 'fight' && !this.dying) this.hud.showBoss('The Forgotten Guardian', boss.hp / boss.maxHp);
+  }
+
+  private onAldricPhase2(): void {
+    if (this.defeatSeq || this.area.id !== 'aurelheim') return;
+    this.auAudio?.setMood('boss2');
+    // Clear active hazards so the Phase II revelation dialogue never catches the player unfairly.
+    this.auProjectiles = [];
+    this.auBeams = [];
+    this.auRunes = [];
+    this.player.vx = 0;
+    this.ui.say('King Aldric', ['Enough.', 'You still believe this is a battle you can win.'], () => undefined);
+  }
+
+  /**
+   * Starts the deterministic Cinematic Defeat Sequence in the Sunlit Court.
+   * Works identically for skilled players (hitting Aldric's final threshold) and
+   * natural defeat during the fight, and is strictly guarded against double triggers.
+   */
+  private startAldricDefeat(skilled: boolean, earned = skilled): void {
+    if (this.defeatSeq || this.area.id !== 'aurelheim') return;
+    // The recognition is for forcing his hand, not for outlasting his patience.
+    if (earned) unlock('radiant-defiance');
+    this.defeatSeq = {
+      stage: skilled ? 'overwhelm' : 'fall',
+      t: 0,
+      skilled,
+      spoke: false,
+      skippable: Boolean(this.save.aurelheimCompleted),
+    };
+    this.atk = null;
+    this.dash = null;
+    this.dashShield = 0;
+    this.inv = 0;
+    this.dying = null;
+    this.auProjectiles = [];
+    this.auBeams = [];
+    this.auRunes = [];
+    this.player.vx = 0;
+    this.hud.hideBoss();
+    if (!skilled) {
+      this.hp = 0;
+      this.auAudio?.setMood('defeat');
+      this.feel.slowmo(0.55, 0.45);
+      sfx('die');
+      this.aldric?.enterStandOver(this.player.x + this.player.w / 2);
+    }
+  }
+
+  private updateDefeatSequence(dt: number): void {
+    const seq = this.defeatSeq;
+    if (!seq) return;
+    seq.t += dt;
+    const p = this.player;
+    const pcx = p.x + p.w / 2;
+
+    switch (seq.stage) {
+      case 'overwhelm':
+        // Skilled player path: Aldric gathers overwhelming golden-crimson radiance, then unleashes it!
+        if (seq.t > 1.25) {
+          this.hp = 0;
+          this.overwhelmFlash = 1;
+          this.feel.shake(0.7);
+          this.feel.stop(0.12);
+          sfx('slam');
+          sfx('aldricPhase');
+          this.burst(pcx, p.y + 10, 22, ['#FFF9E8', '#D4AF58', '#A51F32'], 160, 3, 0.85);
+          this.auAudio?.setMood('defeat');
+          seq.stage = 'fall';
+          seq.t = 0;
+        }
+        break;
+      case 'fall':
+        if (seq.t > 1.15) {
+          seq.stage = 'approach';
+          seq.t = 0;
+        }
+        break;
+      case 'approach': {
+        const arrived = !this.aldric || this.aldric.approachPlayer(pcx, dt, this.api);
+        if (arrived || seq.t > 2.2) {
+          this.aldric?.enterStandOver(pcx);
+          seq.stage = 'dialogue';
+          seq.t = 0;
+        }
+        break;
+      }
+      case 'dialogue':
+        if (!seq.spoke) {
+          seq.spoke = true;
+          this.ui.say(
+            'King Aldric',
+            ['You cannot save a kingdom that does not wish to be saved.', 'Let history remember me as its light.'],
+            () => {
+              if (!this.defeatSeq) return;
+              this.defeatSeq.stage = 'fade';
+              this.defeatSeq.t = 0;
+              this.fadeColor = '#050609';
+            },
+          );
+        }
+        break;
+      case 'fade':
+        this.fade.a = Math.min(1, seq.t / 1.5);
+        if (seq.t >= 1.55) {
+          seq.stage = 'echo';
+          seq.t = 0;
+          this.echoText = 'Wake up.';
+          this.echoAlpha = 0;
+        }
+        break;
+      case 'echo':
+        this.fade.a = 1;
+        this.echoAlpha = seq.t < 0.55 ? seq.t / 0.55 : seq.t < 1.3 ? 1 : Math.max(0, 1 - (seq.t - 1.3) / 0.5);
+        if (seq.t >= 1.85) {
+          seq.stage = 'done';
+          this.awakenInFeilheim();
+        }
+        break;
+      case 'done':
+        break;
+    }
+  }
+
+  /**
+   * Awakens the player at Feilheim's original outdoor spawn point (The Awakening Grounds)
+   * after the Aurelheim memory ends, preserving all Feilheim progression and keeping
+   * the unlocked memory portal available for replay.
+   */
+  private awakenInFeilheim(): void {
+    if (this.ui.busy) this.ui.endDialogue();
+    this.defeatSeq = null;
+    this.transitioning = false;
+    this.echoText = '';
+    this.echoAlpha = 0;
+    this.overwhelmFlash = 0;
+    this.save.aurelheimCompleted = true;
+    this.writeSave();
+    unlock('forgotten-memory');
+    this.leaveAurelheim();
+    this.fadeColor = '#050609';
+    this.enter('kingdom', 'start', false);
+    this.hp = this.maxHp;
+    this.awakeningT = 1.25;
+    this.facing = 1;
+    this.fade = { a: 1, dir: -1, then: null };
+    this.ui.showTitle('The memory fades.', 'But the darkness remains.');
+  }
+
+  private updateAurelheimSystems(dt: number): void {
+    if (this.area.theme !== 'aurelheim') return;
+    const p = this.player;
+    const pBox = this.hurtBox();
+    const pcx = p.x + p.w / 2;
+
+    // Barricade hitshake decay
+    for (const b of this.auBarricades) if (b.shake > 0) b.shake = Math.max(0, b.shake - dt);
+
+    // Timed gilded gate & pressure plate (Area IV — The Crown's Approach)
+    const tg = this.auTimedGate;
+    if (tg) {
+      const onPlate =
+        p.grounded &&
+        Math.abs(pcx - (tg.plateCol * T + 8)) < 14 &&
+        Math.abs(p.y + p.h - tg.plateRow * T) < 6;
+      const pastGate = pcx > (tg.gateCol + 1) * T;
+      if (onPlate && !tg.pressed) {
+        tg.pressed = true;
+        tg.openTimer = 6.2;
+        sfx('plate');
+        sfx('gate');
+        this.feel.shake(0.14);
+        this.burst(tg.plateCol * T + 8, tg.plateRow * T - 2, 8, ['#FFF5D4', '#D4AF58'], 55, 3, 0.45);
+      } else if (!onPlate) {
+        tg.pressed = false;
+      }
+      if (pastGate) {
+        // Once across, latch gate open permanently so the player can never be trapped!
+        tg.openTimer = 9999;
+      } else if (tg.openTimer > 0 && tg.openTimer < 9000) {
+        tg.openTimer = Math.max(0, tg.openTimer - dt);
+      }
+      const open = tg.openTimer > 0;
+      const prevK = tg.k;
+      tg.k = open ? Math.max(0, tg.k - dt * 2.4) : Math.min(1, tg.k + dt * 1.4);
+      if (open && prevK >= 0.5 && tg.k < 0.5) {
+        for (let r = tg.rows[0]; r <= tg.rows[1]; r++) this.cells[r * this.map.cols + tg.gateCol] = Cell.Air;
+      } else if (!open && prevK < 0.5 && tg.k >= 0.5) {
+        for (let r = tg.rows[0]; r <= tg.rows[1]; r++) this.cells[r * this.map.cols + tg.gateCol] = Cell.Solid;
+        sfx('gate');
+      }
+    }
+
+    // Dynamic outdoor musical progression (peaceful Crossing/Gardens → tension Silent Kingdom/Approach)
+    if (this.auAudio && !this.defeatSeq && this.arena === 'idle') {
+      const col = pcx / T;
+      this.auAudio.setMood(col >= 116 ? 'tension' : 'peaceful');
+    }
+
+    // Projectiles (Dawn Arrows & Crown of Radiance Orbs)
+    for (const pr of this.auProjectiles) {
+      if (pr.gone) continue;
+      pr.t += dt;
+      pr.x += pr.vx * dt;
+      pr.y += pr.vy * dt;
+      if (pr.t > pr.maxT || this.solidAt(pr.x, pr.y)) {
+        pr.gone = true;
+        this.burst(pr.x, pr.y, 4, pr.crimson ? ['#D43248', '#F5DDA0'] : ['#FFF5D4', '#D4AF58'], 55, 3, 0.25);
+        continue;
+      }
+      const hb: Box = pr.kind === 'arrow' ? { x: pr.x - 6, y: pr.y - 3, w: 12, h: 6 } : { x: pr.x - 5, y: pr.y - 5, w: 10, h: 10 };
+      if (this.vulnerable && overlap(hb, pBox)) {
+        pr.gone = true;
+        this.hurtPlayer(pr.damage, pr.x - Math.sign(pr.vx) * 12);
+      }
+    }
+    if (this.auProjectiles.length) this.auProjectiles = this.auProjectiles.filter((pr) => !pr.gone);
+
+    // Royal Judgment descending golden/crimson beams
+    for (const b of this.auBeams) {
+      b.t += dt;
+      if (b.t >= b.delay && !b.fired) {
+        b.fired = true;
+        sfx('slam');
+        this.feel.shake(0.28);
+        this.burst(b.x, b.y - 4, 10, b.crimson ? ['#FFF5D4', '#D4AF58', '#A51F32'] : ['#FFF5D4', '#F5DDA0', '#D4AF58'], 110, 3, 0.55);
+      }
+      if (b.fired && b.t < b.delay + b.activeDur) {
+        if (this.vulnerable && overlap({ x: b.x - 8, y: 0, w: 16, h: b.y }, pBox)) {
+          this.hurtPlayer(1, b.x);
+        }
+      }
+      if (b.t >= b.delay + b.activeDur) b.done = true;
+    }
+    if (this.auBeams.length) this.auBeams = this.auBeams.filter((b) => !b.done);
+
+    // Sacred Dominion floor rune eruptions
+    for (const z of this.auRunes) {
+      z.t += dt;
+      if (z.t >= z.delay && !z.fired) {
+        z.fired = true;
+        sfx('lightCast');
+        this.feel.shake(0.18);
+        this.burst(z.x, z.y - 6, 8, z.crimson ? ['#D43248', '#F5DDA0'] : ['#FFF5D4', '#D4AF58'], 85, 3, 0.45);
+      }
+      if (z.fired && z.t < z.delay + z.activeDur) {
+        if (this.vulnerable && overlap({ x: z.x - 10, y: z.y - 46, w: 20, h: 46 }, pBox)) {
+          this.hurtPlayer(1, z.x);
+        }
+      }
+      if (z.t >= z.delay + z.activeDur) z.done = true;
+    }
+    if (this.auRunes.length) this.auRunes = this.auRunes.filter((z) => !z.done);
+
+    // Visual sword arcs & floating knight barks
+    for (const s of this.auSlashes) s.t += dt;
+    if (this.auSlashes.length) this.auSlashes = this.auSlashes.filter((s) => s.t < 0.22);
+    for (const bk of this.auBarks) bk.t += dt;
+    if (this.auBarks.length) this.auBarks = this.auBarks.filter((bk) => bk.t < bk.maxT);
   }
 
   /**
@@ -1132,6 +1756,8 @@ export class Game {
     }
     if (this.boss) this.relicFrom(this.boss.x, this.boss.y - 30);
     this.later(() => this.hud.hideBoss(), 1400);
+    // After a brief beat of silence, the ancient golden memory portal awakens in the chamber!
+    this.later(() => this.spawnCryptPortal(true), 1200);
   }
 
   // ── Traps ────────────────────────────────────────────────────────────
@@ -1266,6 +1892,13 @@ export class Game {
       }
     }
 
+    // Portal materialization, awakening & defeat sequence timers
+    if (this.portalAppearT < 1) this.portalAppearT = Math.min(1, this.portalAppearT + dt / 2.6);
+    if (this.awakeningT > 0) this.awakeningT = Math.max(0, this.awakeningT - dt);
+    if (this.overwhelmFlash > 0) this.overwhelmFlash = Math.max(0, this.overwhelmFlash - dt * 1.4);
+
+    if (this.defeatSeq) this.updateDefeatSequence(dt);
+
     if (this.dying) {
       this.dying.t += dt;
       if (this.dying.t > 2.3 && this.fade.dir === 0) this.enter(this.checkpoint.area, this.checkpoint.spawn, true, true);
@@ -1280,7 +1913,15 @@ export class Game {
     this.atkBuffer = Math.max(0, this.atkBuffer - sdt);
     this.dashBuffer = Math.max(0, this.dashBuffer - sdt);
 
-    const locked = this.ui.busy || this.fade.dir > 0 || this.sitting || this.resting > 0 || Boolean(this.dying);
+    const locked =
+      this.ui.busy ||
+      this.fade.dir > 0 ||
+      this.sitting ||
+      this.resting > 0 ||
+      this.awakeningT > 0 ||
+      this.transitioning ||
+      Boolean(this.defeatSeq) ||
+      Boolean(this.dying);
     const stunned = this.hurtT > 0 || this.shoveT > 0;
     // Find the nearest interactable before handling input.
     this.near = null;
@@ -1288,7 +1929,8 @@ export class Game {
       let best = 9999;
       const cx = p.x + p.w / 2;
       for (const e of this.ents) {
-        if (!INTERACTIVE.has(e.kind) || (e.kind === 'chest' && e.opened && !e.panel)) continue;
+        if (!INTERACTIVE.has(e.kind) || (e.kind === 'chest' && e.opened && !e.panel && !e.lines)) continue;
+        if (e.kind === 'portal' && this.portalAppearT < 0.85) continue;
         const dx = Math.abs(cx - e.x);
         const reach = Math.max(14, Math.min(e.w / 2, 28)) + 8;
         if (dx > reach) continue;
@@ -1301,7 +1943,16 @@ export class Game {
         }
       }
     }
-    let hint = this.near ? `${this.ui.isTouch ? 'Act' : 'E'} — ${this.near.verb ?? 'Interact'}${this.near.name ? ` · ${this.near.name}` : ''}` : null;
+    let hint: string | null = null;
+    if (this.near) {
+      if (this.near.kind === 'portal') {
+        hint = `${this.ui.isTouch ? 'Act' : 'E'} — Enter the forgotten memory.`;
+      } else {
+        hint = `${this.ui.isTouch ? 'Act' : 'E'} — ${this.near.verb ?? 'Interact'}${this.near.name ? ` · ${this.near.name}` : ''}`;
+      }
+    } else if (this.defeatSeq?.skippable && !this.ui.busy && this.defeatSeq.stage !== 'done') {
+      hint = `${this.ui.isTouch ? 'Tap' : 'Space / E'} — Skip memory sequence`;
+    }
     // A first-time control tip fills the hint bar while nothing is in reach.
     if (this.tip) {
       this.tip.t -= dt;
@@ -1441,11 +2092,13 @@ export class Game {
     // The world reacts.
     this.updateArena(sdt);
     this.updateTraps(sdt);
+    this.updateAurelheimSystems(sdt);
     const awakeL = this.cam.x - 200;
     const awakeR = this.cam.x + this.r.w + 200;
     for (const f of this.foes) {
-      // Only foes near the screen think; the Guardian always does once awake.
+      // Only foes near the screen think; active bosses always do once awake.
       if ((f.x < awakeL || f.x > awakeR) && !(f.isBoss && this.arena === 'fight')) continue;
+      if (this.defeatSeq && f === this.aldric && this.defeatSeq.stage !== 'overwhelm') continue;
       f.update(sdt, this.api);
       const hit = f.attackBox();
       if (hit && overlap(hit, this.hurtBox())) this.hurtPlayer(f.damage, f.x);
@@ -1466,12 +2119,13 @@ export class Game {
 
     // Animation
     const prevFrame = this.anim.frame;
+    const fallenInCourt = Boolean(this.defeatSeq && this.defeatSeq.stage !== 'overwhelm');
     let name: string;
-    if (this.dying) name = 'death';
+    if (this.dying || fallenInCourt) name = 'death';
     else if (stunned) name = 'hurt';
     else if (this.dash) name = 'dash';
     else if (this.atk) name = 'attack';
-    else if (this.sitting || this.resting > 0) name = 'sit';
+    else if (this.sitting || this.resting > 0 || this.awakeningT > 0.35) name = 'sit';
     else name = !p.grounded ? (p.vy < 0 ? 'jump' : 'fall') : Math.abs(p.vx) > 8 ? 'walk' : 'idle';
     if (name !== this.anim.name) this.anim = { name, frame: 0, t: 0 };
     // The walk cycle advances with distance covered (its cadence is tuned to the base run
@@ -1479,8 +2133,10 @@ export class Game {
     this.anim.t += name === 'walk' ? (sdt * Math.abs(p.vx)) / PHYS.run : sdt;
     if (name === 'attack') this.anim.frame = this.atk!.t < ATK_ACTIVE ? 0 : this.atk!.t < ATK_END_ACTIVE + 0.03 ? 1 : 2;
     else if (name === 'dash') this.anim.frame = Math.floor(this.dash!.t * 20) % 2;
-    else if (name === 'death') this.anim.frame = this.dying!.t < 0.3 ? 0 : this.dying!.t < 0.6 ? 1 : 2;
-    else if (name === 'hurt') this.anim.frame = 0;
+    else if (name === 'death') {
+      const dtDeath = this.dying ? this.dying.t : this.defeatSeq ? this.defeatSeq.t + (this.defeatSeq.stage === 'fall' ? 0 : 1) : 1;
+      this.anim.frame = dtDeath < 0.25 ? 0 : dtDeath < 0.5 ? 1 : 2;
+    } else if (name === 'hurt') this.anim.frame = 0;
     else {
       const rate = name === 'walk' ? 0.09 : name === 'sit' ? 0.8 : 0.42;
       const count = name === 'walk' ? 6 : name === 'idle' ? 4 : name === 'sit' ? 2 : 1;
@@ -1502,9 +2158,10 @@ export class Game {
     this.cam.y = this.camY();
     if (this.area.outdoor) this.ui.setMinimapPlayer((p.x + p.w / 2) / (this.area.cols * T));
 
+    const combatArea = this.area.theme === 'crypt' || this.area.theme === 'aurelheim';
     this.hud.update({
-      visible: this.area.theme === 'crypt' || this.save.souls > 0 || this.save.relics.length > 0,
-      hearts: this.area.theme === 'crypt',
+      visible: combatArea || this.save.souls > 0 || this.save.relics.length > 0,
+      hearts: combatArea,
       hp: this.hp,
       maxHp: this.maxHp,
       ward: this.ward,
@@ -1521,7 +2178,7 @@ export class Game {
     let min = 0;
     let max = this.area.cols * T - this.r.w;
     const a = this.area.arena;
-    if (a && this.arena === 'fight') {
+    if (a && (this.arena === 'fight' || this.arena === 'intro' || Boolean(this.defeatSeq))) {
       // Frame the whole chamber during the fight when it fits.
       const l = a.gates[0] * T - 8;
       const r = (a.gates[1] + 1) * T + 8;
@@ -1561,13 +2218,36 @@ export class Game {
         this.fx.emit(e.x + 6 + (Math.random() - 0.5) * 4, e.y - 26, (Math.random() - 0.5) * 8, -18 - Math.random() * 16, 1.2, '#f6b462', 1, 0);
       else if (e.sprite === 'prop.mushroom' && Math.random() < dt * 0.8 * rate)
         this.fx.emit(e.x + (Math.random() - 0.5) * 10, e.y - 8, (Math.random() - 0.5) * 4, -6, 2.4, '#b39cd0', 1, 2);
+      else if (e.kind === 'portal' && Math.random() < dt * 11 * rate)
+        this.fx.emit(
+          e.x + (Math.random() - 0.5) * 22,
+          e.y - 4 - Math.random() * 34 * this.portalAppearT,
+          (Math.random() - 0.5) * 10,
+          -14 - Math.random() * 18,
+          1.4 + Math.random() * 0.8,
+          Math.random() > 0.4 ? '#F5DDA0' : '#FFFDF6',
+          1,
+          0,
+        );
+      else if (e.sprite === 'au.cherry' && Math.random() < dt * 1.8 * rate)
+        this.fx.emit(e.x + (Math.random() - 0.5) * 38, e.y - 46 - Math.random() * 14, 9 + Math.random() * 10, 10 + Math.random() * 8, 2.8, Math.random() > 0.5 ? '#F6BED1' : '#FDE4EC', 1, 2);
+      else if (e.sprite === 'au.oak' && Math.random() < dt * 1.1 * rate)
+        this.fx.emit(e.x + (Math.random() - 0.5) * 34, e.y - 46 - Math.random() * 12, 8 + Math.random() * 8, 12 + Math.random() * 8, 2.5, Math.random() > 0.5 ? '#96BA5F' : '#739A4F', 1, 2);
+      else if (e.sprite === 'au.fountain' && Math.random() < dt * 5 * rate)
+        this.fx.emit(e.x + (Math.random() - 0.5) * 16, e.y - 22 - Math.random() * 12, (Math.random() - 0.5) * 14, -14 - Math.random() * 10, 0.7, '#ECF8FB', 1, 1);
     }
     // Dust sifting from the hollow wall gives it away to the patient eye.
     if (!this.cracked.broken && Math.random() < dt * 1.2 * rate)
       for (const d of this.dyn)
         if (d.ch === 'X' && d.r === 5 && Math.abs(d.c * T - this.player.x) < 200) this.fx.emit(d.c * T + 4 + Math.random() * 8, d.r * T + 15, 0, 10, 1.4, '#6a6976', 1, 1);
-    if (this.area.outdoor && Math.random() < dt * 1.5 * rate)
+    if (this.area.theme === 'aurelheim') {
+      // Sunlit golden pollen drifting lazily in the warm breeze
+      if (Math.random() < dt * 2.8 * rate) {
+        this.fx.emit(this.cam.x + Math.random() * this.r.w, this.cam.y + this.r.h * (0.2 + Math.random() * 0.55), 5, 2, 4.5 + Math.random() * 3, Math.random() > 0.3 ? '#F5DDA0' : '#FFFDF6', 1, 2);
+      }
+    } else if (this.area.outdoor && Math.random() < dt * 1.5 * rate) {
       this.fx.emit(this.cam.x + Math.random() * this.r.w, this.cam.y + this.r.h * (0.45 + Math.random() * 0.35), 0, 0, 5 + Math.random() * 4, '#e3c891', 1, 2);
+    }
     if (this.area.theme === 'crypt' && Math.random() < dt * 2 * rate)
       this.fx.emit(this.cam.x + Math.random() * this.r.w, this.cam.y + this.r.h * (0.2 + Math.random() * 0.6), 0, 0, 6, '#8f8676', 1, 2);
   }
@@ -1586,9 +2266,11 @@ export class Game {
       g.imageSmoothingEnabled = false;
       return { c, g };
     };
-    const atlas = this.img.atlas;
+    const isAu = a.theme === 'aurelheim' && Boolean(this.au);
+    const atlas = isAu ? this.au!.images.atlas : this.img.atlas;
+    const frameMap = isAu ? this.au!.frames : FRAMES;
     const put = (g: CanvasRenderingContext2D, key: string, x: number, y: number, alpha = 1) => {
-      const f = FRAMES[key];
+      const f = frameMap[key];
       if (!f) return;
       if (alpha !== 1) g.globalAlpha = alpha;
       g.drawImage(atlas, f[0], f[1], f[2], f[3], Math.round(x), Math.round(y), f[2], f[3]);
@@ -1596,20 +2278,32 @@ export class Game {
     };
     const tiles = a.tiles;
     const at = (c: number, r: number) => tiles[r]?.[c] ?? (r < 0 ? '.' : 'B');
-    const solid = (ch: string) => ch === '#' || ch === 'B' || ch === 'F' || ch === 'X' || ch === 'I';
+    const solid = (ch: string) => ch === '#' || ch === 'B' || ch === 'F' || ch === 'X' || ch === 'I' || ch === 'P' || ch === 'M' || ch === 'R';
 
     const fore = make();
     for (let r = 0; r < a.rows; r++)
       for (let c = 0; c < a.cols; c++) {
         const ch = tiles[r][c];
-        if (ch === '.' || ch === 'C' || ch === 'X' || ch === 'G' || ch === 't' || ch === 'I') continue;
+        if (ch === '.' || ch === 'C' || ch === 'X' || ch === 'G' || ch === 't' || ch === 'I' || ch === 'W' || ch === 'K' || ch === 'T') continue;
+        if (isAu && ch === 'F') continue;
         const x = c * T;
         const y = r * T;
         const v = tileHash(c, r) % 3;
         const q = (r & 1) * 2 + (c & 1);
         const above = at(c, r - 1);
         const open = !solid(above);
-        if (a.theme === 'kingdom') {
+        if (isAu) {
+          if (ch === '#') {
+            const left = at(c - 1, r) === '.';
+            const right = at(c + 1, r) === '.';
+            const key = open ? (left ? 'au.grass-l' : right ? 'au.grass-r' : `au.grass-${v}`) : `au.earth-${v}`;
+            put(fore.g, key, x, y);
+          } else if (ch === 'P') put(fore.g, open ? `au.cobble-${v}` : `au.wall-${q}`, x, y);
+          else if (ch === 'M') put(fore.g, open ? `au.marble-${v}` : `au.wall-${q}`, x, y);
+          else if (ch === 'B') put(fore.g, `au.wall-${q}`, x, y);
+          else if (ch === 'R') put(fore.g, 'au.bridge', x, y);
+          else if (ch === '=') put(fore.g, 'au.ledge', x, y);
+        } else if (a.theme === 'kingdom') {
           if (ch === '#') {
             const left = at(c - 1, r) === '.';
             const right = at(c + 1, r) === '.';
@@ -1645,6 +2339,57 @@ export class Game {
           if (ch === '#' && above === '.' && (c * 13 + r) % 4 !== 0) put(fore.g, `tile.tuft-${(c * 5) % 3}`, x, y - 7);
         }
       }
+    if (isAu) {
+      // Supports: every one-way ledge stands on slender ivory posts down to the ground below,
+      // so pergolas, balconies and court platforms read as built, not as floating planks.
+      const post = (x: number, y0: number, y1: number) => {
+        const g = fore.g;
+        g.fillStyle = '#C6BFA9';
+        g.fillRect(x - 2, y0, 4, y1 - y0);
+        g.fillStyle = '#F5F1E3';
+        g.fillRect(x - 2, y0, 1, y1 - y0);
+        g.fillStyle = '#A09884';
+        g.fillRect(x + 1, y0, 1, y1 - y0);
+        g.fillStyle = '#E8E3D1';
+        g.fillRect(x - 3, y0, 6, 2);
+        g.fillRect(x - 3, y1 - 2, 6, 2);
+        g.fillStyle = '#7B7463';
+        g.fillRect(x - 3, y0 + 2, 6, 1);
+      };
+      for (let r = 0; r < a.rows; r++)
+        for (let c = 0; c < a.cols; c++) {
+          if (tiles[r][c] !== '=' || tiles[r][c - 1] === '=') continue;
+          let end = c;
+          while (tiles[r][end + 1] === '=') end++;
+          const xs = end - c >= 2 ? [c * T + 4, (end + 1) * T - 4] : [((c + end + 1) * T) / 2];
+          for (const x of xs) {
+            const col = Math.floor(x / T);
+            let ground = r + 1;
+            while (ground < a.rows && !solid(at(col, ground))) ground++;
+            if (ground >= a.rows || ground - r > 6) continue; // over water or a drop: leave it bracketed
+            post(x, r * T + 8, ground * T);
+          }
+        }
+
+      // Depth shading: masonry and earth darken one step per row below the walkable surface,
+      // so the foundations read as mass instead of one flat, endlessly repeating sheet.
+      fore.g.save();
+      fore.g.globalCompositeOperation = 'source-atop';
+      for (let c = 0; c < a.cols; c++) {
+        let depth = -1;
+        for (let r = 0; r < a.rows; r++) {
+          const ch = tiles[r][c];
+          if (ch === '#' || ch === 'B' || ch === 'M' || ch === 'P') {
+            depth++;
+            if (depth > 0) {
+              fore.g.fillStyle = `rgba(52, 40, 46, ${Math.min(0.36, 0.07 * depth).toFixed(3)})`;
+              fore.g.fillRect(c * T, r * T, T, T);
+            }
+          } else depth = -1;
+        }
+      }
+      fore.g.restore();
+    }
     this.tileCache = fore.c;
 
     this.backCache = null;
@@ -1727,24 +2472,29 @@ export class Game {
     const camY = Math.round(this.cam.y) + sy;
     const t = this.time;
     const crypt = this.area.theme === 'crypt';
+    const isAu = this.area.theme === 'aurelheim' && Boolean(this.au);
 
-    if (this.area.outdoor) this.drawOutdoorBackdrop(camX, camY);
+    if (isAu) this.au!.drawBackdrop(this.r, this.au!.images, camX, camY, t, this.reduced);
+    else if (this.area.outdoor) this.drawOutdoorBackdrop(camX, camY);
     else if (crypt) this.drawCryptBackdrop(camX, camY);
     else this.drawInteriorBackdrop(camX, camY);
 
-    // Back entities (facades, shelves, windows…)
+    // Back entities (facades, shelves, windows, Aurelheim houses/trees/pillars…)
     for (const e of this.ents) if (e.back) this.drawEnt(e, camX, camY, t);
     if (this.tileCache) this.blitCache(this.tileCache, camX, camY);
-    this.drawDynamicTiles(camX, camY);
+    if (isAu) this.au!.drawDynamicTiles(this.r, this.area, camX, camY, t, this.reduced, this.auBarricades, this.auTimedGate, this.gates);
+    else this.drawDynamicTiles(camX, camY);
     for (const e of this.ents) if (!e.back) this.drawEnt(e, camX, camY, t);
+    if (isAu) this.au!.drawAmbientLife(this.r, camX, camY, t, this.reduced);
     this.drawPickups(camX, camY, t);
 
     for (const f of this.foes) if (f.x > camX - 60 && f.x < camX + w + 60) f.draw(this.r, camX, camY, t);
     for (const s of this.shocks) this.r.drawFeet(`fx.shock.${Math.floor(s.t * 14) % 3}`, s.x - camX, s.y - camY + 1, s.dir < 0);
+    if (isAu) this.au!.drawCombatFx(this.r, camX, camY, t, this.auProjectiles, this.auBeams, this.auRunes, this.auSlashes, this.auBarks);
 
     // Player: afterimages, the wanderer (blinking while untouchable), the slash.
     for (const g of this.ghosts) this.r.drawFeet(g.key, g.x - camX, g.y - camY, g.flip, Math.max(0, g.life / 0.22) * 0.55, '#8a71a8');
-    const blink = this.inv > 0 && !this.dying && Math.floor(this.inv * 14) % 2 === 0;
+    const blink = this.inv > 0 && !this.dying && !this.defeatSeq && Math.floor(this.inv * 14) % 2 === 0;
     const key = `hero.${this.anim.name}.${this.anim.frame}`;
     const heroX = px + p.w / 2 - camX;
     const heroY = py + p.h - camY + 1;
@@ -1764,17 +2514,18 @@ export class Game {
     // Light
     const flick = Math.sin(t * 9) * 0.04 + Math.sin(t * 23) * 0.03;
     if (crypt) this.drawDarkness(camX, camY, px, py, flick);
-    this.r.glow('glow.lantern', px + p.w / 2 + this.facing * 7 - camX, py + 16 - camY, 0.55 + flick);
+    if (!isAu) this.r.glow('glow.lantern', px + p.w / 2 + this.facing * 7 - camX, py + 16 - camY, 0.55 + flick);
     for (const e of this.ents) {
       if (e.x < camX - 80 || e.x > camX + w + 80) continue;
       if (e.kind === 'bonfire') this.r.glow('glow.fire', e.x - camX, e.y - 14 - camY, 0.85 + flick * 2);
       else if (e.kind === 'torch') this.r.glow('glow.torch', e.x - camX, e.y - 14 - camY, 0.7 + flick);
       else if (e.kind === 'lamp') this.r.glow('glow.torch', e.x - camX, e.y - 40 - camY, 0.6 + flick);
+      else if (e.kind === 'portal') this.r.glow('glow.portal', e.x - camX, e.y - 24 - camY, (0.68 + Math.sin(t * 3.5) * 0.14) * this.portalAppearT);
       else if (e.kind === 'wisp' || e.kind === 'lectern') this.r.glow('glow.mystic', e.x - camX, e.y - (e.kind === 'wisp' ? 6 : 20) - camY, 0.55 + Math.sin(t * 2 + e.phase) * 0.12);
       else if (e.kind === 'milestone' && e.read) this.r.glow('glow.mystic', e.x - camX, e.y - 10 - camY, 0.35);
       else if (e.kind === 'facade' && e.sprite === 'facade.forge') this.r.glow('glow.fire', e.x - camX, e.y - 16 - camY, 0.4 + flick);
-      else if (e.kind === 'shrine' && e.lit) this.r.glow('glow.fire', e.x + 6 - camX, e.y - 24 - camY, 0.55 + flick * 2);
-      else if (e.glow || e.kind === 'tablet') this.r.glow('glow.soul', e.x - camX, e.y - 6 - camY, 0.35 + Math.sin(t * 2 + e.phase) * 0.1);
+      else if (e.kind === 'shrine' && e.lit) this.r.glow(isAu ? 'glow.sun' : 'glow.fire', e.x + (isAu ? 0 : 6) - camX, e.y - 24 - camY, (isAu ? 0.42 : 0.55) + flick * 2);
+      else if (!isAu && (e.glow || e.kind === 'tablet')) this.r.glow('glow.soul', e.x - camX, e.y - 6 - camY, 0.35 + Math.sin(t * 2 + e.phase) * 0.1);
     }
     for (const k of this.pickups) {
       if (k.taken || k.x < camX - 20 || k.x > camX + w + 20) continue;
@@ -1782,8 +2533,8 @@ export class Game {
       else if (k.kind === 'relic') this.r.glow('glow.fire', k.x - camX, k.y - camY, 0.6 + Math.sin(t * 6) * 0.15);
     }
 
-    // Fog drifting along the ground outdoors
-    if (this.area.outdoor) {
+    // Fog drifting along the ground outdoors (Feilheim only; Aurelheim is bright sunlit air)
+    if (this.area.outdoor && !isAu) {
       const fog = this.img.fog;
       const fy = this.groundScreenY(camY) - 64;
       const off = ((camX * 1.2 + t * 6) % fog.width + fog.width) % fog.width;
@@ -1799,10 +2550,12 @@ export class Game {
       this.r.draw(this.ui.isTouch ? 'prompt.0' : 'prompt.1', this.near.x - 4 - camX, top - 9 + bob - camY);
     }
 
-    // Vignette, the sting of a wound, and fading to black.
-    if (!this.vignette) this.vignette = this.makeVignette(w, h, 'rgba(5,6,9,0)', 'rgba(5,6,9,0.55)');
-    ctx.drawImage(this.vignette, 0, 0);
-    const low = this.hp === 1 && !this.dying && this.area.theme === 'crypt' ? 0.18 + Math.sin(t * 4) * 0.08 : 0;
+    // Vignette (Feilheim only; subtle sunlit softness in Aurelheim), wound sting, defeat dimming & fades.
+    if (!isAu) {
+      if (!this.vignette) this.vignette = this.makeVignette(w, h, 'rgba(5,6,9,0)', 'rgba(5,6,9,0.55)');
+      ctx.drawImage(this.vignette, 0, 0);
+    }
+    const low = this.hp === 1 && !this.dying && !this.defeatSeq && (crypt || isAu) ? 0.18 + Math.sin(t * 4) * 0.08 : 0;
     const sting = Math.max(low, this.hurtFlash, this.dying ? Math.min(0.85, this.dying.t * 0.6) : 0);
     if (sting > 0) {
       if (!this.hurtVignette) this.hurtVignette = this.makeVignette(w, h, 'rgba(98,36,39,0)', 'rgba(98,36,39,0.85)');
@@ -1811,11 +2564,45 @@ export class Game {
       ctx.globalAlpha = 1;
     }
 
-    if (this.fade.a > 0) {
-      ctx.globalAlpha = this.fade.a;
-      ctx.fillStyle = '#050609';
+    // Cinematic Defeat Sequence atmospheric haze: courtyard loses clarity while King Aldric's crimson eyes stay dominant!
+    if (this.defeatSeq && this.defeatSeq.stage !== 'overwhelm') {
+      const veil = this.defeatSeq.stage === 'fall' ? Math.min(0.45, this.defeatSeq.t * 0.38) : 0.48;
+      ctx.fillStyle = `rgba(14, 12, 18, ${veil.toFixed(2)})`;
+      ctx.fillRect(0, 0, w, h);
+      if (this.aldric) {
+        // Re-emphasize King Aldric's unmistakable crimson gaze above the dimming haze
+        const ex = this.aldric.x + this.aldric.facing * 2 - camX;
+        const ey = this.aldric.y - 42 - camY;
+        this.r.glow('glow.crimson', ex, ey, 0.85);
+        ctx.fillStyle = '#FF5C6E';
+        ctx.fillRect(Math.round(ex - 2), Math.round(ey), 2, 1);
+        ctx.fillRect(Math.round(ex + 1), Math.round(ey), 2, 1);
+      }
+    }
+
+    if (this.overwhelmFlash > 0) {
+      ctx.globalAlpha = Math.min(0.92, this.overwhelmFlash);
+      ctx.fillStyle = '#FFF5D4';
       ctx.fillRect(0, 0, w, h);
       ctx.globalAlpha = 1;
+    }
+
+    if (this.fade.a > 0) {
+      ctx.globalAlpha = this.fade.a;
+      ctx.fillStyle = this.fadeColor;
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = 1;
+    }
+
+    // Distant echo ("Wake up.") over darkness before awakening in Feilheim
+    if (this.echoText && this.echoAlpha > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, this.echoAlpha);
+      ctx.font = 'italic 11px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#E8E3D1';
+      ctx.fillText(this.echoText, Math.round(w / 2), Math.round(h / 2));
+      ctx.restore();
     }
   }
 
@@ -1837,6 +2624,7 @@ export class Game {
     for (const e of this.ents) {
       if (e.x < camX - 90 || e.x > camX + w + 90) continue;
       if (e.kind === 'torch') L.light(e.x - camX, e.y - 14 - camY, 68 + flick * 40, 0.95);
+      else if (e.kind === 'portal') L.light(e.x - camX, e.y - 24 - camY, 20 + 88 * this.portalAppearT + flick * 24, 1);
       else if (e.kind === 'shrine') L.light(e.x + 6 - camX, e.y - 24 - camY, e.lit ? 70 : 26, e.lit ? 1 : 0.5);
       else if (e.glow) L.light(e.x - camX, e.y - 6 - camY, e.glow[0], e.glow[1]);
       else if (e.kind === 'tablet' || (e.kind === 'chest' && !e.opened)) L.light(e.x - camX, e.y - 10 - camY, 18, 0.45);
@@ -2037,9 +2825,28 @@ export class Game {
         return;
       case 'chest': {
         const f = e.opened ? (e.openT < 0.5 ? 1 : 2) : 0;
-        this.r.drawFeet(`chest.${f}`, x, y);
+        const prefix = e.sprite ?? 'chest';
+        this.r.drawFeet(`${prefix}.${f}`, x, y);
         return;
       }
+      case 'portal': {
+        const frame = Math.floor(t * 7) % 4;
+        const alpha = Math.min(1, this.portalAppearT * 1.25);
+        this.r.drawFeet(`prop.portal.${frame}`, x, y + 1, false, alpha);
+        // Distorted golden-ivory dimensional light shimmer around the opening
+        const ctx = this.r.ctx;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.22 * this.portalAppearT;
+        ctx.fillStyle = '#F5DDA0';
+        const shimmerW = Math.round(14 + Math.sin(t * 4.5) * 3);
+        ctx.fillRect(Math.round(x - shimmerW / 2), Math.round(y - 38), shimmerW, 34);
+        ctx.restore();
+        return;
+      }
+      case 'plate':
+        // Rendered inside drawAurelheimDynamicTiles for exact press-state sync
+        return;
       case 'npc':
       case 'crow': {
         const frame = Math.floor(t * 1.6 + e.phase) % 2;
@@ -2065,9 +2872,11 @@ export class Game {
       case 'door':
         if (e.sprite) this.r.drawFeet(`${e.sprite}.0`, x, y);
         return;
-      case 'shrine':
-        this.r.drawFeet(`prop.shrine.${e.lit ? 1 + (Math.floor(t * 8 + e.phase) % 2) : 0}`, x, y + 1);
+      case 'shrine': {
+        const prefix = e.sprite ?? 'prop.shrine';
+        this.r.drawFeet(`${prefix}.${e.lit ? 1 + (Math.floor(t * 8 + e.phase) % 2) : 0}`, x, y + 1);
         return;
+      }
       case 'urn':
         if (!e.done) this.r.drawFeet('prop.urn.0', x, y + 1);
         return;
@@ -2095,8 +2904,16 @@ export class Game {
       }
       default: {
         let key = this.frameKey(e, 0);
-        if (e.sprite && ANIMATED.has(e.sprite)) key = this.frameKey(e, Math.floor(t * 1.5 + e.phase) % 2);
-        else if (e.sprite === 'prop.grave' || e.sprite === 'prop.fern') key = this.frameKey(e, Math.floor(e.x / T) % (e.sprite === 'prop.grave' ? 3 : 2));
+        if (e.sprite === 'au.fountain' || e.sprite === 'au.banner') {
+          const speed = e.sprite === 'au.fountain' ? 6 : 2.6;
+          key = this.frameKey(e, this.reduced ? 0 : Math.floor(t * speed + e.phase) % 3);
+        } else if (e.sprite === 'au.cherry' || e.sprite === 'au.oak' || e.sprite === 'au.wheat') {
+          key = this.frameKey(e, this.reduced ? 0 : Math.sin(t * 1.4 + e.phase) > 0.35 ? 1 : 0);
+        } else if (e.sprite && ANIMATED.has(e.sprite)) {
+          key = this.frameKey(e, Math.floor(t * 1.5 + e.phase) % 2);
+        } else if (e.sprite === 'prop.grave' || e.sprite === 'prop.fern') {
+          key = this.frameKey(e, Math.floor(e.x / T) % (e.sprite === 'prop.grave' ? 3 : 2));
+        }
         if (key) this.r.drawFeet(key, x, y, Boolean(e.flip));
       }
     }
