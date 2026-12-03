@@ -39,4 +39,10 @@ export interface World {
   drop(x: number, y: number, souls: number, flaskChance: number): void;
   /** A shockwave rolling along the ground. */
   shock(x: number, y: number, dir: number): void;
+  /** Optional Realm II hooks (no-op in Feilheim). */
+  spawnProjectile?(p: { kind: 'arrow' | 'orb'; x: number; y: number; vx: number; vy: number; crimson?: boolean; damage?: number }): void;
+  spawnBeam?(x: number, y: number, delay: number, crimson?: boolean): void;
+  spawnRune?(x: number, y: number, delay: number, crimson?: boolean): void;
+  spawnSlash?(x: number, y: number, dir: number, crimson?: boolean): void;
+  bark?(x: number, y: number, text: string): void;
 }
