@@ -190,6 +190,9 @@ export class Renderer {
   scale = 1;
   private atlas: HTMLImageElement;
   private frames: Record<string, Frame>;
+  private auxAtlas: HTMLImageElement | null = null;
+  private auxFrames: Record<string, Frame> | null = null;
+  private auxTints = new Map<string, HTMLCanvasElement>();
 
   constructor(host: HTMLElement, atlas: HTMLImageElement, frames: Record<string, Frame>) {
     this.canvas = document.createElement('canvas');
@@ -201,6 +204,14 @@ export class Renderer {
     this.ctx = ctx;
     this.atlas = atlas;
     this.frames = frames;
+  }
+
+  /** Attaches a secondary lazy-loaded realm atlas (e.g. Aurelheim). */
+  setSecondaryAtlas(atlas: HTMLImageElement | null, frames: Record<string, Frame> | null): void {
+    if (this.auxAtlas === atlas && this.auxFrames === frames) return;
+    this.auxAtlas = atlas;
+    this.auxFrames = frames;
+    this.auxTints.clear();
   }
 
   /**
@@ -225,11 +236,17 @@ export class Renderer {
   }
 
   has(key: string): boolean {
-    return key in this.frames;
+    return key in this.frames || Boolean(this.auxFrames && key in this.auxFrames);
   }
 
   size(key: string): Frame {
-    return this.frames[key] ?? [0, 0, 0, 0];
+    return this.frames[key] ?? this.auxFrames?.[key] ?? [0, 0, 0, 0];
+  }
+
+  private lookup(key: string): { f: Frame; aux: boolean } | null {
+    if (key in this.frames) return { f: this.frames[key], aux: false };
+    if (this.auxFrames && key in this.auxFrames) return { f: this.auxFrames[key], aux: true };
+    return null;
   }
 
   /**
@@ -237,10 +254,11 @@ export class Renderer {
    * `tint` paints the frame's silhouette in one flat colour (hit flashes, afterimages).
    */
   draw(key: string, x: number, y: number, flip = false, alpha = 1, tint?: string): void {
-    const f = this.frames[key];
-    if (!f) return;
+    const found = this.lookup(key);
+    if (!found) return;
+    const { f, aux } = found;
     const ctx = this.ctx;
-    const src = tint ? this.tinted(tint) : this.atlas;
+    const src = tint ? this.tinted(tint, aux) : aux ? this.auxAtlas! : this.atlas;
     const dx = Math.round(x);
     const dy = Math.round(y);
     if (alpha !== 1) ctx.globalAlpha = alpha;
@@ -256,42 +274,46 @@ export class Renderer {
 
   /** Draws a frame anchored at its bottom-centre (feet). */
   drawFeet(key: string, x: number, y: number, flip = false, alpha = 1, tint?: string): void {
-    const f = this.frames[key];
-    if (!f) return;
-    this.draw(key, x - f[2] / 2, y - f[3], flip, alpha, tint);
+    const found = this.lookup(key);
+    if (!found) return;
+    this.draw(key, x - found.f[2] / 2, y - found.f[3], flip, alpha, tint);
   }
 
   private tints = new Map<string, HTMLCanvasElement>();
 
   /** The whole atlas recoloured to one colour, built once per colour on first use. */
-  private tinted(color: string): HTMLCanvasElement {
-    let c = this.tints.get(color);
+  private tinted(color: string, aux = false): HTMLCanvasElement {
+    const map = aux ? this.auxTints : this.tints;
+    const base = aux ? this.auxAtlas! : this.atlas;
+    let c = map.get(color);
     if (!c) {
       c = document.createElement('canvas');
-      c.width = this.atlas.naturalWidth || this.atlas.width;
-      c.height = this.atlas.naturalHeight || this.atlas.height;
+      c.width = base.naturalWidth || base.width;
+      c.height = base.naturalHeight || base.height;
       const g = c.getContext('2d')!;
-      g.drawImage(this.atlas, 0, 0);
+      g.drawImage(base, 0, 0);
       g.globalCompositeOperation = 'source-in';
       g.fillStyle = color;
       g.fillRect(0, 0, c.width, c.height);
-      this.tints.set(color, c);
+      map.set(color, c);
     }
     return c;
   }
 
   /** Warms the tint caches up front so the first hit of a fight does not stall. */
-  prepareTints(colors: string[]): void {
-    for (const c of colors) this.tinted(c);
+  prepareTints(colors: string[], aux = false): void {
+    if (aux && !this.auxAtlas) return;
+    for (const c of colors) this.tinted(c, aux);
   }
 
   glow(key: string, cx: number, cy: number, alpha: number): void {
-    const f = this.frames[key];
-    if (!f) return;
+    const found = this.lookup(key);
+    if (!found) return;
+    const { f, aux } = found;
     const ctx = this.ctx;
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = alpha;
-    ctx.drawImage(this.atlas, f[0], f[1], f[2], f[3], Math.round(cx - f[2] / 2), Math.round(cy - f[3] / 2), f[2], f[3]);
+    ctx.drawImage(aux ? this.auxAtlas! : this.atlas, f[0], f[1], f[2], f[3], Math.round(cx - f[2] / 2), Math.round(cy - f[3] / 2), f[2], f[3]);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
   }
