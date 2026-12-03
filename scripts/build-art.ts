@@ -19,6 +19,10 @@ import { heroFrames, heroCombatFrames, slashFrames, npcFrames, bonfireFrames, ch
 import { ornament, seals, stoneTexture, pin, mapDecor, guildBanner } from './art/ui-art.ts';
 import { tiles, facades, props } from './art/world.ts';
 import { skeletonFrames, crowFrames, guardianFrames, shockFrames, cryptTiles, adventureProps, relicIcons } from './art/adventure.ts';
+import { A } from './art/aurelheim-palette.ts';
+import { paintAurelheimSky, paintAurelheimFar, paintAurelheimMid, paintAurelheimPalace } from './art/aurelheim-scenes.ts';
+import { portalFrames, aurelheimTiles, aurelheimProps } from './art/aurelheim-world.ts';
+import { swordsmanFrames, sentinelFrames, archerFrames, championFrames, aldricFrames, aurelheimFx } from './art/aurelheim-actors.ts';
 import { itemIcon, type RampName } from './art/items.ts';
 import { landmark, LANDMARK_NAMES, UI_ICONS, maskToPath, frameImage, faviconImage, drawText } from './art/icons.ts';
 import { arsenal } from '../src/content/arsenal.ts';
@@ -145,6 +149,9 @@ for (const [name, frames] of Object.entries(adventureProps())) frames.forEach((f
 for (const [id, img] of Object.entries(relicIcons())) add(`relic.${id}`, img);
 add('glow.soul', glow(12, P.mys4));
 add('glow.ember', glow(18, P.fire4));
+// Ancient golden memory portal in Feilheim's crypt (kept compact so Feilheim pays minimal weight).
+portalFrames().forEach((f, i) => add(`prop.portal.${i}`, f));
+add('glow.portal', glow(44, A.sun2));
 
 const ATLAS_W = 512;
 sprites.sort((a, b) => b.img.h - a.img.h || b.img.w - a.img.w);
@@ -165,6 +172,57 @@ for (const s of sprites) {
 const atlas = new Pixmap(ATLAS_W, cy + rowH);
 for (const s of sprites) atlas.blit(s.img, frames[s.name][0], frames[s.name][1]);
 save('atlas.png', atlas);
+
+// ── Realm II — Aurelheim (strictly separate lazy-loaded assets!) ──────────
+function saveSeparate(name: string, img: Pixmap): { url: string; w: number; h: number } {
+  const png = encodePNG(img);
+  writeFileSync(join(ART, name), png);
+  bytes += png.length;
+  const hash = createHash('sha1').update(png).digest('hex').slice(0, 8);
+  return { url: `${basePrefix}/art/${name}?v=${hash}`, w: img.w, h: img.h };
+}
+
+const auSky = saveSeparate('aurelheim-sky.png', paintAurelheimSky());
+const auFar = saveSeparate('aurelheim-far.png', paintAurelheimFar());
+const auMid = saveSeparate('aurelheim-mid.png', paintAurelheimMid());
+const auPalace = saveSeparate('aurelheim-palace.png', paintAurelheimPalace());
+
+const auSprites: Array<{ name: string; img: Pixmap }> = [];
+const addAu = (name: string, img: Pixmap) => auSprites.push({ name, img });
+// Include hero & slash/hud sprites in Aurelheim's atlas? No — Renderer supports composite atlas lookup!
+// Keep Aurelheim's atlas 100% original Realm II art (tiles, architecture, flora, enemies, King Aldric, VFX).
+for (const [name, img] of Object.entries(aurelheimTiles())) addAu(name, img);
+for (const [name, frs] of Object.entries(aurelheimProps())) frs.forEach((f, i) => addAu(`${name}.${i}`, f));
+const auActors = {
+  rsword: swordsmanFrames(),
+  rsent: sentinelFrames(),
+  rarch: archerFrames(),
+  rchamp: championFrames(),
+  aldric: aldricFrames(),
+};
+for (const [who, anims] of Object.entries(auActors))
+  for (const [anim, frs] of Object.entries(anims)) frs.forEach((f, i) => addAu(`${who}.${anim}.${i}`, f));
+for (const [name, frs] of Object.entries(aurelheimFx())) frs.forEach((f, i) => addAu(`${name}.${i}`, f));
+
+const AU_ATLAS_W = 512;
+auSprites.sort((a, b) => b.img.h - a.img.h || b.img.w - a.img.w);
+const auFrames: Record<string, [number, number, number, number]> = {};
+let acx = 0;
+let acy = 0;
+let aRowH = 0;
+for (const s of auSprites) {
+  if (acx + s.img.w > AU_ATLAS_W) {
+    acx = 0;
+    acy += aRowH + 1;
+    aRowH = 0;
+  }
+  auFrames[s.name] = [acx, acy, s.img.w, s.img.h];
+  acx += s.img.w + 1;
+  aRowH = Math.max(aRowH, s.img.h);
+}
+const auAtlas = new Pixmap(AU_ATLAS_W, acy + aRowH);
+for (const s of auSprites) auAtlas.blit(s.img, auFrames[s.name][0], auFrames[s.name][1]);
+const auAtlasMeta = saveSeparate('aurelheim-atlas.png', auAtlas);
 
 // ── Identity: favicons, navbar brand avatar + share image ─────────────────
 function saveRawFile(name: string, buf: Buffer, w: number, h: number, dir = join(ROOT, 'public'), publicPrefix = '/'): string {
@@ -326,5 +384,14 @@ writeFileSync(
       Object.fromEntries(Object.entries(facadeSet).map(([k, f]) => [k, f.doorX])),
     )};\n`,
 );
+writeFileSync(
+  join(GEN, 'aurelheim-atlas.ts'),
+  `${banner}export const AURELHEIM_ART = ${JSON.stringify(
+    { sky: auSky, far: auFar, mid: auMid, palace: auPalace, atlas: auAtlasMeta },
+    null,
+    2,
+  )} as const;\n\n` +
+    `export const AURELHEIM_FRAMES: Record<string, readonly [number, number, number, number]> = ${JSON.stringify(auFrames)};\n`,
+);
 
-console.log(`art: ${Object.keys(urls).length} images, ${(bytes / 1024).toFixed(1)} KiB, atlas ${ATLAS_W}x${atlas.h}, ${Date.now() - t0} ms`);
+console.log(`art: ${Object.keys(urls).length} images, ${(bytes / 1024).toFixed(1)} KiB, atlas ${ATLAS_W}x${atlas.h}, aurelheim ${AU_ATLAS_W}x${auAtlas.h}, ${Date.now() - t0} ms`);
