@@ -38,7 +38,18 @@ export type Sfx =
   | 'relic'
   | 'gate'
   | 'break'
-  | 'blade';
+  | 'blade'
+  // Realm II — Aurelheim
+  | 'portal'
+  | 'portalEnter'
+  | 'metal'
+  | 'clang'
+  | 'bow'
+  | 'arrow'
+  | 'chime'
+  | 'lightCast'
+  | 'aldricPhase'
+  | 'plate';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -255,6 +266,59 @@ export function sfx(name: Sfx): void {
       break;
     case 'blade':
       noise(0.3, 0.05, 'bandpass', 1500, 0, 500);
+      break;
+    // ── Realm II — Aurelheim ──
+    case 'portal':
+      // Ancient golden rune awakening chord
+      [293.66, 440, 587.33, 739.99, 880].forEach((f, i) => tone(f, 0.9, 'sine', 0.032, i * 0.11));
+      [587.33, 880].forEach((f, i) => tone(f, 0.75, 'triangle', 0.022, 0.35 + i * 0.14));
+      break;
+    case 'portalEnter':
+      // Luminous sunlit ascension shimmer
+      [392, 493.88, 587.33, 783.99, 987.77, 1174.66].forEach((f, i) => tone(f, 0.65, 'sine', 0.03, i * 0.07));
+      noise(0.7, 0.04, 'bandpass', 1600, 0.05, 3400);
+      break;
+    case 'metal':
+      // Polished steel sword draw / royal glint
+      tone(1480, 0.09, 'triangle', 0.03, 0, 2120);
+      noise(0.06, 0.05, 'highpass', 3200);
+      break;
+    case 'clang':
+      // Heavy shield / armor parry clang
+      tone(520, 0.16, 'square', 0.04, 0, 390);
+      tone(1180, 0.12, 'triangle', 0.045, 0, 880);
+      noise(0.08, 0.1, 'bandpass', 2400, 0, 1200);
+      break;
+    case 'bow':
+      // Bowstring taut draw
+      tone(190, 0.22, 'triangle', 0.025, 0, 310);
+      noise(0.14, 0.035, 'bandpass', 900, 0, 1600);
+      break;
+    case 'arrow':
+      // Crisp arrow loose
+      noise(0.11, 0.08, 'highpass', 2600, 0, 1100);
+      tone(680, 0.07, 'sine', 0.025, 0, 340);
+      break;
+    case 'chime':
+      // Regal golden magic telegraph chime
+      [783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, 0.42, 'sine', 0.028, i * 0.05));
+      break;
+    case 'lightCast':
+      // Golden radiant beam / orb release
+      tone(587.33, 0.32, 'triangle', 0.05, 0, 293.66);
+      tone(1174.66, 0.26, 'sine', 0.035, 0.03, 783.99);
+      noise(0.24, 0.07, 'bandpass', 2200, 0, 900);
+      break;
+    case 'aldricPhase':
+      // Majestic golden chord darkened by a low crimson fifth/tritone swell
+      tone(110, 1.1, 'sawtooth', 0.04, 0, 98);
+      [220, 311.13, 440, 622.25].forEach((f, i) => tone(f, 0.95, 'triangle', 0.032, i * 0.08));
+      noise(0.7, 0.07, 'lowpass', 900, 0.05, 220);
+      break;
+    case 'plate':
+      // Carved marble floor pressure plate click + warm chime
+      tone(220, 0.12, 'triangle', 0.06, 0, 150);
+      tone(659.25, 0.28, 'sine', 0.035, 0.05);
       break;
   }
 }
