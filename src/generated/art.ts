@@ -111,9 +111,9 @@ export const art = {
     "h": 24
   },
   "atlas": {
-    "url": "/Portfolio/art/atlas.png?v=d9dd36db",
+    "url": "/Portfolio/art/atlas.png?v=2abbb7c2",
     "w": 512,
-    "h": 488
+    "h": 507
   },
   "favicon-32": {
     "url": "/Portfolio/favicon-32.png?v=daa093ec",
