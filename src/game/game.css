@@ -150,6 +150,29 @@
 .g-title.is-on {
   animation: g-title 3.2s ease both;
 }
+.g-title-kicker {
+  margin-bottom: 6px;
+  font: 600 0.8125rem var(--font-pixel);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #f5dda0;
+  text-shadow: 0 2px 0 rgba(28, 26, 36, 0.9), 0 0 14px rgba(212, 175, 88, 0.55);
+}
+.g-title.is-on.is-realm {
+  animation: g-title 4.6s ease both;
+}
+.g-title.is-realm .g-title-main {
+  color: #fffdf6;
+  text-shadow: 0 3px 0 #1c1a24, 0 0 28px rgba(28, 26, 36, 0.85), 0 0 12px rgba(212, 175, 88, 0.5);
+}
+.g-title.is-realm .g-title-sub {
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: 0.08em;
+  font-size: 1rem;
+  color: #f5dda0;
+  text-shadow: 0 2px 0 #1c1a24, 0 0 12px rgba(28, 26, 36, 0.9);
+}
 .g-title-main {
   font: 400 clamp(36px, 6vw, 72px) / 1 var(--font-display);
   color: var(--parchment);
@@ -372,23 +395,23 @@
     grid-template-columns: 220px 1fr;
   }
 }
-.g-stats {
+dl.g-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 2px;
   background: var(--stone-0);
 }
-.g-stats div {
+dl.g-stats div {
   padding: 8px 10px;
   background: var(--stone-2);
 }
-.g-stats dt {
+dl.g-stats dt {
   font: 600 0.8125rem var(--font-pixel);
   letter-spacing: var(--ls-label);
   text-transform: uppercase;
   color: var(--gold-dim);
 }
-.g-stats dd {
+dl.g-stats dd {
   font-weight: 700;
 }
 .g-branch-head {
@@ -647,12 +670,13 @@
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
-.g-stats {
+.g-area .g-stats {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 14px;
   margin-top: 4px;
+  background: transparent;
 }
 .g-stats[hidden] {
   display: none;
@@ -779,6 +803,66 @@
   box-shadow:
     inset 0 0 0 3px #665080,
     inset 0 -6px 0 rgba(0, 0, 0, 0.35);
+}
+/* Realm II — Aurelheim sunlit minimal HUD & Aldric royal boss bar */
+.g-root.is-aurelheim {
+  background: #233b4d;
+}
+.g-root.is-aurelheim .g-vignette {
+  background: radial-gradient(125% 95% at 50% 48%, transparent 68%, rgba(28, 36, 48, 0.24));
+}
+.g-root.is-aurelheim .g-hud {
+  background: linear-gradient(rgba(22, 34, 46, 0.62), rgba(22, 34, 46, 0));
+}
+.g-root.is-aurelheim .g-area-kicker {
+  color: #f5dda0;
+  text-shadow: 0 1px 0 rgba(28, 26, 36, 0.9);
+}
+.g-root.is-aurelheim .g-area-name {
+  color: #fffdf6;
+  text-shadow: 0 2px 0 rgba(28, 26, 36, 0.85);
+}
+.g-root.is-aurelheim .g-mm-track {
+  background: rgba(28, 36, 48, 0.72);
+  box-shadow: inset 0 0 0 1px rgba(212, 175, 88, 0.55);
+}
+.g-root.is-aurelheim .g-mm-player {
+  background: #f5dda0;
+  box-shadow: 0 0 8px rgba(212, 175, 88, 0.9);
+}
+.g-root.is-aurelheim .g-hint {
+  background: rgba(24, 22, 32, 0.84);
+  box-shadow: inset 0 0 0 1px #d4af58;
+  color: #fffdf6;
+}
+/* The court floor is pale marble: a full 1px outline keeps the name legible on ivory. */
+.g-boss.is-aldric .g-boss-name {
+  color: #fffdf6;
+  text-shadow:
+    -1px 0 0 #1c1a24,
+    1px 0 0 #1c1a24,
+    0 -1px 0 #1c1a24,
+    0 1px 0 #1c1a24,
+    0 3px 0 #1c1a24,
+    0 0 16px rgba(212, 175, 88, 0.45);
+}
+.g-boss.is-aldric .g-boss-bar {
+  background: rgba(24, 22, 32, 0.88);
+  box-shadow:
+    inset 0 0 0 1px #d4af58,
+    0 0 0 2px #1c1a24;
+}
+.g-boss.is-aldric .g-boss-fill {
+  background: linear-gradient(#f5dda0, #d4af58 55%, #8b6924);
+}
+.g-boss.is-aldric.is-crimson .g-boss-bar {
+  box-shadow:
+    inset 0 0 0 1px #a51f32,
+    0 0 0 2px #1c1a24,
+    0 0 14px rgba(165, 31, 50, 0.45);
+}
+.g-boss.is-aldric.is-crimson .g-boss-fill {
+  background: linear-gradient(#f5dda0, #d4af58 35%, #a51f32 82%, #5c0d19);
 }
 @media (prefers-reduced-motion: reduce) {
   .g-hearts.is-hurt {
