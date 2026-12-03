@@ -134,8 +134,15 @@ export class GameUI {
     if (this.areaName.textContent !== name) this.areaName.textContent = name;
   }
 
-  showTitle(title: string, subtitle: string): void {
+  showTitle(title: string, subtitle: string, kicker?: string): void {
     this.title.innerHTML = '';
+    this.title.classList.toggle('is-realm', Boolean(kicker));
+    if (kicker) {
+      const k = document.createElement('p');
+      k.className = 'g-title-kicker';
+      k.textContent = kicker;
+      this.title.append(k);
+    }
     const h = document.createElement('p');
     h.className = 'g-title-main';
     h.textContent = title;
@@ -146,6 +153,12 @@ export class GameUI {
     this.title.classList.remove('is-on');
     void this.title.offsetWidth;
     this.title.classList.add('is-on');
+  }
+
+  setRealmTheme(realm: 'feilheim' | 'aurelheim'): void {
+    this.root.classList.toggle('is-aurelheim', realm === 'aurelheim');
+    const kicker = this.root.querySelector<HTMLElement>('.g-area-kicker');
+    if (kicker) kicker.textContent = realm === 'aurelheim' ? 'Realm II · Aurelheim' : 'Adventure Mode';
   }
 
   setHint(text: string | null): void {
