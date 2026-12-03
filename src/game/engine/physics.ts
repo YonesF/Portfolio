@@ -84,7 +84,7 @@ export function moveBody(b: Body, dt: number, map: TileMap): boolean {
     const bottom = ny + b.h;
     const row = Math.floor(bottom / s);
     let landed = false;
-    for (const x of [b.x + 1, b.x + b.w - 1]) {
+    for (const x of [b.x + 0.25, b.x + b.w - 0.25]) {
       const col = Math.floor(x / s);
       const c = col < 0 || col >= map.cols ? Cell.Solid : row >= map.rows ? Cell.Solid : row < 0 ? Cell.Air : map.cell(col, row);
       if (c === Cell.Solid || (c === Cell.OneWay && prevBottom <= row * s + 0.5)) landed = true;
@@ -102,7 +102,7 @@ export function moveBody(b: Body, dt: number, map: TileMap): boolean {
   } else {
     // Resting: check there is still ground beneath.
     const row = Math.floor((b.y + b.h + 0.5) / s);
-    for (const x of [b.x + 1, b.x + b.w - 1]) {
+    for (const x of [b.x + 0.25, b.x + b.w - 0.25]) {
       const col = Math.floor(x / s);
       const c = col < 0 || col >= map.cols || row >= map.rows ? Cell.Solid : map.cell(col, row);
       if (c === Cell.Solid || c === Cell.OneWay) b.grounded = true;
