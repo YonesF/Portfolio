@@ -126,11 +126,15 @@ export class Hud {
     this.hearts.classList.add('is-hurt');
   }
 
-  showBoss(name: string, frac: number): void {
+  showBoss(name: string, frac: number, style: 'guardian' | 'aldric1' | 'aldric2' = 'guardian'): void {
     if (this.boss.hidden) {
       this.boss.hidden = false;
       this.bossName.textContent = name;
+    } else if (this.bossName.textContent !== name) {
+      this.bossName.textContent = name;
     }
+    this.boss.classList.toggle('is-aldric', style === 'aldric1' || style === 'aldric2');
+    this.boss.classList.toggle('is-crimson', style === 'aldric2');
     const pct = `${Math.max(0, Math.min(1, frac)) * 100}%`;
     if (this.bossFill.style.width !== pct) {
       this.bossFill.style.width = pct;
@@ -140,5 +144,6 @@ export class Hud {
 
   hideBoss(): void {
     this.boss.hidden = true;
+    this.boss.classList.remove('is-aldric', 'is-crimson');
   }
 }
