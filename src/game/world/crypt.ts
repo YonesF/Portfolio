@@ -245,7 +245,7 @@ export function crypt(): AreaDef {
     outdoor: false,
     theme: 'crypt',
     entities,
-    spawns: { entry: px(5), shrine1: px(12), cloister: px(76), shrine2: px(111), exit: px(155) },
+    spawns: { entry: px(5), shrine1: px(12), cloister: px(76), shrine2: px(111), portal: px(136), exit: px(155) },
     dark: 0.66,
     groups: { bones: 3, 'urns-a': 3, crows: 2, cloister: 1, 'urns-b': 2 },
     sky: [77, 101],
