@@ -1,8 +1,17 @@
 /** World data types for Adventure Mode. */
 
-export type AreaId = 'kingdom' | 'hall' | 'library' | 'guild' | 'crypt';
+export type AreaId = 'kingdom' | 'hall' | 'library' | 'guild' | 'crypt' | 'aurelheim';
 
-export type FoeKind = 'skeleton' | 'crow' | 'guardian' | 'dummy';
+export type FoeKind =
+  | 'skeleton'
+  | 'crow'
+  | 'guardian'
+  | 'dummy'
+  | 'rsword'
+  | 'rsent'
+  | 'rarch'
+  | 'rchamp'
+  | 'aldric';
 
 export type PanelRequest =
   | { kind: 'about' }
@@ -40,7 +49,10 @@ export interface EntityDef {
     | 'flask'
     | 'foe'
     | 'blade'
-    | 'chain';
+    | 'chain'
+    // Realm II: portal & Aurelheim interactive props
+    | 'portal'
+    | 'plate';
   /** Position in pixels: x = centre, y = feet (bottom). Chains and blades hang from (x, y). */
   x: number;
   y: number;
@@ -87,7 +99,7 @@ export interface AreaDef {
   tiles: string[];
   outdoor: boolean;
   /** Which tile art and backdrop to use. */
-  theme: 'kingdom' | 'interior' | 'crypt';
+  theme: 'kingdom' | 'interior' | 'crypt' | 'aurelheim';
   entities: EntityDef[];
   spawns: Record<string, number>;
   /** Locations for the minimap / fast travel (outdoor only). */
